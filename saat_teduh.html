@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Saat Teduh — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.93);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--green);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .wrap{padding:calc(var(--topbar-h) + 18px) 16px 60px;max-width:860px;margin:0 auto;}
+  .section{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow-lg);padding:18px;margin-bottom:20px;}
+  .section-title{font-size:14px;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:3px solid var(--ink);}
+  .section-title .num{display:inline-block;background:var(--green);color:#fff;width:24px;height:24px;line-height:24px;text-align:center;font-size:12px;margin-right:8px;border:2px solid var(--ink);}
+  .timer-display{font-size:60px;font-weight:900;text-align:center;letter-spacing:2px;font-family:'Courier New',monospace;line-height:1;margin:10px 0 6px;color:var(--ink);}
+  .timer-sub{text-align:center;font-size:10px;font-weight:900;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-bottom:16px;}
+  .timer-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+  .btn{border:3px solid var(--ink);padding:10px 18px;font-family:inherit;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;box-shadow:var(--shadow);}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn.primary{background:var(--green);color:#fff;}
+  .btn.danger{background:var(--red);color:#fff;}
+  .btn.ghost{background:#fff;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .plan-search-row{display:flex;gap:8px;margin-bottom:12px;}
+  .plan-search-row input{flex:1;border:3px solid var(--ink);padding:10px 12px;font-family:inherit;font-size:13px;font-weight:700;background:#fff;box-shadow:var(--shadow);}
+  .plan-search-row input:focus{outline:none;background:var(--yellow);}
+  .plan-grid{display:grid;gap:8px;max-height:360px;overflow-y:auto;padding:4px;border:2px solid #eee;background:#fafafa;}
+  .plan-item{background:#fff;border:2px solid var(--ink);padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:.08s;}
+  .plan-item:hover{background:var(--yellow);}
+  .plan-item:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+  .plan-item.active{background:var(--green);color:#fff;}
+  .plan-item .pnum{display:inline-block;background:var(--ink);color:var(--yellow);font-size:9px;font-weight:900;padding:2px 6px;margin-right:8px;letter-spacing:1px;}
+  .plan-item .ptheme{font-size:10px;opacity:.7;letter-spacing:.5px;text-transform:uppercase;margin-top:3px;font-weight:900;}
+  .ref-input-row{display:flex;gap:8px;margin-bottom:12px;}
+  .ref-input-row input{flex:1;border:3px solid var(--ink);padding:10px 12px;font-family:inherit;font-size:13px;font-weight:700;background:#fff;box-shadow:var(--shadow);}
+  .ref-input-row input:focus{outline:none;background:var(--yellow);}
+  .current-ref{display:inline-block;background:var(--yellow);border:3px solid var(--ink);padding:6px 12px;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;box-shadow:var(--shadow);}
+  .verses-box{background:#fafafa;border:2px solid var(--ink);padding:12px 16px;max-height:280px;overflow-y:auto;margin-bottom:12px;font-size:14px;line-height:1.6;}
+  .verse-item{display:flex;gap:8px;padding:5px 0;}
+  .verse-num{color:var(--blue);font-weight:900;font-size:11px;flex-shrink:0;min-width:22px;padding-top:2px;}
+  .verse-text{flex:1;font-weight:500;}
+  .app-textarea{width:100%;border:3px solid var(--ink);padding:12px 14px;font-family:inherit;font-size:14px;line-height:1.6;min-height:140px;resize:vertical;background:#fff;box-shadow:var(--shadow);}
+  .app-textarea:focus{outline:none;background:#fff9d9;}
+  .app-actions{display:flex;gap:8px;margin-top:10px;justify-content:flex-end;}
+  .saved-list{display:grid;gap:10px;}
+  .saved-item{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);padding:14px;}
+  .saved-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .saved-ref{background:var(--yellow);border:2px solid var(--ink);padding:3px 8px;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;}
+  .saved-date{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin-left:auto;}
+  .saved-text{font-size:13px;line-height:1.6;white-space:pre-wrap;font-weight:500;margin-bottom:10px;}
+  .saved-actions{display:flex;gap:6px;}
+  .mini-action{background:#fff;border:2px solid var(--ink);padding:5px 10px;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 var(--ink);}
+  .mini-action:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+  .mini-action.danger{background:var(--red);color:#fff;}
+  .empty{text-align:center;padding:30px 20px;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;opacity:.5;}
+  .status{font-size:11px;font-weight:900;letter-spacing:1px;padding:10px 12px;border:2px solid var(--ink);background:#dbeafe;margin-bottom:10px;text-transform:uppercase;}
+  .status.err{background:#fee2e2;border-color:var(--red);}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--yellow);padding:10px 16px;border:3px solid var(--yellow);font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;z-index:999;box-shadow:4px 4px 0 var(--yellow);opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center;}
+  .toast.show{opacity:1;}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="tools_kristen.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">SAAT TEDUH</span>
+</header>
+
+<main class="wrap">
+
+  <div class="section">
+    <div class="section-title"><span class="num">1</span>Waktu Teduh</div>
+    <div class="timer-display" id="timerDisplay">00:00:00</div>
+    <div class="timer-sub">Waktu bersama Tuhan</div>
+    <div class="timer-controls">
+      <button class="btn primary" id="btnStart">Mulai</button>
+      <button class="btn ghost" id="btnPause" disabled>Jeda</button>
+      <button class="btn danger" id="btnReset">Reset</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">2</span>Rencana Baca · Kejadian → Wahyu</div>
+    <div class="plan-search-row">
+      <input type="text" id="planSearch" placeholder="Cari buku (mis. Mazmur)">
+    </div>
+    <div class="plan-grid" id="planGrid"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">3</span>Bacaan & Penerapan</div>
+    <div class="ref-input-row">
+      <input type="text" id="refInput" placeholder="Referensi, mis. Kejadian 1:1-5">
+      <button class="btn primary" id="btnLoadRef">Muat</button>
+    </div>
+    <div id="currentRefWrap"></div>
+    <div id="versesWrap"></div>
+    <textarea class="app-textarea" id="appText" placeholder="Tulis penerapan pribadi… (apa yang Tuhan ajarkan, apa yang mau saya lakukan)"></textarea>
+    <div class="app-actions">
+      <button class="btn primary" id="btnSaveApp">Simpan Penerapan</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">4</span>Penerapan Tersimpan</div>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+
+</main>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const API = 'https://bolls.life/get-chapter/TB/';
+  const STORE_KEY = 'noxva_saat_teduh_apps_v1';
+
+  const PLAN = [
+    {book:1,name:'Kejadian',ref:'1:1-31',theme:'Penciptaan'},
+    {book:2,name:'Keluaran',ref:'3:1-15',theme:'Semak duri berapi'},
+    {book:3,name:'Imamat',ref:'19:1-18',theme:'Kekudusan'},
+    {book:4,name:'Bilangan',ref:'6:22-27',theme:'Berkat imam'},
+    {book:5,name:'Ulangan',ref:'6:1-9',theme:'Shema — dengarlah'},
+    {book:6,name:'Yosua',ref:'1:1-9',theme:'Panggilan Yosua'},
+    {book:7,name:'Hakim-hakim',ref:'2:16-23',theme:'Siklus hakim'},
+    {book:8,name:'Rut',ref:'1:1-22',theme:'Setia Ruth'},
+    {book:9,name:'1 Samuel',ref:'16:1-13',theme:'Daud diurapi'},
+    {book:10,name:'2 Samuel',ref:'7:1-29',theme:'Perjanjian Daud'},
+    {book:11,name:'1 Raja-raja',ref:'8:22-30',theme:'Doa Salomo'},
+    {book:12,name:'2 Raja-raja',ref:'5:1-14',theme:'Naaman sembuh'},
+    {book:13,name:'1 Tawarikh',ref:'16:8-36',theme:'Pujian Daud'},
+    {book:14,name:'2 Tawarikh',ref:'7:11-22',theme:'Janji TUHAN'},
+    {book:15,name:'Ezra',ref:'7:1-10',theme:'Ezra pulang'},
+    {book:16,name:'Nehemia',ref:'1:1-11',theme:'Doa Nehemia'},
+    {book:17,name:'Ester',ref:'4:1-17',theme:'Ester memutuskan'},
+    {book:18,name:'Ayub',ref:'38:1-18',theme:'TUHAN menjawab Ayub'},
+    {book:19,name:'Mazmur',ref:'1:1-6',theme:'Jalan orang benar'},
+    {book:20,name:'Amsal',ref:'3:1-12',theme:'Percaya TUHAN'},
+    {book:21,name:'Pengkhotbah',ref:'3:1-15',theme:'Ada waktu untuk segala sesuatu'},
+    {book:22,name:'Kidung Agung',ref:'8:6-7',theme:'Cinta kuat seperti maut'},
+    {book:23,name:'Yesaya',ref:'6:1-13',theme:'Yesaya diutus'},
+    {book:24,name:'Yeremia',ref:'1:4-10',theme:'Panggilan Yeremia'},
+    {book:25,name:'Ratapan',ref:'3:19-33',theme:'Harapan di tengah duka'},
+    {book:26,name:'Yehezkiel',ref:'37:1-14',theme:'Tulang kering'},
+    {book:27,name:'Daniel',ref:'6:1-28',theme:'Daniel di gua singa'},
+    {book:28,name:'Hosea',ref:'11:1-11',theme:'Kasih TUHAN'},
+    {book:29,name:'Yoel',ref:'2:28-32',theme:'Roh dicurahkan'},
+    {book:30,name:'Amos',ref:'5:21-24',theme:'Keadilan mengalir'},
+    {book:31,name:'Obaja',ref:'1:15-21',theme:'Hari TUHAN'},
+    {book:32,name:'Yunus',ref:'1:1-17',theme:'Yunus melarikan diri'},
+    {book:33,name:'Mikha',ref:'6:1-8',theme:'Apa yang dituntut TUHAN'},
+    {book:34,name:'Nahum',ref:'1:1-15',theme:'TUHAN pembalas'},
+    {book:35,name:'Habakuk',ref:'3:1-19',theme:'Doa Habakuk'},
+    {book:36,name:'Zefanya',ref:'3:1-20',theme:'Sisa yang rendah hati'},
+    {book:37,name:'Hagai',ref:'1:1-15',theme:'Membangun rumah TUHAN'},
+    {book:38,name:'Zakharia',ref:'9:9-17',theme:'Raja datang'},
+    {book:39,name:'Maleakhi',ref:'3:1-12',theme:'Utusan TUHAN'},
+    {book:40,name:'Matius',ref:'5:1-16',theme:'Ucapan bahagia'},
+    {book:41,name:'Markus',ref:'10:17-31',theme:'Orang kaya'},
+    {book:42,name:'Lukas',ref:'15:1-32',theme:'Anak yang hilang'},
+    {book:43,name:'Yohanes',ref:'3:1-21',theme:'Nikodemus'},
+    {book:44,name:'Kisah Para Rasul',ref:'2:1-13',theme:'Pentakosta'},
+    {book:45,name:'Roma',ref:'8:1-39',theme:'Hidup dalam Roh'},
+    {book:46,name:'1 Korintus',ref:'13:1-13',theme:'Kasih'},
+    {book:47,name:'2 Korintus',ref:'5:11-21',theme:'Pelayanan pendamaian'},
+    {book:48,name:'Galatia',ref:'5:13-26',theme:'Hidup oleh Roh'},
+    {book:49,name:'Efesus',ref:'2:1-22',theme:'Kesatuan dalam Kristus'},
+    {book:50,name:'Filipi',ref:'2:1-11',theme:'Kerendahan Kristus'},
+    {book:51,name:'Kolose',ref:'3:1-17',theme:'Hidup baru'},
+    {book:52,name:'1 Tesalonika',ref:'4:13-18',theme:'Kedatangan TUHAN'},
+    {book:53,name:'2 Tesalonika',ref:'2:1-17',theme:'Kedurhakaan'},
+    {book:54,name:'1 Timotius',ref:'3:1-16',theme:'Penilik jemaat'},
+    {book:55,name:'2 Timotius',ref:'3:10-17',theme:'Alkitab diilhamkan'},
+    {book:56,name:'Titus',ref:'2:1-15',theme:'Hidup berkenan'},
+    {book:57,name:'Filemon',ref:'1:1-25',theme:'Menerima Onesimus'},
+    {book:58,name:'Ibrani',ref:'11:1-40',theme:'Iman'},
+    {book:59,name:'Yakobus',ref:'2:14-26',theme:'Iman dan perbuatan'},
+    {book:60,name:'1 Petrus',ref:'1:1-12',theme:'Keselamatan'},
+    {book:61,name:'2 Petrus',ref:'1:1-11',theme:'Iman yang sungguh'},
+    {book:62,name:'1 Yohanes',ref:'4:7-21',theme:'Kasih Allah'},
+    {book:63,name:'2 Yohanes',ref:'1:1-13',theme:'Kebenaran dan kasih'},
+    {book:64,name:'3 Yohanes',ref:'1:1-15',theme:'Gaius dipuji'},
+    {book:65,name:'Yudas',ref:'1:17-25',theme:'Peringatan'},
+    {book:66,name:'Wahyu',ref:'21:1-27',theme:'Langit baru & bumi baru'},
+  ];
+
+  const $ = id => document.getElementById(id);
+  const toastEl = $('toastEl');
+
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1800);
+  }
+  function fmt(sec){
+    const h = Math.floor(sec/3600);
+    const m = Math.floor((sec%3600)/60);
+    const s = sec%60;
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+
+  // ---- timer ----
+  let timerSec = 0;
+  let timerInt = null;
+  function updateTimer(){
+    $('timerDisplay').textContent = fmt(timerSec);
+  }
+  $('btnStart').addEventListener('click', ()=>{
+    if(timerInt) return;
+    timerInt = setInterval(()=>{ timerSec++; updateTimer(); }, 1000);
+    $('btnStart').disabled = true;
+    $('btnPause').disabled = false;
+    toast('Waktu teduh dimulai');
+  });
+  $('btnPause').addEventListener('click', ()=>{
+    clearInterval(timerInt); timerInt = null;
+    $('btnStart').disabled = false;
+    $('btnStart').textContent = 'Lanjut';
+    $('btnPause').disabled = true;
+  });
+  $('btnReset').addEventListener('click', ()=>{
+    clearInterval(timerInt); timerInt = null;
+    timerSec = 0; updateTimer();
+    $('btnStart').disabled = false;
+    $('btnStart').textContent = 'Mulai';
+    $('btnPause').disabled = true;
+  });
+
+  // ---- plan ----
+  function renderPlan(filter){
+    filter = (filter || '').toLowerCase().trim();
+    const list = filter ? PLAN.filter(p => p.name.toLowerCase().includes(filter) || p.theme.toLowerCase().includes(filter)) : PLAN;
+    const g = $('planGrid');
+    if(!list.length){ g.innerHTML = '<div class="empty" style="grid-column:1/-1">Tidak ada buku cocok.</div>'; return; }
+    g.innerHTML = list.map((p, i) => {
+      const dayNum = PLAN.indexOf(p) + 1;
+      return '<div class="plan-item" data-ref="' + esc(p.ref) + '" data-name="' + esc(p.name) + '" data-day="' + dayNum + '">' +
+        '<span class="pnum">Hari ' + dayNum + '</span>' + esc(p.name) + ' ' + esc(p.ref) +
+        '<div class="ptheme">' + esc(p.theme) + '</div>' +
+      '</div>';
+    }).join('');
+    g.querySelectorAll('.plan-item').forEach(el => {
+      el.addEventListener('click', () => {
+        g.querySelectorAll('.plan-item').forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+        $('refInput').value = el.dataset.name + ' ' + el.dataset.ref;
+        loadReference(el.dataset.name + ' ' + el.dataset.ref);
+      });
+    });
+  }
+  $('planSearch').addEventListener('input', (e) => renderPlan(e.target.value));
+
+  // ---- load reference ----
+  async function loadReference(ref){
+    const wrap = $('versesWrap');
+    const refWrap = $('currentRefWrap');
+
+    const m = ref.match(/^([1-3]?\s*[A-Za-z\s]+?)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/);
+    if(!m){
+      wrap.innerHTML = '<div class="status err">Format referensi tidak dikenali. Contoh: Kejadian 1:1-5 atau Yohanes 3</div>';
+      return;
+    }
+    const bookName = m[1].trim();
+    const chapter = parseInt(m[2]);
+    const vStart = m[3] ? parseInt(m[3]) : null;
+    const vEnd = m[4] ? parseInt(m[4]) : vStart;
+
+    const allBooks = [
+      {id:1,name:'Kejadian'},{id:2,name:'Keluaran'},{id:3,name:'Imamat'},{id:4,name:'Bilangan'},{id:5,name:'Ulangan'},
+      {id:6,name:'Yosua'},{id:7,name:'Hakim-hakim'},{id:8,name:'Rut'},{id:9,name:'1 Samuel'},{id:10,name:'2 Samuel'},
+      {id:11,name:'1 Raja-raja'},{id:12,name:'2 Raja-raja'},{id:13,name:'1 Tawarikh'},{id:14,name:'2 Tawarikh'},{id:15,name:'Ezra'},
+      {id:16,name:'Nehemia'},{id:17,name:'Ester'},{id:18,name:'Ayub'},{id:19,name:'Mazmur'},{id:20,name:'Amsal'},
+      {id:21,name:'Pengkhotbah'},{id:22,name:'Kidung Agung'},{id:23,name:'Yesaya'},{id:24,name:'Yeremia'},{id:25,name:'Ratapan'},
+      {id:26,name:'Yehezkiel'},{id:27,name:'Daniel'},{id:28,name:'Hosea'},{id:29,name:'Yoel'},{id:30,name:'Amos'},
+      {id:31,name:'Obaja'},{id:32,name:'Yunus'},{id:33,name:'Mikha'},{id:34,name:'Nahum'},{id:35,name:'Habakuk'},
+      {id:36,name:'Zefanya'},{id:37,name:'Hagai'},{id:38,name:'Zakharia'},{id:39,name:'Maleakhi'},
+      {id:40,name:'Matius'},{id:41,name:'Markus'},{id:42,name:'Lukas'},{id:43,name:'Yohanes'},{id:44,name:'Kisah Para Rasul'},
+      {id:45,name:'Roma'},{id:46,name:'1 Korintus'},{id:47,name:'2 Korintus'},{id:48,name:'Galatia'},{id:49,name:'Efesus'},
+      {id:50,name:'Filipi'},{id:51,name:'Kolose'},{id:52,name:'1 Tesalonika'},{id:53,name:'2 Tesalonika'},{id:54,name:'1 Timotius'},
+      {id:55,name:'2 Timotius'},{id:56,name:'Titus'},{id:57,name:'Filemon'},{id:58,name:'Ibrani'},{id:59,name:'Yakobus'},
+      {id:60,name:'1 Petrus'},{id:61,name:'2 Petrus'},{id:62,name:'1 Yohanes'},{id:63,name:'2 Yohanes'},{id:64,name:'3 Yohanes'},
+      {id:65,name:'Yudas'},{id:66,name:'Wahyu'},
+    ];
+    const book = allBooks.find(b => b.name.toLowerCase() === bookName.toLowerCase() || b.name.toLowerCase().replace(/[\s-]/g,'') === bookName.toLowerCase().replace(/[\s-]/g,''));
+    if(!book){
+      wrap.innerHTML = '<div class="status err">Buku "' + esc(bookName) + '" tidak ditemukan.</div>';
+      return;
+    }
+
+    wrap.innerHTML = '<div class="status">Memuat ' + esc(book.name) + ' ' + chapter + '…</div>';
+    refWrap.innerHTML = '';
+
+    try {
+      const res = await fetch(API + book.id + '/' + chapter + '/');
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      let verses = data.map(v => ({n:v.verse, t:v.text}));
+      if(vStart) verses = verses.filter(v => v.n >= vStart && v.n <= vEnd);
+
+      refWrap.innerHTML = '<div class="current-ref">' + esc(book.name) + ' ' + chapter + (vStart ? ':' + vStart + (vEnd !== vStart ? '-' + vEnd : '') : '') + '</div>';
+      wrap.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'verses-box';
+      verses.forEach(v => {
+        const row = document.createElement('div');
+        row.className = 'verse-item';
+        row.innerHTML = '<div class="verse-num">' + v.n + '</div><div class="verse-text">' + esc(v.t) + '</div>';
+        box.appendChild(row);
+      });
+      wrap.appendChild(box);
+      $('appText').dataset.ref = book.name + ' ' + chapter + (vStart ? ':' + vStart + (vEnd !== vStart ? '-' + vEnd : '') : '');
+    } catch(err){
+      wrap.innerHTML = '<div class="status err">Gagal memuat. Periksa internet. (' + esc(err.message||err) + ')</div>';
+    }
+  }
+
+  $('btnLoadRef').addEventListener('click', () => {
+    const v = $('refInput').value.trim();
+    if(!v){ toast('Isi referensi dulu'); return; }
+    loadReference(v);
+  });
+  $('refInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnLoadRef').click(); });
+
+  // ---- save application ----
+  function loadApps(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
+    catch(e){ return []; }
+  }
+  function saveApps(arr){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); } catch(e){ toast('Storage penuh'); }
+  }
+  function renderSaved(){
+    const list = loadApps();
+    const el = $('savedList');
+    if(!list.length){
+      el.innerHTML = '<div class="empty">Belum ada penerapan tersimpan.</div>';
+      return;
+    }
+    el.innerHTML = '';
+    list.slice().reverse().forEach(app => {
+      const item = document.createElement('div');
+      item.className = 'saved-item';
+      item.innerHTML = '<div class="saved-head">' +
+          '<span class="saved-ref">' + esc(app.ref) + '</span>' +
+          '<span class="saved-date">' + esc(app.date) + '</span>' +
+        '</div>' +
+        '<div class="saved-text">' + esc(app.text) + '</div>' +
+        '<div class="saved-actions">' +
+          '<button class="mini-action" data-act="copy">Copy</button>' +
+          '<button class="mini-action danger" data-act="del">Hapus</button>' +
+        '</div>';
+      item.querySelector('[data-act="copy"]').addEventListener('click', () => {
+        const t = app.ref + '\n\n' + app.text;
+        if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Disalin')).catch(()=>{});
+        else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Disalin'); }
+      });
+      item.querySelector('[data-act="del"]').addEventListener('click', () => {
+        if(!confirm('Hapus penerapan untuk ' + app.ref + '?')) return;
+        const arr = loadApps().filter(a => a.id !== app.id);
+        saveApps(arr); renderSaved();
+      });
+      el.appendChild(item);
+    });
+  }
+
+  $('btnSaveApp').addEventListener('click', () => {
+    const text = $('appText').value.trim();
+    const ref = $('appText').dataset.ref || $('refInput').value.trim();
+    if(!ref){ toast('Pilih/muat referensi dulu'); return; }
+    if(!text){ toast('Tulis penerapan dulu'); return; }
+    const arr = loadApps();
+    arr.push({
+      id: 'a' + Date.now(),
+      ref,
+      text,
+      date: new Date().toLocaleString('id-ID', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+    });
+    saveApps(arr);
+    $('appText').value = '';
+    renderSaved();
+    toast('Penerapan disimpan');
+  });
+
+  // ---- init ----
+  renderPlan('');
+  renderSaved();
+  updateTimer();
+})();
+</script>
+</body>
+</html>

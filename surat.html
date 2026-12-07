@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA V5 FULL - Surat Pembelian</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+        --ink: #0a0a0c;
+        --paper: #f4f4f4;
+        --paper-2: #ececec;
+        --yellow: #fbd027;
+        --mono: 'Courier New', 'Consolas', monospace;
+        --orange: #ff8c00;
+        --red: #ef4444;
+        --blood: #ff2a2a;
+        --blue: #007bff;
+        --cyan: #00e5ff;
+        --green: #00a859;
+        --lime: #a3e635;
+        --purple: #a855f7;
+        --magenta: #ec4899;
+    }
+
+    body { min-height: 100vh; background: #050505; color: #000; overflow-x: hidden; overflow-y: auto; }
+    
+    /* CRT / VHS Overlay */
+    .crt-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        pointer-events: none;
+        background:
+            linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+            linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+        background-size: 100% 3px, 4px 100%;
+        opacity: 0.7;
+        animation: crtFlicker 0.15s infinite;
+    }
+    @keyframes crtFlicker {
+        0% { opacity: 0.65; }
+        50% { opacity: 0.75; }
+        100% { opacity: 0.65; }
+    }
+
+    .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+    .bg-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 50% 50%, transparent 20%, rgba(15,0,0,0.08) 100%),
+            radial-gradient(circle at 10% 10%, rgba(255,42,42,0.12), transparent 40%),
+            radial-gradient(circle at 90% 90%, rgba(0,229,255,0.08), transparent 40%),
+            rgba(0,0,0,0.08);
+    }
+
+    svg { display: inline-block; vertical-align: middle; }
+
+    .slider-container { display: flex; width: 200vw; transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); position: relative; z-index: 1; align-items: flex-start; }
+
+    .page { width: 100vw; min-height: 100vh; display: flex; flex-direction: column; padding: 20px; padding-bottom: 170px; }
+
+    /* ============ HEADER ============ */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+
+    .avatar-box {
+        width: 50px;
+        height: 50px;
+        background: var(--ink);
+        border: 2.5px solid var(--cyan);
+        border-radius: 12px;
+        box-shadow: 4px 4px 0 var(--blood);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--cyan);
+        position: relative;
+        animation: avatarPulse 2s ease-in-out infinite;
+    }
+    @keyframes avatarPulse {
+        0%, 100% { box-shadow: 4px 4px 0 var(--blood), 0 0 0 0 rgba(0,229,255,0.2); }
+        50% { box-shadow: 4px 4px 0 var(--blood), 0 0 15px 2px rgba(0,229,255,0.4); }
+    }
+    .avatar-box svg { width: 26px; height: 26px; }
+
+    .header-badge {
+        background: var(--ink);
+        border: 2.5px solid var(--blood);
+        border-radius: 4px;
+        padding: 8px 15px;
+        font-size: 14px;
+        font-weight: 900;
+        box-shadow: 3px 3px 0 var(--blood);
+        letter-spacing: 2px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--blood);
+        font-family: 'Courier New', monospace;
+        text-transform: uppercase;
+    }
+    .header-badge::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: var(--blood);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--blood);
+        animation: pulseDot 1s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.5); opacity: 0.4; }
+    }
+
+    /* ============ BRAND + TERMINAL TYPE ============ */
+    .brand-wrap {
+        position: relative;
+        text-align: center;
+        margin-bottom: 15px;
+        padding: 20px 0 10px;
+    }
+
+    .brand-title {
+        position: relative;
+        z-index: 1;
+        display: inline-block;
+        font-family: 'Courier New', monospace;
+        font-size: 38px;
+        font-weight: 900;
+        letter-spacing: 3px;
+        line-height: 1.2;
+        text-transform: uppercase;
+        min-height: 48px;
+    }
+    .brand-title .char {
+        display: inline-block;
+        background: linear-gradient(180deg, #ffffff 0%, #b0b0b0 30%, var(--cyan) 50%, #b0b0b0 70%, #ffffff 100%);
+        background-size: 100% 300%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        filter: drop-shadow(0 0 10px rgba(0,229,255,0.7));
+        animation: charShine 3.5s ease-in-out infinite;
+        animation-delay: calc(var(--i) * 0.08s);
+    }
+    .brand-title .char.space { width: 0.4em; }
+    @keyframes charShine {
+        0%, 100% { background-position: 0 0%; }
+        50% { background-position: 0 100%; }
+    }
+    .brand-title .cursor {
+        display: inline-block;
+        width: 14px;
+        height: 34px;
+        background: var(--cyan);
+        vertical-align: bottom;
+        margin-bottom: 4px;
+        box-shadow: 0 0 15px var(--cyan);
+        animation: blinkCursor 0.8s steps(2) infinite;
+    }
+    @keyframes blinkCursor {
+        50% { opacity: 0; }
+    }
+
+    .brand-sub {
+        text-align: center;
+        background: var(--ink);
+        color: var(--yellow);
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        padding: 8px 25px;
+        font-size: 12px;
+        font-weight: 900;
+        display: inline-block;
+        align-self: center;
+        box-shadow: 3px 3px 0 var(--yellow);
+        margin-bottom: 25px;
+        letter-spacing: 2px;
+        position: relative;
+        z-index: 1;
+        font-family: 'Courier New', monospace;
+        text-transform: uppercase;
+    }
+
+    /* ============ SECTIONS ============ */
+    .section-title {
+        background: repeating-linear-gradient(-45deg, var(--yellow) 0, var(--yellow) 10px, var(--ink) 10px, var(--ink) 20px);
+        color: #fff;
+        padding: 8px 14px;
+        border: 2.5px solid var(--ink);
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        display: inline-flex;
+        align-items: center;
+        box-shadow: 3px 3px 0 var(--ink);
+        text-transform: uppercase;
+        margin: 0 0 12px 5px;
+        animation: titleGlitch 6s infinite;
+    }
+    .section-title::before {
+        content: "⚠";
+        background: var(--ink);
+        color: var(--yellow);
+        padding: 2px 6px;
+        margin-right: 10px;
+        border-radius: 2px;
+        font-size: 12px;
+    }
+    @keyframes titleGlitch {
+        0%, 92%, 100% { transform: translate(0); }
+        93% { transform: translate(-2px, 1px); }
+        95% { transform: translate(2px, -1px); }
+        97% { transform: translate(-1px, -1px); }
+    }
+
+    .neo-card {
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        border-radius: 8px;
+        box-shadow: 5px 5px 0 var(--blood), inset 0 2px 0 rgba(255,255,255,0.9);
+        padding: 20px;
+        position: relative;
+    }
+    .neo-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%);
+        pointer-events: none;
+    }
+
+    /* ============ LETTER LIST ============ */
+    .letter-box { position: relative; }
+
+    .list-item {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 18px;
+        border-left: 3px solid transparent;
+        padding-left: 10px;
+        margin-left: -13px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        transition: all 0.2s;
+    }
+    .list-item:last-child { margin-bottom: 0; }
+    .list-item:hover { border-left-color: var(--cyan); background: rgba(0,229,255,0.05); }
+    .list-item:hover .list-text { color: var(--ink); text-shadow: 0 0 2px rgba(0,229,255,0.5); }
+    
+    .list-num {
+        width: 26px;
+        height: 26px;
+        background: var(--ink);
+        color: var(--cyan);
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 900;
+        flex-shrink: 0;
+        margin-top: 1px;
+        box-shadow: 2px 2px 0 var(--blood);
+        font-family: 'Courier New', monospace;
+    }
+
+    .list-text { font-size: 13px; color: #333; font-weight: 700; line-height: 1.55; transition: 0.2s; }
+    .list-text b { color: var(--ink); font-weight: 900; }
+    .list-text .tag {
+        display: inline-block;
+        background: var(--yellow);
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
+        padding: 1px 6px;
+        border-radius: 3px;
+        font-size: 10px;
+        font-weight: 900;
+        margin-left: 3px;
+        letter-spacing: 0.5px;
+        box-shadow: 1px 1px 0 var(--ink);
+        font-family: 'Courier New', monospace;
+    }
+
+    /* ============ DEV SCROLL (Terminal Style) ============ */
+    .dev-box {
+        background: var(--ink);
+        border: 3px solid var(--blood);
+        border-radius: 8px;
+        box-shadow: 5px 5px 0 var(--ink), 0 0 20px rgba(255,42,42,0.2);
+        padding: 16px 14px 14px;
+        margin-top: 25px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .dev-box .dev-title {
+        font-size: 12px;
+        font-weight: 900;
+        color: var(--cyan);
+        letter-spacing: 2px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed rgba(0,229,255,0.3);
+        text-transform: uppercase;
+        font-family: 'Courier New', monospace;
+    }
+    .dev-box .dev-title .label { display: flex; align-items: center; gap: 8px; }
+    .dev-box .dev-title .label svg { width: 16px; height: 16px; }
+    .dev-box .dev-title .count {
+        background: var(--blood);
+        color: #fff;
+        border: none;
+        font-size: 10px;
+        padding: 2px 8px;
+        border-radius: 2px;
+        letter-spacing: 1px;
+    }
+
+    .dev-scroll {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding: 4px 4px 12px;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .dev-scroll::-webkit-scrollbar { display: none; }
+
+    .dev-card {
+        min-width: 82%;
+        scroll-snap-align: center;
+        flex-shrink: 0;
+        padding: 16px;
+        border: 2px solid rgba(0,229,255,0.3);
+        border-radius: 4px;
+        box-shadow: inset 0 0 15px rgba(0,229,255,0.05);
+        background: #000;
+        position: relative;
+        transition: transform 0.2s, border-color 0.2s;
+    }
+    .dev-card:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: inset 0 0 25px rgba(0,229,255,0.15); }
+    
+    /* Scanning line inside dev cards */
+    .dev-card::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 0%, rgba(0,229,255,0.1) 50%, transparent 100%);
+        background-size: 100% 200%;
+        animation: cardScan 3s linear infinite;
+        pointer-events: none;
+    }
+    @keyframes cardScan {
+        0% { background-position: 0 -100%; }
+        100% { background-position: 0 100%; }
+    }
+
+    .dev-card .badge-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .dev-card .badge {
+        background: rgba(0,229,255,0.1);
+        color: var(--cyan);
+        border: 1px solid rgba(0,229,255,0.4);
+        font-size: 9px;
+        font-weight: 900;
+        padding: 2px 8px;
+        border-radius: 2px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        font-family: 'Courier New', monospace;
+    }
+    .dev-card h4 { font-size: 16px; font-weight: 900; color: #fff; margin-bottom: 8px; line-height: 1.2; font-family: 'Courier New', monospace; letter-spacing: 1px; text-shadow: 0 0 8px rgba(0,229,255,0.5); }
+    .dev-card p { font-size: 11px; font-weight: 600; color: #aaa; line-height: 1.55; font-family: 'Courier New', monospace; }
+
+    .dev-indicator { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }
+    .dev-dot {
+        width: 8px;
+        height: 8px;
+        background: transparent;
+        border: 1.5px solid var(--cyan);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: 0.2s;
+        padding: 0;
+    }
+    .dev-dot.active {
+        background: var(--cyan);
+        width: 20px;
+        border-radius: 2px;
+        box-shadow: 0 0 10px var(--cyan);
+    }
+
+    /* ============ HERO PAGE 2 ============ */
+    .hero-image {
+        width: 100%;
+        height: 220px;
+        background: #000;
+        border: 3px solid var(--ink);
+        border-radius: 8px;
+        box-shadow: 5px 5px 0 var(--blood);
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 20px;
+        flex-shrink: 0;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+    }
+    .hero-image video { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.2) saturate(0.6) sepia(0.2); }
+    .hero-image::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(0deg, rgba(255,42,42,0.1) 0 1px, transparent 1px 3px);
+        pointer-events: none;
+    }
+
+    .hero-text {
+        position: absolute;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--yellow);
+        border: 2px solid var(--yellow);
+        border-radius: 4px;
+        padding: 8px 25px;
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        box-shadow: 3px 3px 0 var(--yellow);
+        white-space: nowrap;
+        font-family: 'Courier New', monospace;
+    }
+
+    /* ============ TECH BANNER ============ */
+    .tech-banner { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+
+    .tech-card {
+        background: var(--paper);
+        border: 3px solid var(--ink);
+        border-radius: 6px;
+        box-shadow: 4px 4px 0 var(--ink);
+        padding: 14px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s;
+    }
+    .tech-card:hover { transform: translateY(-2px); box-shadow: 4px 4px 0 var(--ink), 0 0 15px rgba(255,255,255,0.2); }
+
+    .tech-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 4px;
+        border: 2px solid var(--ink);
+        display: grid;
+        place-items: center;
+        box-shadow: 2px 2px 0 var(--ink);
+        position: relative;
+    }
+    .tech-icon svg { width: 22px; height: 22px; position: relative; z-index: 1; }
+    .tech-card.vps .tech-icon { background: var(--cyan); color: var(--ink); }
+    .tech-card.bug .tech-icon { background: var(--blood); color: #fff; }
+    .tech-card.termux .tech-icon { background: var(--green); color: var(--ink); }
+
+    .tech-label { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: var(--ink); text-transform: uppercase; font-family: 'Courier New', monospace; }
+    .tech-sub { font-size: 8px; font-weight: 800; color: #555; letter-spacing: 0.5px; text-align: center; line-height: 1.2; text-transform: uppercase; }
+
+    /* ============ BUTTONS ============ */
+    .btn-group { display: flex; flex-direction: column; gap: 15px; flex-shrink: 0; }
+
+    .neo-btn {
+        width: 100%;
+        height: 55px;
+        border-radius: 6px;
+        border: 3px solid var(--ink);
+        font-size: 15px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        box-shadow: 4px 4px 0 var(--ink);
+        transition: transform 0.15s, box-shadow 0.15s;
+        text-decoration: none;
+        color: var(--ink);
+        font-family: 'Courier New', monospace;
+        position: relative;
+        text-transform: uppercase;
+    }
+    .neo-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+    .neo-btn svg { width: 20px; height: 20px; }
+
+    .btn-login {
+        background: var(--paper);
+    }
+    .btn-buy {
+        background: var(--yellow);
+    }
+    .btn-next {
+        background: var(--cyan);
+    }
+
+    /* ============ BOTTOM BAR ============ */
+    .bottom-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background: var(--ink);
+        border-top: 3px solid var(--blood);
+        padding: 12px 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        z-index: 10;
+        box-shadow: 0 -6px 20px rgba(255,42,42,0.15);
+    }
+    .dots { display: flex; gap: 8px; margin-bottom: 12px; }
+    .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+        border: 2px solid var(--blood);
+        background: transparent;
+        transition: 0.3s;
+        cursor: pointer;
+    }
+    .dot.active {
+        width: 30px;
+        border-radius: 2px;
+        background: var(--blood);
+        box-shadow: 0 0 12px var(--blood);
+    }
+
+    .socials { display: flex; gap: 15px; margin-bottom: 10px; }
+    .social-icon {
+        width: 38px;
+        height: 38px;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 3px 3px 0 var(--cyan);
+        color: var(--ink);
+        text-decoration: none;
+        transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .social-icon:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--cyan); }
+    .social-icon svg { width: 18px; height: 18px; }
+
+    .copyright { font-size: 10px; font-weight: 800; color: #666; letter-spacing: 1px; text-transform: uppercase; font-family: 'Courier New', monospace; }
+
+    /* ============ PAGE TRANSITION FLASH ============ */
+    body.page-transition::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: radial-gradient(circle at 50% 50%, var(--cyan) 0%, transparent 60%);
+        opacity: 0;
+        pointer-events: none;
+        animation: pageFlash 0.4s ease-out;
+    }
+    @keyframes pageFlash {
+        0% { opacity: 0.25; }
+        100% { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+
+<img class="bg-img" src="background.jpg" alt="">
+<div class="bg-overlay"></div>
+<div class="crt-overlay"></div>
+
+<div class="slider-container" id="slider">
+
+    <!-- ============ PAGE 1: SURAT ============ -->
+    <div class="page">
+        <div class="header">
+            <div class="avatar-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="header-badge">V5 FULL</div>
+        </div>
+
+        <div class="brand-wrap">
+            <div class="brand-title" id="brandTitle">
+                <span class="cursor" id="titleCursor"></span>
+            </div>
+        </div>
+
+        <div class="brand-sub">FULL EDITION · CYBER SUITE</div>
+
+        <div class="section-title">APA YANG ANDA DAPATKAN</div>
+
+        <div class="neo-card">
+            <div class="letter-box">
+                <div class="list-item">
+                    <div class="list-num">01</div>
+                    <div class="list-text">Selamat datang di <b>NOXVA V5 FULL</b> — suite cyber lengkap dalam satu genggaman. Akses Anda aktif penuh setelah verifikasi biometrik.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">02</div>
+                    <div class="list-text"><b>Bug Dispatcher</b> <span class="tag">100+ PAYLOAD</span> — kirim payload ke nomor atau grup via <b>Global Sender</b> (delay.js, blank.js, crash.js) atau <b>Private Sender</b>. Terminal log live, filter private/grup, karusel berwarna.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">03</div>
+                    <div class="list-text"><b>C2 RAT Control</b> <span class="tag">WEBSOCKET</span> — kendali device remote: kamera depan/belakang, GPS, mic, keylogger, lock screen, wipe data. Live console + chat target real-time.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">04</div>
+                    <div class="list-text"><b>Spam OTP Engine</b> <span class="tag">64 PROVIDER</span> — BisaTopup, Stockbit, Tokopedia real aktif. Ronde 1–999x, live console per provider, statistik sukses/gagal/total real-time.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">05</div>
+                    <div class="list-text"><b>DDoS L7 Engine</b> — HTTP flood multi-thread (GET/POST/HEAD). Statistik live per serangan, console log responsif, stop kapan saja tanpa crash.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">06</div>
+                    <div class="list-text"><b>Build APK + Phising</b> — generator project ZIP siap Android Studio. Custom nama, versi, icon (base64), dan target URL WebView. Download langsung dari server.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">07</div>
+                    <div class="list-text"><b>Ekosistem Tools</b> — AI Chat (Groq streaming), Downloader TikTok tanpa watermark, Music Player Spotify, QR Generator, Pairing WA via kode/QR, Chat Global WebSocket, NOXVAGRAM, Cuaca real-time (BMKG), Cek Keamanan Website, Buku & Komik.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">08</div>
+                    <div class="list-text"><b>Sistem Role & Keamanan</b> — harian (2K/0 global), fullup (10K/2), seller (15K/4), admin (17K promo/8). scrypt hash, JWT HMAC-SHA256 24 jam, rate limit, anti path-traversal, session dilindungi 403.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">09</div>
+                    <div class="list-text"><b>Admin Panel</b> — ACC akun otomatis via admin key, pending queue untuk seller. Activity log, manage akun, chat user, status report, data backup permanen via volume.</div>
+                </div>
+                <div class="list-item">
+                    <div class="list-num">10</div>
+                    <div class="list-text"><b>Lifetime Support</b> — update bug & fitur rutin, deployment anti-down via Railway, backup data terjamin. Butuh bantuan? Tim developer siap di Telegram & WhatsApp resmi.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dev-box">
+            <div class="dev-title">
+                <div class="label">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    SYS_DEV_TEAM
+                </div>
+                <span class="count" id="devCount">4</span>
+            </div>
+
+            <div class="dev-scroll" id="devScroll">
+                <div class="dev-card">
+                    <div class="badge-row"><span class="badge">DEV</span><span class="badge">CORE</span></div>
+                    <h4>> NAEL</h4>
+                    <p>Pencipta NOXVA. Fokus pada stabilitas engine, keamanan auth, dan update payload berkala. Semua modul dirancang untuk kerja bersih tanpa noise.</p>
+                </div>
+                <div class="dev-card">
+                    <div class="badge-row"><span class="badge">TEAM</span><span class="badge">SENDER</span></div>
+                    <h4>> TEAM_NOXVA</h4>
+                    <p>Menjaga Sender Global tetap online. Rotasi multi-device, auto-reconnect Baileys v7, dan monitoring real-time agar operasi tidak pernah putus.</p>
+                </div>
+                <div class="dev-card">
+                    <div class="badge-row"><span class="badge">V5</span><span class="badge">CHANGELOG</span></div>
+                    <h4>> V5_FULL</h4>
+                    <p>Versi ini menambah C2 RAT via WebSocket, Build APK generator, ekosistem Tools lengkap, Chat Global real-time, NOXVAGRAM, dan role system lebih ketat.</p>
+                </div>
+                <div class="dev-card">
+                    <div class="badge-row"><span class="badge">SUPPORT</span><span class="badge">24/7</span></div>
+                    <h4>> HELPDESK</h4>
+                    <p>Kendala teknis, refund, atau request fitur baru? Hubungi kami via WhatsApp & Telegram resmi. Respon cepat, tanpa drama, langsung ke solusi.</p>
+                </div>
+            </div>
+            <div class="dev-indicator" id="devDots"></div>
+        </div>
+
+    </div>
+
+    <!-- ============ PAGE 2: LOGIN/BUY ============ -->
+    <div class="page">
+        <div class="header">
+            <div class="avatar-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="header-badge">FULL ACCESS</div>
+        </div>
+
+        <div class="hero-image">
+            <div style="width:100%;height:100%;background:linear-gradient(135deg,#0d0d1a 0%,#1a0533 50%,#0d0d1a 100%);display:flex;align-items:center;justify-content:center;"><svg width='80' height='80' viewBox='0 0 24 24' fill='none' stroke='#fbd027' stroke-width='1'><path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/></svg></div>
+            <div class="hero-text">NOXVA ACCESS</div>
+        </div>
+
+        <div class="tech-banner">
+            <div class="tech-card vps">
+                <div class="tech-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="8" rx="2"/>
+                        <rect x="2" y="14" width="20" height="8" rx="2"/>
+                        <line x1="6" y1="6" x2="6.01" y2="6"/>
+                        <line x1="6" y1="18" x2="6.01" y2="18"/>
+                    </svg>
+                </div>
+                <div class="tech-label">VPS</div>
+                <div class="tech-sub">Railway</div>
+            </div>
+            <div class="tech-card bug">
+                <div class="tech-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m8 2 1.88 1.88"/>
+                        <path d="M14.12 3.88 16 2"/>
+                        <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+                        <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/>
+                        <path d="M12 20v-9"/>
+                        <path d="M6.53 9C4.6 8.8 3 7.1 3 5"/>
+                        <path d="M6 13H2"/>
+                        <path d="M3 21c0-2.1 1.7-3.9 3.8-4"/>
+                        <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/>
+                        <path d="M22 13h-4"/>
+                        <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>
+                    </svg>
+                </div>
+                <div class="tech-label">BUG</div>
+                <div class="tech-sub">Baileys</div>
+            </div>
+            <div class="tech-card termux">
+                <div class="tech-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                </div>
+                <div class="tech-label">TERMUX</div>
+                <div class="tech-sub">Android</div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <a href="login.html" class="neo-btn btn-login">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                [ LOGIN ]
+            </a>
+            <button onclick="openBuyMenu()" class="neo-btn btn-buy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                [ BELI AKSES ]
+            </button>
+            <button class="neo-btn btn-next" onclick="prevPage()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="15 18 9 12 15 6"/></svg>
+                [ KEMBALI ]
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<div class="bottom-bar">
+    <div class="dots">
+        <div class="dot active" id="dot1" onclick="goPage(0)"></div>
+        <div class="dot" id="dot2" onclick="goPage(1)"></div>
+    </div>
+    <div class="socials">
+        <a href="https://t.me/naelghub" target="_blank" class="social-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </a>
+        <a href="https://www.tiktok.com/@tiktok.tanzz" target="_blank" class="social-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+        </a>
+    </div>
+    <div class="copyright">© 2026 NOXVA - DEVELOPED BY NAELGHUB</div>
+</div>
+
+<script>
+    // ============ TERMINAL TYPING EFFECT ============
+    const titleEl = document.getElementById('brandTitle');
+    const titleCursor = document.getElementById('titleCursor');
+    const titleText = "NOXVA V5";
+    let charIdx = 0;
+
+    function typeTitle() {
+        if (charIdx < titleText.length) {
+            const ch = titleText[charIdx];
+            const span = document.createElement('span');
+            span.className = 'char';
+            if (ch === ' ') {
+                span.classList.add('space');
+                span.innerHTML = '&nbsp;';
+            } else {
+                span.textContent = ch;
+            }
+            span.style.setProperty('--i', charIdx);
+            titleEl.insertBefore(span, titleCursor);
+            charIdx++;
+            setTimeout(typeTitle, 140);
+        }
+    }
+    setTimeout(typeTitle, 600);
+
+    // ============ PAGE NAV ============
+    let currentPage = 0;
+    const slider = document.getElementById('slider');
+    const dot1 = document.getElementById('dot1');
+    const dot2 = document.getElementById('dot2');
+
+    function goPage(n) {
+        currentPage = n;
+        slider.style.transform = n === 1 ? 'translateX(-100vw)' : 'translateX(0)';
+        dot1.classList.toggle('active', n === 0);
+        dot2.classList.toggle('active', n === 1);
+        window.scrollTo(0, 0);
+        document.body.classList.remove('page-transition');
+        void document.body.offsetWidth;
+        document.body.classList.add('page-transition');
+        setTimeout(() => document.body.classList.remove('page-transition'), 500);
+    }
+    function nextPage() { if (currentPage < 1) goPage(1); }
+    function prevPage() { if (currentPage > 0) goPage(0); }
+
+    // ============ DEV SCROLL DOTS ============
+    const devScroll = document.getElementById('devScroll');
+    const devDots = document.getElementById('devDots');
+    const devCards = devScroll.querySelectorAll('.dev-card');
+    document.getElementById('devCount').textContent = devCards.length;
+
+    devCards.forEach((card, i) => {
+        const d = document.createElement('button');
+        d.className = 'dev-dot' + (i === 0 ? ' active' : '');
+        d.addEventListener('click', () => {
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        });
+        devDots.appendChild(d);
+    });
+
+    function updateDevDots() {
+        const cards = Array.from(devCards);
+        const containerCenter = devScroll.scrollLeft + devScroll.clientWidth / 2;
+        let closest = 0, closestDist = Infinity;
+        cards.forEach((card, i) => {
+            const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+            const dist = Math.abs(cardCenter - containerCenter);
+            if (dist < closestDist) { closestDist = dist; closest = i; }
+        });
+        devDots.querySelectorAll('.dev-dot').forEach((d, i) => d.classList.toggle('active', i === closest));
+    }
+    devScroll.addEventListener('scroll', updateDevDots, { passive: true });
+
+    // ============ SWIPE NAV ============
+    let touchStartX = 0, touchStartY = 0, isVerticalScroll = false, isDevScrollTouch = false;
+
+    document.addEventListener('touchstart', e => {
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+        isVerticalScroll = false;
+        isDevScrollTouch = !!e.target.closest('.dev-scroll');
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+        if (isDevScrollTouch) return;
+        const dx = Math.abs(e.changedTouches[0].screenX - touchStartX);
+        const dy = Math.abs(e.changedTouches[0].screenY - touchStartY);
+        if (dy > dx && dy > 10) isVerticalScroll = true;
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+        if (isVerticalScroll || isDevScrollTouch) return;
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (diff < -50 && currentPage === 0) nextPage();
+        if (diff > 50 && currentPage === 1) prevPage();
+    }, { passive: true });
+</script>
+<!-- ===== BUY SYSTEM ===== -->
+<style>
+.buy-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 1000; display: none; align-items: flex-end; justify-content: center;
+    backdrop-filter: blur(3px);
+}
+.buy-overlay.show { display: flex; }
+.buy-sheet {
+    width: 100%; max-width: 480px; background: var(--paper);
+    border: 3px solid var(--ink); border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 0 var(--ink);
+    max-height: 92vh; overflow-y: auto;
+    animation: slideUp 0.25s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.buy-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 16px 12px; border-bottom: 2.5px solid var(--ink);
+    position: sticky; top: 0; background: var(--paper); z-index: 2;
+}
+.buy-title { font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; color: var(--ink); font-family: var(--mono); }
+.buy-close {
+    width: 32px; height: 32px; background: var(--red); border: 2.5px solid var(--ink);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 2px 2px 0 var(--ink);
+}
+.buy-close svg { width: 16px; height: 16px; color: #fff; }
+
+/* STEP 1 — PILIH PAKET */
+.pkg-list { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.pkg-card {
+    border: 2.5px solid var(--ink); border-radius: 4px; padding: 14px;
+    box-shadow: 4px 4px 0 var(--ink); background: #fff; cursor: pointer;
+    display: flex; align-items: center; gap: 12px; transition: transform 0.08s;
+    position: relative;
+}
+.pkg-card:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
+.pkg-card.selected { background: var(--yellow); }
+.pkg-icon {
+    width: 44px; height: 44px; border: 2.5px solid var(--ink); border-radius: 4px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: var(--ink);
+}
+.pkg-icon svg { width: 24px; height: 24px; color: var(--paper); }
+.pkg-info { flex: 1; }
+.pkg-name { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: var(--ink); font-family: var(--mono); }
+.pkg-desc { font-size: 10px; color: #777; font-family: var(--mono); margin-top: 2px; }
+.pkg-price { font-size: 15px; font-weight: 900; color: var(--ink); font-family: var(--mono); white-space: nowrap; }
+.pkg-badge {
+    position: absolute; top: -8px; right: 10px;
+    background: var(--red); color: #fff; font-size: 9px; font-weight: 900;
+    padding: 2px 8px; border: 2px solid var(--ink); text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* Harian input */
+.harian-wrap { display: none; border-top: 2px dashed var(--ink); margin-top: 10px; padding-top: 10px; }
+.harian-wrap.show { display: block; }
+.day-input-row { display: flex; align-items: center; gap: 10px; }
+.day-input-row input[type=number] {
+    width: 70px; padding: 8px; border: 2.5px solid var(--ink); border-radius: 4px;
+    font-size: 15px; font-weight: 900; font-family: var(--mono); text-align: center;
+    background: #fff; color: var(--ink); box-shadow: 2px 2px 0 var(--ink);
+}
+.day-input-row input::-webkit-inner-spin-button { opacity: 1; }
+.day-price-label { font-size: 13px; font-weight: 900; font-family: var(--mono); color: var(--ink); }
+
+/* USER FORM */
+.user-form { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.form-label { font-size: 10px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: #888; font-family: var(--mono); margin-bottom: 4px; }
+.form-input {
+    width: 100%; padding: 11px 12px; border: 2.5px solid var(--ink); border-radius: 4px;
+    font-size: 13px; font-family: var(--mono); font-weight: 700; color: var(--ink);
+    background: #fff; box-shadow: 3px 3px 0 var(--ink); outline: none;
+}
+.form-input:focus { box-shadow: 4px 4px 0 var(--ink); }
+
+/* STEP 2 — QR PAYMENT */
+.pay-wrap { padding: 14px; }
+.pay-summary {
+    border: 2.5px solid var(--ink); border-radius: 4px; padding: 12px;
+    box-shadow: 3px 3px 0 var(--ink); background: #fff; margin-bottom: 14px;
+}
+.pay-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+.pay-row.total { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 8px; font-size: 15px; font-weight: 900; }
+.qr-box {
+    border: 3px solid var(--ink); border-radius: 4px; padding: 16px;
+    box-shadow: 5px 5px 0 var(--ink); background: #fff; text-align: center; margin-bottom: 14px;
+}
+.qr-box-title { font-size: 10px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; font-family: var(--mono); color: #888; margin-bottom: 10px; }
+.qr-box img { width: 180px; height: 180px; border: 2px solid var(--ink); border-radius: 4px; display: block; margin: 0 auto 10px; }
+.qr-box-note { font-size: 10px; font-family: var(--mono); color: #666; line-height: 1.6; }
+.qr-box-note b { color: var(--ink); }
+.pay-warning {
+    background: #fff8dc; border: 2.5px solid var(--ink); border-radius: 4px;
+    padding: 10px 12px; margin-bottom: 14px; font-size: 11px; font-family: var(--mono);
+    color: var(--ink); font-weight: 700; line-height: 1.6;
+}
+.pay-warning b { color: var(--red); }
+
+/* STEP 3 — KONFIRMASI */
+.konfirm-wrap { padding: 14px; }
+.konfirm-box {
+    border: 3px solid var(--ink); border-radius: 4px; padding: 16px;
+    box-shadow: 5px 5px 0 var(--green); background: #e6fff0; text-align: center; margin-bottom: 14px;
+}
+.konfirm-box svg { width: 48px; height: 48px; color: var(--green); margin-bottom: 8px; }
+.konfirm-box h3 { font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: var(--ink); font-family: var(--mono); margin-bottom: 6px; }
+.konfirm-box p { font-size: 11px; font-family: var(--mono); color: #444; line-height: 1.6; }
+.cred-box {
+    border: 2.5px solid var(--ink); border-radius: 4px; padding: 12px;
+    box-shadow: 3px 3px 0 var(--ink); background: #fff; margin-bottom: 14px; font-family: var(--mono);
+}
+.cred-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 12px; font-weight: 700; color: var(--ink); }
+.cred-val { background: var(--yellow); padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 3px; cursor: pointer; }
+.error-box {
+    border: 2.5px solid var(--red); border-radius: 4px; padding: 12px;
+    box-shadow: 3px 3px 0 var(--red); background: #fff0f0; margin-bottom: 14px;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--red); line-height: 1.6;
+}
+.error-box a { color: var(--red); font-weight: 900; }
+
+/* STEP BUTTONS */
+.step-btns { display: flex; gap: 10px; padding: 0 14px 20px; }
+.step-btn {
+    flex: 1; padding: 13px; border: 2.5px solid var(--ink); border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--ink); font-family: inherit; font-size: 12px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 1px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; gap: 8px;
+}
+.step-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.step-btn.primary { background: var(--yellow); color: var(--ink); }
+.step-btn.secondary { background: var(--paper); color: var(--ink); }
+.step-btn.success { background: var(--green); color: #fff; }
+.step-btn.danger { background: var(--red); color: #fff; }
+.step-btn svg { width: 16px; height: 16px; }
+.step-btn:disabled { opacity: 0.18; cursor: not-allowed; }
+
+/* STEP INDICATOR */
+.step-indicator { display: flex; align-items: center; gap: 0; padding: 10px 14px 0; }
+.step-dot { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; font-family: var(--mono); background: var(--paper); color: var(--ink); flex-shrink: 0; }
+.step-dot.active { background: var(--yellow); }
+.step-dot.done { background: var(--green); color: #fff; border-color: var(--green); }
+.step-line { flex: 1; height: 2.5px; background: var(--ink); }
+</style>
+
+<!-- BUY OVERLAY -->
+<div class="buy-overlay" id="buyOverlay">
+<div class="buy-sheet" id="buySheet">
+
+    <div class="buy-header">
+        <div class="buy-title" id="buySheetTitle">Beli Akses NOXVA</div>
+        <div class="buy-close" onclick="closeBuyMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+    </div>
+
+    <!-- STEP INDICATOR -->
+    <div class="step-indicator">
+        <div class="step-dot active" id="sdot1">1</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="sdot2">2</div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="sdot3">3</div>
+    </div>
+
+    <!-- STEP 1: PILIH PAKET + DATA USER -->
+    <div id="buyStep1">
+        <div class="pkg-list">
+            <!-- HARIAN -->
+            <div class="pkg-card" id="pkg-harian" onclick="selectPkg('harian')">
+                <div class="pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <div class="pkg-info">
+                    <div class="pkg-name">Member Harian</div>
+                    <div class="pkg-desc">Akses penuh sesuai durasi pilihan</div>
+                    <div class="harian-wrap" id="harianWrap">
+                        <div class="day-input-row">
+                            <span style="font-size:11px;font-weight:700;font-family:var(--mono);color:var(--ink);">Hari:</span>
+                            <input type="number" id="harianDay" value="1" min="1" max="365" onclick="event.stopPropagation()" oninput="updateHarianPrice()">
+                            <div class="day-price-label" id="harianPriceLabel">= Rp 2.000</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="pkg-price" id="harianPriceTag">Rp 2.000/hari</div>
+            </div>
+
+            <!-- FULLUP -->
+            <div class="pkg-card" id="pkg-fullup" onclick="selectPkg('fullup')">
+                <div class="pkg-badge">POPULER</div>
+                <div class="pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div class="pkg-info">
+                    <div class="pkg-name">Member Full Up</div>
+                    <div class="pkg-desc">Akses penuh tanpa batas waktu</div>
+                </div>
+                <div class="pkg-price">Rp 5.000</div>
+            </div>
+
+            <!-- SELLER -->
+            <div class="pkg-card" id="pkg-seller" onclick="selectPkg('seller')">
+                <div class="pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                </div>
+                <div class="pkg-info">
+                    <div class="pkg-name">Seller Full Up</div>
+                    <div class="pkg-desc">Full Up + bisa jual akses ke orang lain</div>
+                </div>
+                <div class="pkg-price">Rp 10.000</div>
+            </div>
+
+            <!-- ADMIN -->
+            <div class="pkg-card" id="pkg-admin" onclick="selectPkg('admin')">
+                <div class="pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="pkg-info">
+                    <div class="pkg-name">Admin Full Up</div>
+                    <div class="pkg-desc">Akses penuh + panel admin NOXVA</div>
+                </div>
+                <div class="pkg-price">Rp 20.000</div>
+            </div>
+        </div>
+
+        <!-- DATA USER -->
+        <div class="user-form">
+            <div>
+                <div class="form-label">Username yang diinginkan</div>
+                <input class="form-input" type="text" id="buyUsername" placeholder="contoh: nathan123" maxlength="20" autocomplete="off">
+            </div>
+            <div>
+                <div class="form-label">Password</div>
+                <input class="form-input" type="password" id="buyPassword" placeholder="minimal 6 karakter" maxlength="30">
+            </div>
+            <div>
+                <div class="form-label">Nomor WhatsApp (untuk konfirmasi)</div>
+                <input class="form-input" type="tel" id="buyWA" placeholder="contoh: 08123456789" maxlength="16">
+            </div>
+        </div>
+        <div class="step-btns">
+            <button class="step-btn secondary" onclick="closeBuyMenu()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Batal
+            </button>
+            <button class="step-btn primary" onclick="goStep2()">
+                Bayar
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 2: PEMBAYARAN QR -->
+    <div id="buyStep2" style="display:none;">
+        <div class="pay-wrap">
+            <div class="pay-summary" id="paySummary"></div>
+            <div class="qr-box">
+                <div class="qr-box-title">Scan QR — Bayar Sekarang</div>
+                <!-- QR QRIS/Dana/GoPay — ganti src dengan QR code pembayaranmu -->
+                <img src="qr_payment.png" alt="QR Pembayaran" onerror="this.outerHTML='<div style=\'width:180px;height:180px;border:2px dashed #aaa;border-radius:4px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:10px;font-family:monospace;color:#888;text-align:center;padding:10px;\'>QR PAYMENT<br>Ganti file<br>qr_payment.png</div>'">
+                <div class="qr-box-note">
+                    <b>Nominal: <span id="qrAmount"></span></b><br>
+                    Transfer via QRIS / Dana / GoPay / OVO<br>
+                    <b>Jangan tutup halaman ini sebelum selesai</b>
+                </div>
+            </div>
+            <div class="pay-warning">
+                <b>PENTING:</b> Setelah transfer, klik tombol <b>"Sudah Bayar"</b> di bawah.<br>
+                Akun akan diproses oleh admin dalam <b>1-15 menit</b>.<br>
+                Jika lebih dari 15 menit belum aktif, hubungi developer.
+            </div>
+        </div>
+        <div class="step-btns">
+            <button class="step-btn secondary" onclick="goStepBack(1)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Kembali
+            </button>
+            <button class="step-btn success" onclick="goStep3()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Sudah Bayar
+            </button>
+        </div>
+    </div>
+
+    <!-- STEP 3: KONFIRMASI -->
+    <div id="buyStep3" style="display:none;"></div>
+
+</div>
+</div>
+
+<script>
+// ===== BUY SYSTEM =====
+const DEV_WA = '6283130118358';
+const PKG_DATA = {
+    harian:  { name: 'Member Harian',   role: 'harian',  price: 2000,  perDay: true  },
+    fullup:  { name: 'Member Full Up',  role: 'fullup',  price: 5000,  perDay: false },
+    seller:  { name: 'Seller Full Up',  role: 'seller',  price: 10000, perDay: false },
+    admin:   { name: 'Admin Full Up',   role: 'admin',   price: 20000, perDay: false }
+};
+let selectedPkg = null;
+let buyStep = 1;
+
+function formatRp(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+
+function openBuyMenu() {
+    document.getElementById('buyOverlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+    goStepBack(1);
+}
+function closeBuyMenu() {
+    document.getElementById('buyOverlay').classList.remove('show');
+    document.body.style.overflow = '';
+}
+document.getElementById('buyOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeBuyMenu();
+});
+
+function selectPkg(key) {
+    selectedPkg = key;
+    document.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('pkg-' + key).classList.add('selected');
+    // show/hide harian input
+    document.getElementById('harianWrap').classList.toggle('show', key === 'harian');
+    if (key === 'harian') updateHarianPrice();
+}
+
+function updateHarianPrice() {
+    const days = parseInt(document.getElementById('harianDay').value) || 1;
+    const total = days * 2000;
+    document.getElementById('harianPriceLabel').textContent = '= ' + formatRp(total);
+    document.getElementById('harianPriceTag').textContent = formatRp(2000) + '/hari';
+}
+
+function getFinalPrice() {
+    if (!selectedPkg) return 0;
+    const pkg = PKG_DATA[selectedPkg];
+    if (pkg.perDay) {
+        const days = parseInt(document.getElementById('harianDay').value) || 1;
+        return days * pkg.price;
+    }
+    return pkg.price;
+}
+
+function getFinalDays() {
+    if (!selectedPkg) return 0;
+    const pkg = PKG_DATA[selectedPkg];
+    if (pkg.perDay) return parseInt(document.getElementById('harianDay').value) || 1;
+    return 999999; // unlimited
+}
+
+function goStep2() {
+    if (!selectedPkg) { alertBuy('Pilih paket terlebih dahulu.'); return; }
+    const u = document.getElementById('buyUsername').value.trim();
+    const p = document.getElementById('buyPassword').value.trim();
+    const w = document.getElementById('buyWA').value.trim();
+    if (!u || u.length < 3) { alertBuy('Username minimal 3 karakter.'); return; }
+    if (!p || p.length < 6) { alertBuy('Password minimal 6 karakter.'); return; }
+    if (!w || w.length < 10) { alertBuy('Nomor WhatsApp tidak valid.'); return; }
+
+    const pkg = PKG_DATA[selectedPkg];
+    const days = getFinalDays();
+    const total = getFinalPrice();
+
+    // Build summary
+    document.getElementById('paySummary').innerHTML =
+        '<div class="pay-row"><span>Paket</span><b>' + pkg.name + '</b></div>' +
+        '<div class="pay-row"><span>Username</span><b>' + escBuy(u) + '</b></div>' +
+        (pkg.perDay ? '<div class="pay-row"><span>Durasi</span><b>' + days + ' hari</b></div>' : '') +
+        '<div class="pay-row total"><span>TOTAL</span><b>' + formatRp(total) + '</b></div>';
+
+    document.getElementById('qrAmount').textContent = formatRp(total);
+
+    setStep(2);
+}
+
+function goStep3() {
+    const u = document.getElementById('buyUsername').value.trim();
+    const p = document.getElementById('buyPassword').value.trim();
+    const w = document.getElementById('buyWA').value.trim();
+    const pkg = PKG_DATA[selectedPkg];
+    const days = getFinalDays();
+    const total = getFinalPrice();
+
+    // Kirim notif ke developer via WA
+    const msg = encodeURIComponent(
+        '🛒 ORDER NOXVA BARU\n' +
+        '━━━━━━━━━━━━━━\n' +
+        'Paket   : ' + pkg.name + '\n' +
+        'Username: ' + u + '\n' +
+        'Password: ' + p + '\n' +
+        'Durasi  : ' + (pkg.perDay ? days + ' hari' : 'Unlimited') + '\n' +
+        'Total   : ' + formatRp(total) + '\n' +
+        'No WA   : ' + w + '\n' +
+        '━━━━━━━━━━━━━━\n' +
+        'Mohon segera aktifkan akun.'
+    );
+
+    // Simpan data pending di localStorage
+    const order = { username: u, password: p, wa: w, pkg: selectedPkg, role: pkg.role, days, total, ts: Date.now(), status: 'pending' };
+    let orders = [];
+    try { orders = JSON.parse(localStorage.getItem('noxva_pending_orders') || '[]'); } catch(e) {}
+    orders.unshift(order);
+    localStorage.setItem('noxva_pending_orders', JSON.stringify(orders));
+
+    // Render step 3
+    const step3 = document.getElementById('buyStep3');
+    step3.innerHTML =
+        '<div class="konfirm-wrap">' +
+            '<div class="konfirm-box">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+                '<h3>Pembayaran Dikirim</h3>' +
+                '<p>Pesananmu sudah tercatat. Admin akan mengaktifkan akun dalam <b>1-15 menit</b>.<br>Simpan data login berikut:</p>' +
+            '</div>' +
+            '<div class="cred-box">' +
+                '<div class="cred-row"><span>Username</span><span class="cred-val" data-copy="' + escBuy(u) + '" onclick="copyText(this.dataset.copy)" title="Tap untuk copy">' + escBuy(u) + '</span></div>' +
+                '<div class="cred-row"><span>Password</span><span class="cred-val" data-copy="' + escBuy(p) + '" onclick="copyText(this.dataset.copy)" title="Tap untuk copy">' + escBuy(p) + '</span></div>' +
+                '<div class="cred-row"><span>Paket</span><span>' + pkg.name + '</span></div>' +
+                '<div class="cred-row"><span>Bayar</span><span>' + formatRp(total) + '</span></div>' +
+            '</div>' +
+            '<div class="error-box">' +
+                'Jika akun belum aktif setelah 15 menit atau ada error,<br>' +
+                '<b>hubungi developer:</b><br>' +
+                '<a href="https://wa.me/' + DEV_WA + '?text=' + msg + '" target="_blank" style="text-decoration:underline;">Chat Developer WA — 6283130118358</a>' +
+            '</div>' +
+        '</div>' +
+        '<div class="step-btns">' +
+            '<a href="https://wa.me/' + DEV_WA + '?text=' + msg + '" target="_blank" class="step-btn danger" style="text-decoration:none;">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07A19.5 19.5 0 0 1 3.07 9.8 19.8 19.8 0 0 1 .07 1.18 2 2 0 0 1 2.07 0h3a2 2 0 0 1 2 1.72c.167.998.5 1.97.9 2.9a2 2 0 0 1-.45 2.11L6.09 7.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.93.4 1.9.73 2.9.9A2 2 0 0 1 22 16.92z"/></svg>' +
+                'Hubungi Developer' +
+            '</a>' +
+            '<button class="step-btn primary" onclick="closeBuyMenu();window.location.href=\'login.html\'">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>' +
+                'Login' +
+            '</button>' +
+        '</div>';
+
+    setStep(3);
+}
+
+function setStep(n) {
+    buyStep = n;
+    document.getElementById('buyStep1').style.display = n === 1 ? 'block' : 'none';
+    document.getElementById('buyStep2').style.display = n === 2 ? 'block' : 'none';
+    document.getElementById('buyStep3').style.display = n === 3 ? 'block' : 'none';
+    ['sdot1','sdot2','sdot3'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.classList.remove('active','done');
+        if (i + 1 < n) el.classList.add('done'), el.textContent = '✓';
+        else if (i + 1 === n) el.classList.add('active'), el.textContent = i + 1;
+        else el.textContent = i + 1;
+    });
+    const titles = ['Beli Akses NOXVA', 'Pembayaran', 'Selesai'];
+    document.getElementById('buySheetTitle').textContent = titles[n - 1];
+    document.getElementById('buySheet').scrollTop = 0;
+}
+
+function goStepBack(n) { setStep(n); }
+
+function alertBuy(msg) {
+    const existing = document.getElementById('buyAlert');
+    if (existing) existing.remove();
+    const el = document.createElement('div');
+    el.id = 'buyAlert';
+    el.style.cssText = 'margin:0 14px 10px;padding:10px 12px;border:2px solid var(--red);border-radius:4px;background:#fff0f0;font-size:11px;font-weight:700;font-family:var(--mono);color:var(--red);';
+    el.textContent = msg;
+    document.getElementById('buyStep1').querySelector('.step-btns').before(el);
+    setTimeout(() => el.remove(), 3000);
+}
+
+function escBuy(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function copyText(t) {
+    navigator.clipboard.writeText(t).then(() => {
+        const toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:8px 16px;border:2px solid #fbd027;border-radius:4px;font-size:11px;font-weight:900;font-family:monospace;z-index:9999;';
+        toast.textContent = 'Disalin: ' + t;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    });
+}
+
+// Select paket default
+selectPkg('harian');
+</script>
+
+</body>
+</html>

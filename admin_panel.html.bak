@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Admin Panel</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+:root { --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444; --blue:#007bff; --green:#00a859; --shadow:4px 4px 0 #1a1a1a; --shadow-sm:3px 3px 0 #1a1a1a; }
+body { min-height: 100vh; background: #e0e0e0; padding-bottom: 90px; overflow-x: hidden; }
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.bg-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.5); z-index: -1; pointer-events: none; }
+.neo-card { background: var(--bg); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--ink); }
+
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 15px 16px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+.back-btn { width: 44px; height: 44px; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); cursor: pointer; text-decoration: none; color: #fff; flex-shrink: 0; }
+.back-btn svg { width: 22px; height: 22px; }
+.topbar-title { flex: 1; min-width: 0; }
+.topbar-title h1 { font-size: 15px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.1; }
+.topbar-title p { font-size: 10px; font-weight: 700; color: #666; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+.refresh-btn { width: 42px; height: 42px; display: grid; place-items: center; background: var(--blue); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); cursor: pointer; color: #fff; flex-shrink: 0; }
+.refresh-btn svg { width: 20px; height: 20px; }
+.refresh-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+
+.main { padding: 16px; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sum-card { padding: 12px 10px; background: #fff; border: 2.5px solid var(--ink); box-shadow: var(--shadow-sm); border-radius: 8px; text-align: center; }
+.sum-card .lbl { font-size: 8px; font-weight: 900; color: #666; letter-spacing: 1px; text-transform: uppercase; }
+.sum-card .val { font-size: 20px; font-weight: 900; margin-top: 3px; }
+.sum-card.pending .val { color: var(--yellow); }
+.sum-card.reports .val { color: var(--red); }
+
+.tabs-bar { display: flex; gap: 6px; padding: 4px; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); border-radius: 10px; }
+.tab-btn { flex: 1; padding: 12px 6px; background: #fff; border: 2px solid transparent; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; border-radius: 6px; color: #666; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tab-btn svg { width: 16px; height: 16px; }
+.tab-btn.active { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+.tab-btn:active { transform: translate(1px,1px); }
+
+.tab-content { display: none; flex-direction: column; gap: 12px; }
+.tab-content.active { display: flex; }
+
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.section-title { font-size: 13px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+.section-title svg { width: 18px; height: 18px; }
+.section-title .count { background: var(--ink); color: var(--yellow); font-size: 10px; padding: 2px 8px; letter-spacing: 0.5px; border-radius: 3px; }
+
+.queue-list { display: flex; flex-direction: column; gap: 12px; }
+.req-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); border-radius: 10px; padding: 14px; }
+
+.req-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 2px dashed var(--ink); }
+.req-av { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; font-size: 16px; font-weight: 900; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 50%; }
+.req-info { flex: 1; min-width: 0; }
+.req-name { font-size: 14px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.req-sub { font-size: 10px; font-weight: 700; color: #666; margin-top: 2px; font-family: monospace; }
+.req-badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex-shrink: 0; }
+.badge { font-size: 8px; font-weight: 900; padding: 2px 6px; border: 1.5px solid var(--ink); letter-spacing: 0.5px; text-transform: uppercase; border-radius: 3px; }
+.badge.role-admin { background: var(--red); color: #fff; }
+.badge.role-seller { background: var(--blue); color: #fff; }
+.badge.role-fullup { background: var(--green); color: #fff; }
+.badge.role-harian { background: var(--yellow); color: var(--ink); }
+.badge.role-member { background: #666; color: #fff; }
+.badge.status-open { background: var(--yellow); color: var(--ink); }
+.badge.status-done { background: var(--green); color: #fff; }
+
+.req-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.detail-cell { padding: 8px 10px; background: var(--bg); border: 2px solid var(--ink); border-radius: 6px; }
+.detail-cell .lbl { font-size: 8px; font-weight: 900; color: #666; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+.detail-cell .val { font-size: 12px; font-weight: 900; color: var(--ink); word-break: break-word; }
+.detail-cell.wide { grid-column: 1 / -1; }
+.detail-cell .val.red { color: var(--red); }
+.detail-cell .val.green { color: var(--green); }
+.detail-cell .val.blue { color: var(--blue); }
+
+.req-proof { margin-bottom: 12px; }
+.req-proof .lbl { font-size: 9px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.req-proof img { width: 100%; max-height: 260px; object-fit: contain; border: 2.5px solid var(--ink); border-radius: 6px; background: #fff; }
+.req-proof .no-proof { padding: 20px; text-align: center; font-size: 11px; font-weight: 900; color: #888; border: 2.5px dashed var(--ink); border-radius: 6px; background: #fff; }
+
+.req-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.req-actions .btn { padding: 12px; border: 3px solid var(--ink); box-shadow: var(--shadow-sm); font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.req-actions .btn svg { width: 14px; height: 14px; }
+.req-actions .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn-acc { background: var(--green); color: #fff; }
+.btn-rej { background: var(--red); color: #fff; }
+.btn-detail { background: var(--blue); color: #fff; grid-column: 1 / -1; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.report-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); border-radius: 10px; padding: 14px; }
+.report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.report-user { font-size: 13px; font-weight: 900; color: var(--ink); }
+.report-time { font-size: 9px; font-weight: 700; color: #666; font-family: monospace; margin-top: 2px; }
+.report-desc { font-size: 12px; font-weight: 600; color: #333; line-height: 1.5; margin-bottom: 8px; padding: 10px; background: var(--bg); border: 2px solid var(--ink); border-radius: 6px; }
+.report-proof img { width: 100%; max-height: 220px; object-fit: contain; border: 2.5px solid var(--ink); border-radius: 6px; background: #fff; }
+.report-proof .no-proof { padding: 20px; text-align: center; font-size: 11px; font-weight: 900; color: #888; border: 2.5px dashed var(--ink); border-radius: 6px; }
+
+.empty-state { padding: 40px 20px; text-align: center; border: 3px dashed var(--ink); border-radius: 10px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #888; background: #fff; }
+
+.modal { position: fixed; inset: 0; background: rgba(26,26,26,0.85); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.modal.show { display: flex; }
+.modal-box { width: 100%; max-width: 440px; background: var(--bg); border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); border-radius: 10px; overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; }
+.modal-head { padding: 14px 16px; background: var(--yellow); color: var(--ink); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; border-bottom: 3px solid var(--ink); flex-shrink: 0; }
+.modal-body { padding: 16px; overflow-y: auto; }
+.modal-foot { display: flex; gap: 8px; padding: 14px 16px; border-top: 2px solid var(--ink); background: #fff; flex-shrink: 0; }
+.modal-btn { flex: 1; padding: 12px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 2px 2px 0 var(--ink); }
+.modal-btn.cancel { background: var(--bg); color: var(--ink); }
+.modal-btn.acc { background: var(--green); color: #fff; }
+.modal-btn.rej { background: var(--red); color: #fff; }
+.modal-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; letter-spacing: 0.5px; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 400; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-width: 90vw; text-align: center; border-radius: 6px; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #1a1a1a; border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-between; z-index: 30; padding-bottom: env(safe-area-inset-bottom); padding-left: 10px; padding-right: 10px; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 700; text-decoration: none; height: 100%; }
+.nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+.nav-icon { width: 24px; height: 24px; }
+.nav-item.active { color: #fbd027; }
+.nav-item.active .nav-icon-wrap { background: #fbd027; border: 2px solid #000; border-radius: 50%; width: 48px; height: 48px; margin-top: -24px; box-shadow: 0 -2px 0 #000; }
+.nav-item.active .nav-icon { color: #1a1a1a; }
+.nav-center-wrap { position: relative; flex: 0 0 70px; height: 100%; display: flex; justify-content: center; }
+.nav-center-btn { position: absolute; top: -26px; width: 56px; height: 56px; background: #fbd027; border: 3px solid #000; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 0 #000; text-decoration: none; color: #1a1a1a; }
+.nav-center-btn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<div class="bg-overlay"></div>
+
+<header class="topbar">
+    <a href="dashboard.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+    <div class="topbar-title"><h1>Admin Panel</h1><p>ACC Akun · Laporan</p></div>
+    <button class="refresh-btn" onclick="loadData()" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+</header>
+
+<div class="main">
+
+    <div class="summary-grid">
+        <div class="sum-card pending"><div class="lbl">Pending ACC</div><div class="val" id="sumPending">0</div></div>
+        <div class="sum-card reports"><div class="lbl">Laporan</div><div class="val" id="sumReports">0</div></div>
+    </div>
+
+    <div class="tabs-bar">
+        <button class="tab-btn active" data-tab="pending" onclick="switchTab('pending')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            Pending
+        </button>
+        <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Laporan
+        </button>
+    </div>
+
+    <div class="tab-content active" id="tab-pending">
+        <div class="section-head">
+            <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Antrian ACC
+                <span class="count" id="countPending">0</span>
+            </div>
+        </div>
+        <div class="queue-list" id="pendingList">
+            <div class="empty-state">Memuat...</div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-reports">
+        <div class="section-head">
+            <div class="section-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Laporan User
+                <span class="count" id="countReports">0</span>
+            </div>
+        </div>
+        <div class="queue-list" id="reportsList">
+            <div class="empty-state">Memuat...</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal" id="confirmModal">
+    <div class="modal-box">
+        <div class="modal-head" id="confirmTitle">Konfirmasi</div>
+        <div class="modal-body" id="confirmBody">...</div>
+        <div class="modal-foot">
+            <button class="modal-btn cancel" onclick="closeConfirm()">BATAL</button>
+            <button class="modal-btn acc" id="confirmAccBtn" onclick="doConfirm()">LANJUT</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom-nav">
+    <a href="dashboard.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Home</span></a>
+    <a href="tools1.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><span>Tools</span></a>
+    <div class="nav-center-wrap"><a href="RAT.html" class="nav-center-btn"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></a></div>
+    <a href="bug.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><span>Bug</span></a>
+    <a href="build_apk.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><span>APK</span></a>
+</nav>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+
+const ROLE_PRICES = { harian: 2000, fullup: 25000, seller: 40000, admin: 100000 };
+const ROLE_MIN_DP = { harian: 2000, fullup: 10000, seller: 20000, admin: 25000 };
+
+const $ = (id) => document.getElementById(id);
+function fmtRp(n) { n = Math.max(0, Math.floor(Number(n) || 0)); return 'Rp ' + n.toLocaleString('id-ID'); }
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function colorFor(str) { const p = ['#fbd027','#007bff','#00a859','#ef4444','#9333ea','#06b6d4','#f59e0b']; let h = 0; const s = String(str || '?'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return p[h % p.length]; }
+
+let toastTimer;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+
+let currentTab = 'pending';
+let pendingCache = [];
+let reportsCache = [];
+
+function switchTab(t) {
+    currentTab = t;
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === t));
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.toggle('active', el.id === 'tab-' + t));
+}
+
+/* Compute quote preview for pending item (client-side; server will do its own final math on ACC) */
+function computePendingQuote(p) {
+    const role = p.role || 'harian';
+    if (role === 'harian') {
+        const days = Math.max(1, parseInt(p.durationDays) || 1);
+        const rate = p.totalPrice && days ? Math.round(p.totalPrice / days) : 2000;
+        const total = p.totalPrice || (days * rate);
+        return { total, dp: total, remaining: 0, days, rate, minDp: total, note: 'Harian — full payment' };
+    }
+    const total = p.totalPrice || ROLE_PRICES[role] || 0;
+    const minDp = ROLE_MIN_DP[role] || total;
+    let dp = parseInt(p.dp) || 0;
+    if (dp < minDp) dp = minDp;
+    if (dp > total) dp = total;
+    return { total, dp, remaining: total - dp, days: null, rate: null, minDp, note: 'DP ' + fmtRp(dp) + ' · Sisa ' + fmtRp(total - dp) };
+}
+
+function renderPending() {
+    const list = $('pendingList');
+    $('countPending').textContent = pendingCache.length;
+    $('sumPending').textContent = pendingCache.length;
+
+    if (pendingCache.length === 0) {
+        list.innerHTML = '<div class="empty-state">Tidak ada antrian</div>';
+        return;
+    }
+
+    list.innerHTML = pendingCache.map(p => {
+        const role = p.role || 'harian';
+        const roleCls = 'role-' + role;
+        const q = computePendingQuote(p);
+        const proofHtml = p.proof
+            ? '<img src="' + p.proof + '" alt="proof" onerror="this.parentElement.innerHTML=\'<div class=&quot;no-proof&quot;>Proof rusak</div>\'">'
+            : '<div class="no-proof">Tidak ada bukti</div>';
+
+        const daysCell = role === 'harian'
+            ? '<div class="detail-cell wide"><div class="lbl">Durasi & Rate</div><div class="val">' + q.days + ' hari × ' + fmtRp(q.rate) + ' = <span class="blue">' + fmtRp(q.total) + '</span></div></div>'
+            : '';
+
+        return '<div class="req-card" data-id="' + p.id + '">' +
+            '<div class="req-head">' +
+                '<div class="req-av" style="background:' + colorFor(p.username) + '">' + escapeHtml(String(p.username || '?').charAt(0).toUpperCase()) + '</div>' +
+                '<div class="req-info">' +
+                    '<div class="req-name">' + escapeHtml(p.username || '-') + '</div>' +
+                    '<div class="req-sub">' + new Date(p.id).toLocaleString('id-ID') + '</div>' +
+                '</div>' +
+                '<div class="req-badges">' +
+                    '<span class="badge ' + roleCls + '">' + escapeHtml(role.toUpperCase()) + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<div class="req-details">' +
+                daysCell +
+                '<div class="detail-cell"><div class="lbl">Total Harga</div><div class="val blue">' + fmtRp(q.total) + '</div></div>' +
+                '<div class="detail-cell"><div class="lbl">DP</div><div class="val green">' + fmtRp(q.dp) + '</div></div>' +
+                '<div class="detail-cell wide"><div class="lbl">Sisa / Due</div><div class="val ' + (q.remaining > 0 ? 'red' : 'green') + '">' + (q.remaining > 0 ? fmtRp(q.remaining) + ' · due +7 hari' : 'LUNAS') + '</div></div>' +
+            '</div>' +
+            '<div class="req-proof">' +
+                '<div class="lbl">Bukti Transfer</div>' +
+                '<div class="proof-wrap">' + proofHtml + '</div>' +
+            '</div>' +
+            '<div class="req-actions">' +
+                '<button class="btn btn-acc" onclick="askApprove(' + p.id + ')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>ACC</button>' +
+                '<button class="btn btn-rej" onclick="askReject(' + p.id + ')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>TOLAK</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function renderReports() {
+    const list = $('reportsList');
+    $('countReports').textContent = reportsCache.length;
+    $('sumReports').textContent = reportsCache.length;
+
+    if (reportsCache.length === 0) {
+        list.innerHTML = '<div class="empty-state">Belum ada laporan</div>';
+        return;
+    }
+
+    const arr = reportsCache.slice().sort((a, b) => (b.id || 0) - (a.id || 0));
+
+    list.innerHTML = arr.map(r => {
+        const proofHtml = r.proof
+            ? '<div class="report-proof"><img src="' + r.proof + '" alt="proof" onerror="this.innerHTML=\'<div class=&quot;no-proof&quot;>Proof rusak</div>\'"></div>'
+            : '<div class="report-proof"><div class="no-proof">Tidak ada bukti</div></div>';
+        return '<div class="report-card">' +
+            '<div class="report-head">' +
+                '<div>' +
+                    '<div class="report-user">@' + escapeHtml(r.username || '-') + '</div>' +
+                    '<div class="report-time">' + new Date(r.id || Date.now()).toLocaleString('id-ID') + '</div>' +
+                '</div>' +
+                '<span class="badge status-' + (r.status === 'done' ? 'done' : 'open') + '">' + escapeHtml((r.status || 'open').toUpperCase()) + '</span>' +
+            '</div>' +
+            '<div class="report-desc">' + escapeHtml(r.description || r.desc || '-') + '</div>' +
+            proofHtml +
+        '</div>';
+    }).join('');
+}
+
+async function loadData() {
+    try {
+        const resP = await fetch('/api/pending', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (resP.status === 403) { toast('Akses ditolak'); return; }
+        pendingCache = resP.ok ? await resP.json() : [];
+    } catch (e) { pendingCache = []; }
+
+    try {
+        const resR = await fetch('/api/reports', { headers: { 'Authorization': 'Bearer ' + token } });
+        reportsCache = resR.ok ? await resR.json() : [];
+    } catch (e) { reportsCache = []; }
+
+    renderPending();
+    renderReports();
+}
+
+/* Confirm modal */
+let confirmAction = null;
+function openConfirm(title, body, accText, accClass, action) {
+    $('confirmTitle').textContent = title;
+    $('confirmBody').innerHTML = body;
+    const btn = $('confirmAccBtn');
+    btn.textContent = accText;
+    btn.className = 'modal-btn ' + accClass;
+    confirmAction = action;
+    $('confirmModal').classList.add('show');
+}
+function closeConfirm() { $('confirmModal').classList.remove('show'); confirmAction = null; }
+async function doConfirm() { if (confirmAction) await confirmAction(); }
+
+function askApprove(id) {
+    const p = pendingCache.find(x => x.id === id);
+    if (!p) return;
+    const q = computePendingQuote(p);
+    const body = '<div style="font-size:12px;line-height:1.7;">' +
+        '<b>User:</b> ' + escapeHtml(p.username) + '<br>' +
+        '<b>Role:</b> ' + escapeHtml(p.role.toUpperCase()) + '<br>' +
+        (q.days ? '<b>Durasi:</b> ' + q.days + ' hari × ' + fmtRp(q.rate) + '<br>' : '') +
+        '<b>Total:</b> ' + fmtRp(q.total) + '<br>' +
+        '<b>DP:</b> ' + fmtRp(q.dp) + '<br>' +
+        '<b>Sisa:</b> ' + (q.remaining > 0 ? fmtRp(q.remaining) + ' (due +7 hari)' : 'LUNAS') +
+        '</div>';
+    openConfirm('ACC Akun', body, 'ACC', 'acc', async () => {
+        closeConfirm();
+        try {
+            const res = await fetch('/api/approve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ id })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Gagal');
+            toast('Akun di-ACC');
+            loadData();
+        } catch (e) { toast('Gagal: ' + e.message); }
+    });
+}
+
+function askReject(id) {
+    const p = pendingCache.find(x => x.id === id);
+    if (!p) return;
+    const body = 'Tolak antrian <b>' + escapeHtml(p.username) + '</b>? Request akan dibuang dari queue.';
+    openConfirm('Tolak Akun', body, 'TOLAK', 'rej', async () => {
+        closeConfirm();
+        try {
+            const res = await fetch('/api/reject', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ id })
+            });
+            if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Gagal'); }
+            toast('Request ditolak');
+            loadData();
+        } catch (e) { toast('Gagal: ' + e.message); }
+    });
+}
+
+loadData();
+setInterval(loadData, 20000);
+</script>
+</body>
+</html>

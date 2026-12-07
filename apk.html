@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Phising APK — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow-x: hidden; padding-bottom: 80px; overflow-y: auto; }
+  .bg-video { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+  .bg-video video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.06); }
+  .bg-video::after { content: ''; position: absolute; inset: 0; background: rgba(244,244,244,0.92); }
+  
+  .topbar { position: sticky; top: 0; z-index: 50; height: 74px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .back-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; text-decoration: none; color: #fff; transition: transform 0.08s; }
+  .back-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .back-btn svg { width: 22px; height: 22px; }
+  .brand { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .brand-badge { background: var(--ink); color: var(--red); font-weight: 900; padding: 6px 10px; font-size: 15px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  
+  .main-content { padding: 20px 16px 40px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 20px; border-radius: 12px; }
+  .card h2 { font-size: 20px; font-weight: 900; text-transform: uppercase; margin-bottom: 15px; border-bottom: 3px solid var(--ink); padding-bottom: 10px; }
+  
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .form-input { width: 100%; padding: 14px 12px; font-family: inherit; font-weight: 700; font-size: 14px; border: 3px solid var(--ink); background: var(--bg); outline: none; box-shadow: var(--shadow); color: var(--ink); border-radius: 8px; }
+  .form-input:focus { background: #fff; border-color: var(--blue); }
+  
+  .build-btn { width: 100%; padding: 18px; background: var(--red); color: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 900; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 8px; }
+  .build-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a href="RAT.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+  <div class="brand"><span class="brand-badge">PHISING APK</span></div>
+</header>
+
+<div class="main-content">
+  <div class="card">
+    <h2>Auto Modifikasi APK</h2>
+    <p style="font-size: 12px; font-weight: 600; color: #555; margin-bottom: 15px;">Masukkan nama aplikasi tiruan dan URL tujuan. Payload akan dibungkus ke dalam APK target.</p>
+    
+    <div class="form-group">
+      <label class="form-label">Nama Aplikasi Target</label>
+      <input type="text" class="form-input" id="appName" placeholder="Contoh: Aplikasi Resmi" value="System Update">
+    </div>
+    
+    <div class="form-group">
+      <label class="form-label">URL Redirect / Payload</label>
+      <input type="url" class="form-input" id="redirectUrl" placeholder="https://target.com" value="https://google.com">
+    </div>
+    
+    <button class="build-btn" onclick="alert('Simulasi: APK Berhasil dimodifikasi dan siap diunduh.')">
+      BUILD APK PHISING
+    </button>
+  </div>
+</div>
+</body>
+</html>

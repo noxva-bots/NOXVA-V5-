@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ayat Alkitab — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.93);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--yellow);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .wrap{padding:calc(var(--topbar-h) + 18px) 16px 60px;max-width:980px;margin:0 auto;}
+  .tabs-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;}
+  .tab-btn{background:#fff;border:3px solid var(--ink);padding:10px 6px;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);box-shadow:var(--shadow);cursor:pointer;line-height:1.2;}
+  .tab-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+  .tab-btn.active{background:var(--yellow);}
+  .view{display:none;}
+  .view.active{display:block;}
+  .search-row{display:flex;gap:8px;margin-bottom:16px;}
+  .search-row input{flex:1;border:3px solid var(--ink);padding:10px 12px;font-family:inherit;font-size:14px;font-weight:700;background:#fff;box-shadow:var(--shadow);}
+  .search-row input:focus{outline:none;background:var(--yellow);}
+  .search-row button{background:var(--green);color:#fff;border:3px solid var(--ink);padding:10px 16px;font-family:inherit;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;box-shadow:var(--shadow);cursor:pointer;}
+  .search-row button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:1px;flex-wrap:wrap;}
+  .breadcrumb button{background:#fff;border:2px solid var(--ink);padding:5px 9px;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 var(--ink);}
+  .breadcrumb button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+  .breadcrumb span{opacity:.5;}
+  .book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
+  .book-btn{background:#fff;border:3px solid var(--ink);padding:12px;font-family:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow);transition:.08s;}
+  .book-btn:hover{background:var(--yellow);}
+  .book-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+  .book-btn .bn{font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:-.3px;line-height:1.1;margin-bottom:4px;}
+  .book-btn .bc{font-size:10px;font-weight:700;opacity:.6;letter-spacing:1px;text-transform:uppercase;}
+  .chapter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;}
+  .chapter-btn{background:#fff;border:3px solid var(--ink);padding:12px 0;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer;box-shadow:var(--shadow);text-align:center;}
+  .chapter-btn:hover{background:var(--yellow);}
+  .chapter-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
+  .verse-list{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow-lg);padding:18px 20px;}
+  .verse-item{display:flex;gap:10px;padding:8px 0;border-bottom:2px solid #eee;font-size:15px;line-height:1.6;}
+  .verse-item:last-child{border-bottom:0;}
+  .verse-num{color:var(--blue);font-weight:900;font-size:12px;flex-shrink:0;min-width:22px;padding-top:2px;}
+  .verse-text{font-weight:500;flex:1;}
+  .verse-actions{padding:10px 0 0;display:flex;gap:8px;flex-wrap:wrap;}
+  .mini-action{background:#fff;border:2px solid var(--ink);padding:6px 10px;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 var(--ink);}
+  .mini-action:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+  .status{font-size:12px;font-weight:700;padding:12px 14px;border:3px solid var(--ink);background:#fff;box-shadow:var(--shadow);margin-bottom:14px;}
+  .status.err{background:#fee2e2;border-color:var(--red);}
+  .status.info{background:#dbeafe;border-color:var(--blue);}
+  .emas-grid{display:grid;gap:12px;}
+  .emas-card{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);padding:16px;position:relative;}
+  .emas-ref{display:inline-block;background:var(--yellow);border:2px solid var(--ink);padding:3px 8px;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;}
+  .emas-text{font-size:14px;line-height:1.65;font-weight:500;margin-bottom:10px;}
+  .emas-tag{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin-bottom:10px;}
+  .empty{text-align:center;padding:40px 20px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.5;}
+  .spinner{display:inline-block;width:16px;height:16px;border:3px solid var(--ink);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="tools_kristen.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">ALKITAB · TB</span>
+</header>
+
+<main class="wrap">
+  <div class="tabs-row">
+    <button class="tab-btn active" data-tab="pl">Perjanjian Lama</button>
+    <button class="tab-btn" data-tab="pb">Perjanjian Baru</button>
+    <button class="tab-btn" data-tab="emas">Ayat Emas</button>
+    <button class="tab-btn" data-tab="cari">Cari</button>
+  </div>
+
+  <div class="view active" id="view-pl">
+    <div id="pl-content"></div>
+  </div>
+
+  <div class="view" id="view-pb">
+    <div id="pb-content"></div>
+  </div>
+
+  <div class="view" id="view-emas">
+    <div id="emas-content"></div>
+  </div>
+
+  <div class="view" id="view-cari">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Kata kunci, atau: Yohanes 3:16">
+      <button id="searchBtn">Cari</button>
+    </div>
+    <div id="cari-content"></div>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  const BOOKS_OT = [
+    {id:1,name:'Kejadian',ch:50},{id:2,name:'Keluaran',ch:40},{id:3,name:'Imamat',ch:27},
+    {id:4,name:'Bilangan',ch:36},{id:5,name:'Ulangan',ch:34},{id:6,name:'Yosua',ch:24},
+    {id:7,name:'Hakim-hakim',ch:21},{id:8,name:'Rut',ch:4},{id:9,name:'1 Samuel',ch:31},
+    {id:10,name:'2 Samuel',ch:24},{id:11,name:'1 Raja-raja',ch:22},{id:12,name:'2 Raja-raja',ch:25},
+    {id:13,name:'1 Tawarikh',ch:29},{id:14,name:'2 Tawarikh',ch:36},{id:15,name:'Ezra',ch:10},
+    {id:16,name:'Nehemia',ch:13},{id:17,name:'Ester',ch:10},{id:18,name:'Ayub',ch:42},
+    {id:19,name:'Mazmur',ch:150},{id:20,name:'Amsal',ch:31},{id:21,name:'Pengkhotbah',ch:12},
+    {id:22,name:'Kidung Agung',ch:8},{id:23,name:'Yesaya',ch:66},{id:24,name:'Yeremia',ch:52},
+    {id:25,name:'Ratapan',ch:5},{id:26,name:'Yehezkiel',ch:48},{id:27,name:'Daniel',ch:12},
+    {id:28,name:'Hosea',ch:14},{id:29,name:'Yoel',ch:3},{id:30,name:'Amos',ch:9},
+    {id:31,name:'Obaja',ch:1},{id:32,name:'Yunus',ch:4},{id:33,name:'Mikha',ch:7},
+    {id:34,name:'Nahum',ch:3},{id:35,name:'Habakuk',ch:3},{id:36,name:'Zefanya',ch:3},
+    {id:37,name:'Hagai',ch:2},{id:38,name:'Zakharia',ch:14},{id:39,name:'Maleakhi',ch:4},
+  ];
+  const BOOKS_NT = [
+    {id:40,name:'Matius',ch:28},{id:41,name:'Markus',ch:16},{id:42,name:'Lukas',ch:24},
+    {id:43,name:'Yohanes',ch:21},{id:44,name:'Kisah Para Rasul',ch:28},{id:45,name:'Roma',ch:16},
+    {id:46,name:'1 Korintus',ch:16},{id:47,name:'2 Korintus',ch:13},{id:48,name:'Galatia',ch:6},
+    {id:49,name:'Efesus',ch:6},{id:50,name:'Filipi',ch:4},{id:51,name:'Kolose',ch:4},
+    {id:52,name:'1 Tesalonika',ch:5},{id:53,name:'2 Tesalonika',ch:3},{id:54,name:'1 Timotius',ch:6},
+    {id:55,name:'2 Timotius',ch:4},{id:56,name:'Titus',ch:3},{id:57,name:'Filemon',ch:1},
+    {id:58,name:'Ibrani',ch:13},{id:59,name:'Yakobus',ch:5},{id:60,name:'1 Petrus',ch:5},
+    {id:61,name:'2 Petrus',ch:3},{id:62,name:'1 Yohanes',ch:5},{id:63,name:'2 Yohanes',ch:1},
+    {id:64,name:'3 Yohanes',ch:1},{id:65,name:'Yudas',ch:1},{id:66,name:'Wahyu',ch:22},
+  ];
+  const ALL_BOOKS = BOOKS_OT.concat(BOOKS_NT);
+
+  const AYAT_EMAS = [
+    {ref:'Yohanes 3:16',tag:'Kasih Allah',text:'Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal, supaya setiap orang yang percaya kepada-Nya tidak binasa, melainkan beroleh hidup yang kekal.'},
+    {ref:'Mazmur 23:1',tag:'Gembala',text:'TUHAN adalah gembalaku, takkan kekurangan aku.'},
+    {ref:'Filipi 4:13',tag:'Kekuatan',text:'Segala perkara dapat kutanggung di dalam Dia yang memberi kekuatan kepadaku.'},
+    {ref:'Roma 8:28',tag:'Rencana Allah',text:'Kita tahu sekarang, bahwa Allah turut bekerja dalam segala sesuatu untuk mendatangkan kebaikan bagi mereka yang mengasihi Dia, yaitu bagi mereka yang terpanggil sesuai dengan rencana Allah.'},
+    {ref:'Yeremia 29:11',tag:'Harapan',text:'Sebab Aku ini mengetahui rancangan-rancangan apa yang ada pada-Ku mengenai kamu, demikianlah firman TUHAN, yaitu rancangan damai sejahtera dan bukan rancangan kecelakaan, untuk memberikan kepadamu hari depan yang penuh harapan.'},
+    {ref:'Amsal 3:5-6',tag:'Percaya',text:'Percayalah kepada TUHAN dengan segenap hatimu, dan janganlah bersandar kepada pengertianmu sendiri. Akuilah Dia dalam segala lakumu, maka Ia akan meluruskan jalanmu.'},
+    {ref:'Yesaya 41:10',tag:'Jangan Takut',text:'janganlah takut, sebab Aku menyertai engkau, janganlah bimbang, sebab Aku ini Allahmu; Aku akan meneguhkan, bahkan akan menolong engkau; Aku akan memegang engkau dengan tangan kanan-Ku yang membawa kemenangan.'},
+    {ref:'Mazmur 46:2',tag:'Perlindungan',text:'Allah itu bagi kita tempat perlindungan dan kekuatan, sebagai penolong dalam kesesakan sangat terbukti.'},
+    {ref:'Matius 11:28',tag:'Kelegaan',text:'Marilah kepada-Ku, semua yang letih lesu dan berbeban berat, Aku akan memberi kelegaan kepadamu.'},
+    {ref:'Roma 3:23',tag:'Dosa',text:'Karena semua orang telah berbuat dosa dan telah kehilangan kemuliaan Allah.'},
+    {ref:'Roma 6:23',tag:'Keselamatan',text:'Sebab upah dosa ialah maut; tetapi karunia Allah ialah hidup yang kekal dalam Kristus Yesus, Tuhan kita.'},
+    {ref:'Efesus 2:8-9',tag:'Kasih Karunia',text:'Sebab karena kasih karunia kamu diselamatkan oleh iman; itu bukan hasil usahamu, tetapi pemberian Allah, itu bukan hasil pekerjaanmu: jangan ada orang yang memegahkan diri.'},
+    {ref:'1 Korintus 13:4-7',tag:'Kasih',text:'Kasih itu sabar; kasih itu murah hati; ia tidak cemburu. Ia tidak memegahkan diri dan tidak sombong. Ia tidak melakukan yang tidak sopan dan tidak mencari keuntungan diri sendiri. Ia tidak pemarah dan tidak menyimpan kesalahan orang lain. Ia tidak bersukacita karena ketidakadilan, tetapi karena kebenaran. Ia menutupi segala sesuatu, percaya segala sesuatu, mengharapkan segala sesuatu, sabar menanggung segala sesuatu.'},
+    {ref:'Mazmur 119:105',tag:'Firman',text:'Firman-Mu itu pelita bagi kakiku dan terang bagi jalanku.'},
+    {ref:'Yosua 1:9',tag:'Kuatkan Hatimu',text:'Bukankah telah Kuperintahkan kepadamu: kuatkan dan teguhkanlah hatimu? Janganlah kecut dan tawar hati, sebab TUHAN, Allahmu, menyertai engkau, ke mana pun engkau pergi.'},
+    {ref:'Ulangan 31:6',tag:'Penyertaan',text:'Kuatkan dan teguhkanlah hatimu, janganlah takut dan jangan gemetar karena mereka, sebab TUHAN, Allahmu, Dialah yang berjalan menyertai engkau; Ia tidak akan membiarkan engkau dan tidak akan meninggalkan engkau.'},
+    {ref:'Yesaya 40:31',tag:'Kekuatan Baru',text:'tetapi orang-orang yang menanti-nantikan TUHAN mendapat kekuatan baru: mereka seumpama rajawali yang naik terbang dengan kekuatan sayapnya; mereka berlari dan tidak menjadi lesu, mereka berjalan dan tidak menjadi lelah.'},
+    {ref:'Yohanes 14:6',tag:'Jalan',text:'Kata Yesus kepadanya: "Akulah jalan dan kebenaran dan hidup. Tidak ada seorang pun yang datang kepada Bapa, kalau tidak melalui Aku."'},
+    {ref:'Kisah 4:12',tag:'Nama Yesus',text:'Dan keselamatan tidak ada di dalam siapa pun juga selain di dalam Dia, sebab di bawah kolong langit ini tidak ada nama lain yang diberikan kepada manusia yang olehnya kita dapat diselamatkan.'},
+    {ref:'Roma 10:9',tag:'Pengakuan',text:'Sebab jika kamu mengaku dengan mulutmu, bahwa Yesus adalah Tuhan, dan percaya dalam hatimu, bahwa Allah telah membangkitkan Dia dari antara orang mati, maka kamu akan diselamatkan.'},
+    {ref:'Galatia 2:20',tag:'Hidup Baru',text:'namun aku hidup, tetapi bukan lagi aku sendiri yang hidup, melainkan Kristus yang hidup di dalam aku. Dan hidupku yang kuhidupi sekarang di dalam daging, adalah hidup oleh iman dalam Anak Allah yang telah mengasihi aku dan menyerahkan diri-Nya untuk aku.'},
+    {ref:'Filipi 4:6-7',tag:'Damai',text:'Janganlah hendaknya kamu kuatir tentang apa pun juga, tetapi nyatakanlah dalam segala hal keinginanmu kepada Allah dalam doa dan permohonan dengan ucapan syukur. Damai sejahtera Allah, yang melampaui segala akal, akan memelihara hati dan pikiranmu dalam Kristus Yesus.'},
+    {ref:'Ibrani 11:1',tag:'Iman',text:'Iman adalah dasar dari segala sesuatu yang kita harapkan dan bukti dari segala sesuatu yang tidak kita lihat.'},
+    {ref:'Yakobus 1:2-4',tag:'Pencobaan',text:'Saudara-saudaraku, anggaplah sebagai suatu kebahagiaan, apabila kamu jatuh ke dalam berbagai-bagai pencobaan, sebab kamu tahu, bahwa ujian terhadap imanmu itu menghasilkan ketekunan. Dan biarkanlah ketekunan itu memperoleh buah yang matang, supaya kamu menjadi sempurna dan utuh dan tidak kekurangan apa pun.'},
+    {ref:'1 Petrus 5:7',tag:'Kuatir',text:'Serahkanlah segala kekuatiranmu kepada-Nya, sebab Ia yang memelihara kamu.'},
+    {ref:'1 Yohanes 1:9',tag:'Pengampunan',text:'Jika kita mengaku dosa kita, maka Ia adalah setia dan adil, sehingga Ia akan mengampuni segala dosa kita dan menyucikan kita dari segala kejahatan.'},
+    {ref:'Wahyu 21:4',tag:'Pengharapan Akhir',text:'Dan Ia akan menghapus segala air mata dari mata mereka, dan maut tidak akan ada lagi; tidak akan ada lagi perkabungan, atau ratap tangis, atau dukacita, sebab segala sesuatu yang lama itu telah berlalu.'},
+    {ref:'Matius 6:33',tag:'Prioritas',text:'Tetapi carilah dahulu Kerajaan Allah dan kebenarannya, maka semuanya itu akan ditambahkan kepadamu.'},
+    {ref:'Mazmur 27:1',tag:'Terang',text:'TUHAN adalah terangku dan keselamatanku, kepada siapakah aku harus takut? TUHAN adalah benteng hidupku, terhadap siapakah aku harus gemetar?'},
+    {ref:'Mazmur 91:1-2',tag:'Lindungan',text:'Orang yang duduk dalam lindungan Yang Mahatinggi dan bermalam dalam naungan Yang Mahakuasa akan berkata kepada TUHAN: "Tempat perlindunganku dan kubu pertahananku, Allahku, yang kupercayai."'},
+    {ref:'Amsal 22:6',tag:'Pendidikan',text:'Didiklah orang muda menurut jalan yang patut baginya, maka pada masa tuanya pun ia tidak akan menyimpang dari pada jalan itu.'},
+    {ref:'Yesaya 53:5',tag:'Penebusan',text:'Tetapi dia tertikam oleh karena pemberontakan kita, dia diremukkan oleh karena kejahatan kita; ganjaran yang mendatangkan keselamatan bagi kita ditimpakan kepadanya, dan oleh bilur-bilurnya kita menjadi sembuh.'},
+    {ref:'Yohanes 8:32',tag:'Kebenaran',text:'dan kamu akan mengetahui kebenaran, dan kebenaran itu akan memerdekakan kamu.'},
+    {ref:'Yohanes 10:10',tag:'Hidup Berkelimpahan',text:'Pencuri datang hanya untuk mencuri dan membunuh dan membinasakan; Aku datang, supaya mereka mempunyai hidup, dan mempunyainya dalam segala kelimpahan.'},
+    {ref:'Roma 5:8',tag:'Kasih',text:'Tetapi Allah menunjukkan kasih-Nya kepada kita, oleh karena Kristus telah mati untuk kita, ketika kita masih berdosa.'},
+    {ref:'1 Korintus 10:13',tag:'Pencobaan',text:'Pencobaan-pencobaan yang kamu alami ialah pencobaan-pencobaan biasa, yang tidak melebihi kekuatan manusia. Sebab Allah setia dan karena itu Ia tidak akan membiarkan kamu dicobai melampaui kekuatanmu. Pada waktu kamu dicobai Ia akan memberikan kepadamu jalan ke luar, sehingga kamu dapat menanggungnya.'},
+    {ref:'2 Korintus 5:17',tag:'Ciptaan Baru',text:'Jadi siapa yang ada di dalam Kristus, ia adalah ciptaan baru: yang lama sudah berlalu, sesungguhnya yang baru sudah datang.'},
+    {ref:'Efesus 6:10-11',tag:'Senjata Allah',text:'Akhirnya, hendaklah kamu kuat di dalam Tuhan, di dalam kekuatan kuasa-Nya. Kenakanlah seluruh perlengkapan senjata Allah, supaya kamu dapat bertahan melawan tipu muslihat Iblis.'},
+    {ref:'Kolose 3:23',tag:'Kerja',text:'Apapun juga yang kamu perbuat, perbuatlah dengan segenap hatimu seperti untuk Tuhan dan bukan untuk manusia.'},
+    {ref:'1 Tesalonika 5:16-18',tag:'Bersyukur',text:'Bersukacitalah senantiasa. Tetaplah berdoa. Mengucap syukurlah dalam segala hal, sebab itulah yang dikehendaki Allah di dalam Kristus Yesus bagi kamu.'},
+  ];
+
+  const API = 'https://bolls.life/get-chapter/TB/';
+  const $ = id => document.getElementById(id);
+
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function copyText(text, label){
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(text).then(()=>{
+        toast(label||'Tersalin');
+      }).catch(()=>{
+        fallbackCopy(text, label);
+      });
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+  function fallbackCopy(text, label){
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast(label||'Tersalin'); } catch(e){ toast('Gagal salin'); }
+    document.body.removeChild(ta);
+  }
+  function toast(msg){
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1a1a;color:#fbd027;padding:10px 16px;border:3px solid #fbd027;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;z-index:999;box-shadow:4px 4px 0 #fbd027;';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 1600);
+  }
+  function bookById(id){return ALL_BOOKS.find(b=>b.id===id);}
+
+  // ---- state per tab ----
+  const state = {
+    pl: {bookId: null, chapter: null, cache: {}},
+    pb: {bookId: null, chapter: null, cache: {}},
+  };
+
+  function renderBookGrid(containerId, books, prefix){
+    const c = document.getElementById(containerId);
+    c.innerHTML = '<div class="book-grid">' + books.map(b =>
+      '<button class="book-btn" data-bid="' + b.id + '" data-pre="' + prefix + '">' +
+        '<div class="bn">' + esc(b.name) + '</div>' +
+        '<div class="bc">' + b.ch + ' pasal</div>' +
+      '</button>'
+    ).join('') + '</div>';
+    c.querySelectorAll('.book-btn').forEach(btn => {
+      btn.addEventListener('click', () => openBook(prefix, parseInt(btn.dataset.bid)));
+    });
+  }
+
+  function openBook(prefix, bookId){
+    state[prefix].bookId = bookId;
+    state[prefix].chapter = null;
+    renderChapterGrid(prefix);
+  }
+
+  function renderChapterGrid(prefix){
+    const s = state[prefix];
+    const book = bookById(s.bookId);
+    const c = document.getElementById(prefix + '-content');
+    c.innerHTML = '';
+
+    const bc = document.createElement('div');
+    bc.className = 'breadcrumb';
+    bc.innerHTML = '<button data-act="back-to-books">← Buku</button><span>/</span><strong>' + esc(book.name) + '</strong>';
+    bc.querySelector('[data-act="back-to-books"]').addEventListener('click', () => renderBookGrid(prefix + '-content', prefix === 'pl' ? BOOKS_OT : BOOKS_NT, prefix));
+    c.appendChild(bc);
+
+    const grid = document.createElement('div');
+    grid.className = 'chapter-grid';
+    for(let i = 1; i <= book.ch; i++){
+      const b = document.createElement('button');
+      b.className = 'chapter-btn';
+      b.textContent = i;
+      b.addEventListener('click', () => openChapter(prefix, i));
+      grid.appendChild(b);
+    }
+    c.appendChild(grid);
+  }
+
+  async function openChapter(prefix, chapter){
+    const s = state[prefix];
+    const book = bookById(s.bookId);
+    s.chapter = chapter;
+    const c = document.getElementById(prefix + '-content');
+    c.innerHTML = '';
+
+    const bc = document.createElement('div');
+    bc.className = 'breadcrumb';
+    bc.innerHTML = '<button data-act="back-to-books">← Buku</button><span>/</span><button data-act="back-to-chapters">' + esc(book.name) + '</button><span>/</span><strong>Pasal ' + chapter + '</strong>';
+    bc.querySelector('[data-act="back-to-books"]').addEventListener('click', () => renderBookGrid(prefix + '-content', prefix === 'pl' ? BOOKS_OT : BOOKS_NT, prefix));
+    bc.querySelector('[data-act="back-to-chapters"]').addEventListener('click', () => renderChapterGrid(prefix));
+    c.appendChild(bc);
+
+    const status = document.createElement('div');
+    status.className = 'status info';
+    status.innerHTML = '<span class="spinner"></span>Memuat ' + esc(book.name) + ' ' + chapter + '…';
+    c.appendChild(status);
+
+    const cacheKey = book.id + ':' + chapter;
+    let verses = s.cache[cacheKey];
+
+    if(!verses){
+      try {
+        const res = await fetch(API + book.id + '/' + chapter + '/');
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if(!Array.isArray(data) || !data.length) throw new Error('Data kosong');
+        verses = data.map(v => ({n: v.verse, t: v.text}));
+        s.cache[cacheKey] = verses;
+      } catch(err){
+        status.className = 'status err';
+        status.textContent = 'Gagal memuat pasal. Periksa koneksi internet. (' + (err.message || err) + ')';
+        return;
+      }
+    }
+
+    status.remove();
+
+    const listWrap = document.createElement('div');
+    listWrap.className = 'verse-list';
+    verses.forEach(v => {
+      const row = document.createElement('div');
+      row.className = 'verse-item';
+      row.innerHTML = '<div class="verse-num">' + v.n + '</div><div class="verse-text">' + esc(v.t) + '</div>';
+      listWrap.appendChild(row);
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'verse-actions';
+    const bCopy = document.createElement('button');
+    bCopy.className = 'mini-action';
+    bCopy.textContent = 'Copy Semua';
+    bCopy.addEventListener('click', () => {
+      const all = verses.map(v => '[' + v.n + '] ' + v.t).join('\n');
+      copyText(book.name + ' ' + chapter + '\n\n' + all, 'Pasal disalin');
+    });
+    actions.appendChild(bCopy);
+
+    const bNext = document.createElement('button');
+    bNext.className = 'mini-action';
+    bNext.textContent = 'Pasal Berikut →';
+    bNext.disabled = chapter >= book.ch;
+    if(!bNext.disabled) bNext.addEventListener('click', () => openChapter(prefix, chapter + 1));
+    actions.appendChild(bNext);
+
+    listWrap.appendChild(actions);
+    c.appendChild(listWrap);
+  }
+
+  // ---- Ayat Emas ----
+  function renderEmas(filter){
+    filter = (filter || '').toLowerCase().trim();
+    const c = $('emas-content');
+    let list = AYAT_EMAS;
+    if(filter){
+      list = AYAT_EMAS.filter(v => v.text.toLowerCase().includes(filter) || v.ref.toLowerCase().includes(filter) || v.tag.toLowerCase().includes(filter));
+    }
+    if(!list.length){
+      c.innerHTML = '<div class="empty">Tidak ada ayat cocok.</div>';
+      return;
+    }
+    c.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'emas-grid';
+    list.forEach(v => {
+      const card = document.createElement('div');
+      card.className = 'emas-card';
+      const ref = document.createElement('div');
+      ref.className = 'emas-ref';
+      ref.textContent = v.ref;
+      card.appendChild(ref);
+      const tag = document.createElement('div');
+      tag.className = 'emas-tag';
+      tag.textContent = '#' + v.tag;
+      card.appendChild(tag);
+      const txt = document.createElement('div');
+      txt.className = 'emas-text';
+      txt.textContent = '“' + v.text + '”';
+      card.appendChild(txt);
+      const btn = document.createElement('button');
+      btn.className = 'mini-action';
+      btn.textContent = 'Copy';
+      btn.addEventListener('click', () => copyText('“' + v.text + '” — ' + v.ref, 'Ayat disalin'));
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+    c.appendChild(grid);
+  }
+
+  // ---- Search ----
+  async function doSearch(){
+    const q = $('searchInput').value.trim();
+    const c = $('cari-content');
+    if(!q){ c.innerHTML = '<div class="empty">Masukkan kata kunci atau referensi (mis. Yohanes 3:16).</div>'; return; }
+
+    // try reference like "Yohanes 3:16" or "Kejadian 1"
+    const refMatch = q.match(/^([1-3]?\s*[A-Za-z\s]+?)\s+(\d+)(?::(\d+))?$/);
+    if(refMatch){
+      const bookName = refMatch[1].trim().toLowerCase();
+      const chapter = parseInt(refMatch[2]);
+      const book = ALL_BOOKS.find(b => b.name.toLowerCase() === bookName || b.name.toLowerCase().replace(/[\s-]/g,'') === bookName.replace(/[\s-]/g,''));
+      if(book && chapter >= 1 && chapter <= book.ch){
+        c.innerHTML = '<div class="status info"><span class="spinner"></span>Memuat ' + esc(book.name) + ' ' + chapter + '…</div>';
+        try {
+          const res = await fetch(API + book.id + '/' + chapter + '/');
+          if(!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const listWrap = document.createElement('div');
+          listWrap.className = 'verse-list';
+          data.forEach(v => {
+            const row = document.createElement('div');
+            row.className = 'verse-item';
+            row.innerHTML = '<div class="verse-num">' + v.verse + '</div><div class="verse-text">' + esc(v.text) + '</div>';
+            listWrap.appendChild(row);
+          });
+          c.innerHTML = '';
+          c.appendChild(listWrap);
+          return;
+        } catch(err){
+          c.innerHTML = '<div class="status err">Gagal memuat. Periksa internet. (' + esc(err.message||err) + ')</div>';
+          return;
+        }
+      }
+    }
+
+    // else: search ayat emas + book names
+    const lq = q.toLowerCase();
+    const matchedBooks = ALL_BOOKS.filter(b => b.name.toLowerCase().includes(lq));
+    const matchedEmas = AYAT_EMAS.filter(v => v.text.toLowerCase().includes(lq) || v.ref.toLowerCase().includes(lq) || v.tag.toLowerCase().includes(lq));
+
+    c.innerHTML = '';
+    if(matchedBooks.length){
+      const t = document.createElement('div');
+      t.className = 'status info';
+      t.textContent = matchedBooks.length + ' buku ditemukan — klik untuk buka';
+      c.appendChild(t);
+      const grid = document.createElement('div');
+      grid.className = 'book-grid';
+      grid.style.marginBottom = '20px';
+      matchedBooks.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = 'book-btn';
+        btn.innerHTML = '<div class="bn">' + esc(b.name) + '</div><div class="bc">' + b.ch + ' pasal</div>';
+        btn.addEventListener('click', () => {
+          const prefix = b.id <= 39 ? 'pl' : 'pb';
+          switchTab(prefix);
+          openBook(prefix, b.id);
+        });
+        grid.appendChild(btn);
+      });
+      c.appendChild(grid);
+    }
+    if(matchedEmas.length){
+      const t = document.createElement('div');
+      t.className = 'status info';
+      t.textContent = matchedEmas.length + ' ayat emas cocok';
+      c.appendChild(t);
+      const grid = document.createElement('div');
+      grid.className = 'emas-grid';
+      matchedEmas.forEach(v => {
+        const card = document.createElement('div');
+        card.className = 'emas-card';
+        card.innerHTML = '<div class="emas-ref">' + esc(v.ref) + '</div>' +
+          '<div class="emas-tag">#' + esc(v.tag) + '</div>' +
+          '<div class="emas-text">“' + esc(v.text) + '”</div>';
+        const btn = document.createElement('button');
+        btn.className = 'mini-action';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', () => copyText('“' + v.text + '” — ' + v.ref, 'Ayat disalin'));
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+      c.appendChild(grid);
+    }
+    if(!matchedBooks.length && !matchedEmas.length){
+      c.innerHTML = '<div class="empty">Tidak ada hasil untuk "' + esc(q) + '".</div>';
+    }
+  }
+
+  // ---- Tab switching ----
+  function switchTab(name){
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.addEventListener('click', () => switchTab(b.dataset.tab));
+  });
+  $('searchBtn').addEventListener('click', doSearch);
+  $('searchInput').addEventListener('keydown', e => { if(e.key === 'Enter') doSearch(); });
+
+  // ---- init ----
+  renderBookGrid('pl-content', BOOKS_OT, 'pl');
+  renderBookGrid('pb-content', BOOKS_NT, 'pb');
+  renderEmas('');
+  $('cari-content').innerHTML = '<div class="empty">Masukkan kata kunci atau referensi (mis. Yohanes 3:16).</div>';
+})();
+</script>
+</body>
+</html>

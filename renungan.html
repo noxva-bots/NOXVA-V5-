@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Renungan — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.93);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--blue);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .wrap{padding:calc(var(--topbar-h) + 18px) 16px 60px;max-width:760px;margin:0 auto;}
+  .section{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow-lg);padding:18px;margin-bottom:20px;}
+  .section-title{font-size:14px;font-weight:900;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:3px solid var(--ink);}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;opacity:.7;}
+  .field input,
+  .field textarea{width:100%;border:3px solid var(--ink);padding:10px 12px;font-family:inherit;font-size:14px;background:#fff;box-shadow:var(--shadow);font-weight:500;}
+  .field input:focus,
+  .field textarea:focus{outline:none;background:#fff9d9;}
+  .field textarea{min-height:180px;resize:vertical;line-height:1.6;}
+  .actions-row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;}
+  .btn{border:3px solid var(--ink);padding:10px 18px;font-family:inherit;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;box-shadow:var(--shadow);}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn.primary{background:var(--blue);color:#fff;}
+  .btn.ghost{background:#fff;}
+  .list-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:3px solid var(--ink);}
+  .list-head .title{font-size:14px;font-weight:900;letter-spacing:2px;text-transform:uppercase;}
+  .list-head .count{margin-left:auto;background:var(--blue);color:#fff;font-size:10px;font-weight:900;padding:3px 8px;letter-spacing:1px;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);}
+  .list{display:grid;gap:12px;}
+  .item{background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);padding:14px;cursor:pointer;transition:.08s;}
+  .item:hover{background:#fafafa;}
+  .item-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .item-name{background:var(--yellow);border:2px solid var(--ink);padding:3px 8px;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;}
+  .item-title{font-size:14px;font-weight:900;letter-spacing:-.3px;}
+  .item-date{font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin-left:auto;}
+  .item-preview{font-size:12px;line-height:1.6;opacity:.75;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .item-body{font-size:14px;line-height:1.7;white-space:pre-wrap;margin-top:8px;padding-top:10px;border-top:2px solid #eee;display:none;}
+  .item.open .item-preview{display:none;}
+  .item.open .item-body{display:block;}
+  .item-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+  .mini-action{background:#fff;border:2px solid var(--ink);padding:5px 10px;font-family:inherit;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:2px 2px 0 var(--ink);}
+  .mini-action:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+  .mini-action.danger{background:var(--red);color:#fff;}
+  .empty{text-align:center;padding:30px 20px;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;opacity:.5;}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--yellow);padding:10px 16px;border:3px solid var(--yellow);font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;z-index:999;box-shadow:4px 4px 0 var(--yellow);opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center;}
+  .toast.show{opacity:1;}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="tools_kristen.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">RENUNGAN</span>
+</header>
+
+<main class="wrap">
+
+  <div class="section">
+    <div class="section-title">Tulis Renungan</div>
+    <div class="field">
+      <label for="inpNama">Nama</label>
+      <input type="text" id="inpNama" placeholder="Nama kamu">
+    </div>
+    <div class="field">
+      <label for="inpJudul">Judul (opsional)</label>
+      <input type="text" id="inpJudul" placeholder="Judul renungan">
+    </div>
+    <div class="field">
+      <label for="inpIsi">Isi Renungan</label>
+      <textarea id="inpIsi" placeholder="Tulis renunganmu…"></textarea>
+    </div>
+    <div class="actions-row">
+      <button class="btn ghost" id="btnClear">Bersihkan</button>
+      <button class="btn primary" id="btnSave">Simpan</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="list-head">
+      <span class="title">Renungan Tersimpan</span>
+      <span class="count" id="countEl">0</span>
+    </div>
+    <div class="list" id="listEl"></div>
+  </div>
+
+</main>
+
+<div class="toast" id="toastEl"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  const KEY = 'noxva_renungan_v1';
+  const $ = id => document.getElementById(id);
+  const toastEl = $('toastEl');
+
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1800);
+  }
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    catch(e){ return []; }
+  }
+  function save(arr){
+    try { localStorage.setItem(KEY, JSON.stringify(arr)); }
+    catch(e){ toast('Storage penuh'); }
+  }
+
+  function render(){
+    const list = load();
+    $('countEl').textContent = list.length;
+    const el = $('listEl');
+    if(!list.length){
+      el.innerHTML = '<div class="empty">Belum ada renungan tersimpan.</div>';
+      return;
+    }
+    el.innerHTML = '';
+    list.slice().reverse().forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML =
+        '<div class="item-head">' +
+          '<span class="item-name">' + esc(item.nama) + '</span>' +
+          (item.judul ? '<span class="item-title">' + esc(item.judul) + '</span>' : '') +
+          '<span class="item-date">' + esc(item.date) + '</span>' +
+        '</div>' +
+        '<div class="item-preview">' + esc(item.isi) + '</div>' +
+        '<div class="item-body">' + esc(item.isi) + '</div>' +
+        '<div class="item-actions">' +
+          '<button class="mini-action" data-act="copy">Copy</button>' +
+          '<button class="mini-action" data-act="edit">Edit</button>' +
+          '<button class="mini-action danger" data-act="del">Hapus</button>' +
+        '</div>';
+      div.addEventListener('click', (e) => {
+        if(e.target.closest('button')) return;
+        div.classList.toggle('open');
+      });
+      div.querySelector('[data-act="copy"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const t = (item.judul ? item.judul + '\n' : '') + 'Oleh: ' + item.nama + '\n\n' + item.isi;
+        if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('Disalin')).catch(()=>{});
+        else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Disalin'); }
+      });
+      div.querySelector('[data-act="edit"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        $('inpNama').value = item.nama;
+        $('inpJudul').value = item.judul || '';
+        $('inpIsi').value = item.isi;
+        $('btnSave').dataset.editId = item.id;
+        $('btnSave').textContent = 'Update';
+        window.scrollTo({top:0, behavior:'smooth'});
+      });
+      div.querySelector('[data-act="del"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if(!confirm('Hapus renungan dari ' + item.nama + '?')) return;
+        const arr = load().filter(x => x.id !== item.id);
+        save(arr); render();
+        toast('Renungan dihapus');
+      });
+      el.appendChild(div);
+    });
+  }
+
+  $('btnSave').addEventListener('click', () => {
+    const nama = $('inpNama').value.trim();
+    const judul = $('inpJudul').value.trim();
+    const isi = $('inpIsi').value.trim();
+    if(!nama){ toast('Nama wajib diisi'); return; }
+    if(!isi){ toast('Isi renungan wajib diisi'); return; }
+
+    const arr = load();
+    const editId = $('btnSave').dataset.editId;
+    if(editId){
+      const idx = arr.findIndex(x => x.id === editId);
+      if(idx >= 0){
+        arr[idx].nama = nama;
+        arr[idx].judul = judul;
+        arr[idx].isi = isi;
+      }
+      delete $('btnSave').dataset.editId;
+      $('btnSave').textContent = 'Simpan';
+      save(arr);
+      render();
+      toast('Renungan diperbarui');
+    } else {
+      arr.push({
+        id: 'r' + Date.now(),
+        nama, judul, isi,
+        date: new Date().toLocaleString('id-ID', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}),
+      });
+      save(arr);
+      render();
+      toast('Renungan tersimpan');
+    }
+
+    $('inpNama').value = '';
+    $('inpJudul').value = '';
+    $('inpIsi').value = '';
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    $('inpNama').value = '';
+    $('inpJudul').value = '';
+    $('inpIsi').value = '';
+    delete $('btnSave').dataset.editId;
+    $('btnSave').textContent = 'Simpan';
+    toast('Form dibersihkan');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BUILD APK — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow-x: hidden; padding-bottom: 80px; overflow-y: auto; }
+  .bg-video { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+  .bg-video video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.06); }
+  .bg-video::after { content: ''; position: absolute; inset: 0; background: rgba(244,244,244,0.92); }
+  .topbar { position: sticky; top: 0; z-index: 50; height: 74px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .menu-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--blue); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+  .menu-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .menu-btn svg { width: 22px; height: 22px; }
+  .brand { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .brand-badge { background: var(--ink); color: var(--blue); font-weight: 900; padding: 6px 10px; font-size: 15px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .hero-banner { position: relative; width: 100%; height: 200px; border-bottom: 3px solid var(--ink); overflow: hidden; background: var(--ink); margin-bottom: 20px; }
+  .hero-banner video { width: 100%; height: 100%; object-fit: cover; opacity: 0.6; }
+  .hero-text { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 24px; z-index: 2; }
+  .hero-text h1 { color: #fff; font-size: clamp(22px, 6vw, 38px); text-transform: uppercase; line-height: 1; text-shadow: 3px 3px 0 var(--ink); margin-bottom: 8px; }
+  .hero-text p { color: var(--yellow); font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--ink); max-width: 380px; }
+  .main-content { padding: 0 16px 40px; max-width: 620px; margin: 0 auto; }
+  .card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 20px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .form-label span { color: var(--red); font-size: 10px; }
+  .form-input { width: 100%; padding: 14px 12px; font-family: inherit; font-weight: 700; font-size: 14px; border: 3px solid var(--ink); background: var(--bg); outline: none; box-shadow: var(--shadow); color: var(--ink); }
+  .form-input:focus { background: #fff; border-color: var(--blue); }
+  .upload-area { border: 3px dashed var(--ink); background: var(--bg); padding: 20px 16px; text-align: center; cursor: pointer; box-shadow: var(--shadow); }
+  .upload-area:hover { background: #f0f0f0; }
+  .upload-area svg { width: 30px; height: 30px; margin-bottom: 8px; opacity: 0.6; }
+  .upload-text { font-size: 12px; font-weight: 900; text-transform: uppercase; }
+  .upload-sub { font-size: 10px; font-weight: 700; opacity: 0.6; margin-top: 4px; }
+  .build-btn { width: 100%; padding: 18px; margin-top: 10px; background: var(--green); color: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 900; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .build-btn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .build-btn:disabled { background: #ccc; color: #666; cursor: not-allowed; }
+  .terminal-wrap { display: none; margin-top: 16px; }
+  .terminal-wrap.active { display: block; }
+  .terminal-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--ink); border: 3px solid var(--ink); border-bottom: none; color: var(--yellow); font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 1px; }
+  .term-status { display: flex; align-items: center; gap: 6px; }
+  .term-led { width: 9px; height: 9px; border-radius: 50%; background: var(--yellow); animation: termPulse 0.9s infinite; }
+  .term-led.ok { background: var(--green); animation: none; }
+  .term-led.err { background: var(--red); animation: none; }
+  @keyframes termPulse { 50% { opacity: 0.3; } }
+  .terminal { background: #050505; border: 3px solid var(--ink); padding: 12px 14px; height: 240px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6; box-shadow: var(--shadow); }
+  .terminal::-webkit-scrollbar { width: 6px; }
+  .terminal::-webkit-scrollbar-thumb { background: #333; }
+  .term-line { display: flex; gap: 10px; margin-bottom: 2px; color: #b8b8b8; }
+  .term-ts { color: #555; flex-shrink: 0; }
+  .term-msg { word-break: break-word; }
+  .term-line.info .term-msg { color: var(--yellow); }
+  .term-line.ok .term-msg { color: var(--green); }
+  .term-line.err .term-msg { color: var(--red); }
+  .term-line.dim .term-msg { color: #666; }
+  .result-card { display: none; background: var(--yellow); border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 20px; margin-top: 16px; }
+  .result-card.show { display: block; }
+  .result-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .result-head svg { width: 32px; height: 32px; color: var(--green); }
+  .result-head h3 { font-size: 16px; text-transform: uppercase; }
+  .result-meta { background: #fff; border: 2px solid var(--ink); padding: 12px; margin-bottom: 14px; font-size: 12px; font-weight: 700; line-height: 1.7; }
+  .result-meta b { display: inline-block; min-width: 80px; font-weight: 900; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+  .share-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .share-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px 8px; border: 3px solid var(--ink); box-shadow: var(--shadow); font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; text-decoration: none; color: var(--ink); }
+  .share-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
+  .share-btn svg { width: 16px; height: 16px; }
+  .share-btn.dl { background: var(--green); color: #fff; }
+  .share-btn.share { background: #fff; }
+  .share-btn.copy { background: var(--blue); color: #fff; }
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 300; opacity: 0; pointer-events: none; transition: all 0.2s; text-align: center; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #1a1a1a; border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-between; z-index: 30; padding-bottom: env(safe-area-inset-bottom); padding-left: 10px; padding-right: 10px; }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 700; text-decoration: none; height: 100%; }
+  .nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon { width: 24px; height: 24px; }
+  .nav-item.active { color: #fbd027; }
+  .nav-item.active .nav-icon-wrap { background: #fbd027; border: 2px solid #000; border-radius: 50%; width: 48px; height: 48px; margin-top: -24px; box-shadow: 0 -2px 0 #000; }
+  .nav-item.active .nav-icon { color: #1a1a1a; }
+  .nav-center-wrap { position: relative; flex: 0 0 70px; height: 100%; display: flex; justify-content: center; }
+  .nav-center-btn { position: absolute; top: -26px; width: 56px; height: 56px; background: #fbd027; border: 3px solid #000; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 0 #000; text-decoration: none; color: #1a1a1a; }
+  .nav-center-btn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+<header class="topbar">
+  <button class="menu-btn" onclick="window.location.href='dashboard.html'"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <div class="brand"><span class="brand-badge">BUILD</span></div>
+</header>
+<div class="hero-banner">
+  <video autoplay muted loop playsinline><source src="123.mp4" type="video/mp4"></video>
+  <div class="hero-text"><h1>APK BUILDER</h1><p>GitHub Actions · real APK output</p></div>
+</div>
+<div class="main-content">
+  <div class="card">
+    <form onsubmit="event.preventDefault(); startBuild(); return false;">
+      <div class="form-group"><label class="form-label">Nama APK <span>*Wajib</span></label><input class="form-input" id="apkName" placeholder="Update System" value="Update System" autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">Target URL <span>*Wajib</span></label><input class="form-input" id="apkUrl" type="url" placeholder="https://domain.my.id" value="https://google.com" autocomplete="off"></div>
+      <div class="form-group"><label class="form-label">Versi</label><input class="form-input" id="apkVersion" placeholder="1.0.0" value="1.0.0" autocomplete="off"></div>
+      <div class="form-group">
+        <label class="form-label">Icon (opsional)</label>
+        <div class="upload-area" onclick="document.getElementById('iconFile').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div class="upload-text" id="uploadText">PILIH GAMBAR</div>
+          <div class="upload-sub">PNG / JPG (max 1MB)</div>
+        </div>
+        <input type="file" id="iconFile" accept="image/*" style="display:none;" onchange="handleFile(this)">
+      </div>
+      <button class="build-btn" id="buildBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20" height="20"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        BUILD APK
+      </button>
+    </form>
+    <div class="terminal-wrap" id="terminalWrap">
+      <div class="terminal-head"><div class="term-status"><span class="term-led" id="termLed"></span><span id="termStatus">BUILDING</span></div><span id="termTimer">00:00</span></div>
+      <div class="terminal" id="terminal"></div>
+    </div>
+    <div class="result-card" id="resultCard">
+      <div class="result-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><h3>APK SIAP DI-DOWNLOAD</h3></div>
+      <div class="result-meta" id="resultMeta"></div>
+      <div class="share-row">
+        <a id="dlLink" class="share-btn dl" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>DOWNLOAD</a>
+        <button class="share-btn share" id="shareBtn" onclick="doShare()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>BAGIKAN</button>
+        <button class="share-btn copy" onclick="doCopy()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>COPY LINK</button>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="bottom-nav">
+  <a href="dashboard.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Home</span></a>
+  <a href="tools1.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><span>Tools</span></a>
+  <div class="nav-center-wrap"><a href="RAT.html" class="nav-center-btn"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></a></div>
+  <a href="bug.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><span>Bug</span></a>
+  <a href="build_apk.html" class="nav-item active"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div><span>APK</span></a>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+  const token = localStorage.getItem('token');
+  if (!token) window.location.href = 'login.html';
+  let iconBase64 = null, lastResult = null, timerInt = null, startTs = 0;
+  let toastTimer;
+  function toast(m) { const e = document.getElementById('toast'); e.textContent = m; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('show'), 2400); }
+  function handleFile(input) {
+    if (input.files && input.files[0]) {
+      const f = input.files[0];
+      if (f.size > 1024 * 1024) { toast('Maks 1MB'); input.value = ''; return; }
+      const r = new FileReader();
+      r.onload = e => { iconBase64 = e.target.result; document.getElementById('uploadText').textContent = f.name; document.getElementById('uploadText').style.color = 'var(--green)'; toast('Icon dipilih.'); };
+      r.readAsDataURL(f);
+    }
+  }
+  const terminal = document.getElementById('terminal');
+  const termWrap = document.getElementById('terminalWrap');
+  const termLed = document.getElementById('termLed');
+  const termStatus = document.getElementById('termStatus');
+  const termTimer = document.getElementById('termTimer');
+  const resultCard = document.getElementById('resultCard');
+  const resultMeta = document.getElementById('resultMeta');
+  const dlLink = document.getElementById('dlLink');
+  function ts() { return new Date().toLocaleTimeString('en-GB', { hour12: false }); }
+  function termLine(msg, cls) {
+    const d = document.createElement('div');
+    d.className = 'term-line ' + (cls || '');
+    d.innerHTML = '<span class="term-ts">[' + ts() + ']</span><span class="term-msg">' + msg + '</span>';
+    terminal.appendChild(d); terminal.scrollTop = terminal.scrollHeight;
+  }
+  function startTimer() {
+    startTs = Date.now(); clearInterval(timerInt);
+    timerInt = setInterval(() => {
+      const s = Math.floor((Date.now() - startTs) / 1000);
+      termTimer.textContent = String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+    }, 200);
+  }
+  async function startBuild() {
+    const apkName = document.getElementById('apkName').value.trim();
+    const apkUrl = document.getElementById('apkUrl').value.trim();
+    const apkVersion = document.getElementById('apkVersion').value.trim();
+    if (!apkName || !apkUrl) return toast('Nama dan URL wajib');
+    const btn = document.getElementById('buildBtn');
+    btn.disabled = true; btn.textContent = 'BUILDING...';
+    resultCard.classList.remove('show');
+    termWrap.classList.add('active');
+    terminal.innerHTML = '';
+    termLed.className = 'term-led';
+    termStatus.textContent = 'BUILDING';
+    startTimer();
+    termLine('$ trigger build via GitHub Actions', 'dim');
+    termLine('[1/4] Kirim input ke workflow...', 'info');
+    termLine('    apkName: ' + apkName, 'dim');
+    termLine('    targetUrl: ' + apkUrl, 'dim');
+    termLine('    version: ' + (apkVersion || '1.0.0'), 'dim');
+    let data = null;
+    try {
+      const res = await fetch('/api/build_apk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ apkName, apkUrl, apkVersion, iconBase64 })
+      });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Server error');
+    } catch(e) {
+      termLine('[ERR] ' + e.message, 'err');
+      termLed.className = 'term-led err';
+      termStatus.textContent = 'FAILED';
+      clearInterval(timerInt);
+      btn.disabled = false; btn.textContent = 'BUILD APK';
+      return toast('Gagal: ' + e.message);
+    }
+    termLine('[2/4] Workflow sedang berjalan di runner...', 'info');
+    await new Promise(r => setTimeout(r, 300));
+    termLine('[3/4] APK selesai di-build dan di-sign...', 'ok');
+    await new Promise(r => setTimeout(r, 200));
+    termLine('[4/4] APK diterima dari artifact', 'ok');
+    termLine('[OK] File: ' + data.filename + ' (' + (data.size / 1024).toFixed(1) + ' KB)', 'ok');
+    termLine('[OK] Siap di-download dan dibagikan', 'ok');
+    termLine('$ build complete ✓', 'ok');
+    termLed.className = 'term-led ok';
+    termStatus.textContent = 'SUCCESS';
+    clearInterval(timerInt);
+    lastResult = data;
+    const full = location.origin + data.url;
+    resultMeta.innerHTML =
+      '<div><b>File</b> ' + data.filename + '</div>' +
+      '<div><b>Ukuran</b> ' + (data.size / 1024).toFixed(1) + ' KB</div>' +
+      '<div><b>Run ID</b> ' + (data.runId || '-') + '</div>';
+    dlLink.href = full;
+    dlLink.setAttribute('download', data.filename);
+    resultCard.classList.add('show');
+    btn.disabled = false; btn.textContent = 'BUILD APK';
+    toast('APK siap.');
+  }
+  async function doShare() {
+    if (!lastResult) return;
+    const url = location.origin + lastResult.url;
+    if (navigator.share) {
+      try { await navigator.share({ title: lastResult.filename, text: 'Download APK NOXVA', url }); }
+      catch(e) { if (e.name !== 'AbortError') doCopy(); }
+    } else doCopy();
+  }
+  async function doCopy() {
+    if (!lastResult) return;
+    const url = location.origin + lastResult.url;
+    try { await navigator.clipboard.writeText(url); toast('Link di-copy'); }
+    catch(e) { toast('Copy manual: ' + url); }
+  }
+</script>
+</body>
+</html>

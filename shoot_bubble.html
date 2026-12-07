@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Shoot Bubble — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859; --purple:#a855f7;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;touch-action:none;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.94);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--yellow);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .hud{position:fixed;top:calc(var(--topbar-h) + 10px);left:14px;right:14px;z-index:40;display:flex;gap:10px;}
+  .hud .box{flex:1;background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);padding:6px 10px;}
+  .hud .lbl{font-size:9px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;opacity:.6;}
+  .hud .val{font-size:20px;font-weight:900;line-height:1;}
+  .stage{position:fixed;top:calc(var(--topbar-h) + 74px);left:0;right:0;bottom:0;display:grid;place-items:center;}
+  canvas{display:block;border:3px solid var(--ink);box-shadow:var(--shadow-lg);background:#fff;touch-action:none;}
+  .overlay{position:fixed;inset:0;background:rgba(26,26,26,.85);display:none;place-items:center;z-index:200;padding:20px;}
+  .overlay.show{display:grid;}
+  .overlay .panel{background:var(--bg);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--yellow);padding:26px;max-width:340px;width:100%;text-align:center;}
+  .overlay h2{font-size:24px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;margin-bottom:8px;}
+  .overlay p{font-size:12px;font-weight:700;opacity:.7;margin-bottom:18px;letter-spacing:1px;text-transform:uppercase;}
+  .btn{display:inline-block;background:var(--yellow);border:3px solid var(--ink);padding:12px 22px;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);box-shadow:var(--shadow);cursor:pointer;}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="geme.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">SHOOT BUBBLE</span>
+</header>
+
+<div class="hud">
+  <div class="box"><div class="lbl">Score</div><div class="val" id="scoreVal">0</div></div>
+  <div class="box"><div class="lbl">Next</div><div class="val" id="nextVal">—</div></div>
+</div>
+
+<div class="stage">
+  <canvas id="cv"></canvas>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2 id="ovTitle">Game Over</h2>
+    <p id="ovText">Skor akhir: 0</p>
+    <button class="btn" id="btnRestart">Main Lagi</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const scoreVal = document.getElementById('scoreVal');
+  const nextVal = document.getElementById('nextVal');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const btnRestart = document.getElementById('btnRestart');
+
+  const COLS = 11;
+  const MAX_ROWS = 22;
+  const START_ROWS = 5;
+  const COLORS = ['#fbd027','#ef4444','#007bff','#00a859','#a855f7'];
+
+  let W, H, R;
+  let grid = [];
+  let shooter = {x:0, y:0};
+  let angle = -Math.PI/2;
+  let projectile = null;
+  let current = 0, next = 0;
+  let score = 0;
+  let gameOver = false;
+  let aiming = false;
+  let win = false;
+
+  function resize(){
+    const stage = document.querySelector('.stage');
+    const rect = stage.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const availW = Math.min(rect.width, 520);
+    const availH = rect.height;
+    W = availW;
+    H = availH;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    R = Math.min(W / (COLS * 2 + 2), H / 30);
+    shooter.x = W/2;
+    shooter.y = H - R - 6;
+    draw();
+  }
+
+  function bubblePos(r,c){
+    const x = R + c*2*R + (r%2 ? R : 0);
+    const y = R + r*R*Math.sqrt(3);
+    return {x,y};
+  }
+
+  function initGrid(){
+    grid = [];
+    for(let r=0;r<MAX_ROWS;r++){
+      const cols = (r%2===0) ? COLS : COLS-1;
+      const row = [];
+      for(let c=0;c<cols;c++){
+        row.push(r < START_ROWS ? Math.floor(Math.random()*COLORS.length) : null);
+      }
+      grid.push(row);
+    }
+    current = Math.floor(Math.random()*COLORS.length);
+    next = Math.floor(Math.random()*COLORS.length);
+    updateNext();
+  }
+
+  function updateNext(){
+    nextVal.textContent = '';
+    nextVal.style.color = COLORS[next];
+    nextVal.textContent = '●';
+  }
+
+  function neighbors(r,c){
+    const dirs = (r%2===1)
+      ? [[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]]
+      : [[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]];
+    const out = [];
+    for(const [dr,dc] of dirs){
+      const rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=grid.length) continue;
+      if(cc<0||cc>=grid[rr].length) continue;
+      out.push([rr,cc]);
+    }
+    return out;
+  }
+
+  function shoot(){
+    if(projectile || gameOver || win) return;
+    const speed = 9;
+    projectile = {
+      x: shooter.x, y: shooter.y,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed,
+      color: current
+    };
+    current = next;
+    next = Math.floor(Math.random()*COLORS.length);
+    updateNext();
+  }
+
+  function isAdjacentToBubble(r,c){
+    if(r === 0) return true;
+    for(const [nr,nc] of neighbors(r,c)){
+      if(grid[nr][nc] !== null) return true;
+    }
+    return false;
+  }
+
+  function updateProjectile(){
+    if(!projectile) return;
+    projectile.x += projectile.vx;
+    projectile.y += projectile.vy;
+
+    if(projectile.x < R){ projectile.x = R; projectile.vx = -projectile.vx; }
+    if(projectile.x > W - R){ projectile.x = W - R; projectile.vx = -projectile.vx; }
+
+    if(projectile.y <= R){ snap(); return; }
+
+    for(let r=0;r<grid.length;r++){
+      for(let c=0;c<grid[r].length;c++){
+        if(grid[r][c] === null) continue;
+        const p = bubblePos(r,c);
+        const dx = p.x - projectile.x;
+        const dy = p.y - projectile.y;
+        if(dx*dx + dy*dy < (R*1.85)*(R*1.85)){ snap(); return; }
+      }
+    }
+  }
+
+  function snap(){
+    const px = projectile.x, py = projectile.y;
+    let best = null, bestD = Infinity;
+    for(let r=0;r<grid.length;r++){
+      for(let c=0;c<grid[r].length;c++){
+        if(grid[r][c] !== null) continue;
+        if(!isAdjacentToBubble(r,c)) continue;
+        const p = bubblePos(r,c);
+        const dx = p.x - px, dy = p.y - py;
+        const d = dx*dx + dy*dy;
+        if(d < bestD){ bestD = d; best = {r,c}; }
+      }
+    }
+    if(!best){ projectile = null; return; }
+    grid[best.r][best.c] = projectile.color;
+    const col = projectile.color;
+    projectile = null;
+    resolve(best.r, best.c, col);
+  }
+
+  function resolve(r,c,color){
+    const cluster = [];
+    const visited = new Set();
+    const stack = [[r,c]];
+    while(stack.length){
+      const [rr,cc] = stack.pop();
+      const key = rr+','+cc;
+      if(visited.has(key)) continue;
+      visited.add(key);
+      if(grid[rr][cc] !== color) continue;
+      cluster.push([rr,cc]);
+      for(const [nr,nc] of neighbors(rr,cc)) stack.push([nr,nc]);
+    }
+    if(cluster.length >= 3){
+      cluster.forEach(([rr,cc])=>{ grid[rr][cc] = null; });
+      score += cluster.length * 10;
+      const removed = removeFloating();
+      if(removed > 0) score += removed * 20;
+      scoreVal.textContent = score;
+    }
+    checkState();
+  }
+
+  function removeFloating(){
+    const connected = new Set();
+    const stack = [];
+    for(let c=0;c<grid[0].length;c++){
+      if(grid[0][c] !== null){ stack.push([0,c]); connected.add('0,'+c); }
+    }
+    while(stack.length){
+      const [r,c] = stack.pop();
+      for(const [nr,nc] of neighbors(r,c)){
+        const key = nr+','+nc;
+        if(connected.has(key)) continue;
+        if(grid[nr][nc] === null) continue;
+        connected.add(key);
+        stack.push([nr,nc]);
+      }
+    }
+    let removed = 0;
+    for(let r=0;r<grid.length;r++){
+      for(let c=0;c<grid[r].length;c++){
+        if(grid[r][c] !== null && !connected.has(r+','+c)){
+          grid[r][c] = null;
+          removed++;
+        }
+      }
+    }
+    return removed;
+  }
+
+  function checkState(){
+    let any = false;
+    for(let r=0;r<grid.length;r++){
+      for(let c=0;c<grid[r].length;c++){
+        if(grid[r][c] !== null){
+          any = true;
+          const p = bubblePos(r,c);
+          if(p.y + R > shooter.y - R*1.5){
+            endGame(false);
+            return;
+          }
+        }
+      }
+    }
+    if(!any){
+      endGame(true);
+    }
+  }
+
+  function endGame(won){
+    if(gameOver || win) return;
+    if(won) win = true; else gameOver = true;
+    ovTitle.textContent = won ? 'Menang' : 'Game Over';
+    ovText.textContent = 'Skor akhir: ' + score;
+    overlay.classList.add('show');
+  }
+
+  function updateAim(clientX, clientY){
+    const rect = cv.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let a = Math.atan2(y - shooter.y, x - shooter.x);
+    if(a >= 0 && a < Math.PI/2) a = -0.12;
+    else if(a >= Math.PI/2 && a <= Math.PI) a = -Math.PI + 0.12;
+    if(a > -0.12) a = -0.12;
+    if(a < -Math.PI + 0.12) a = -Math.PI + 0.12;
+    angle = a;
+  }
+
+  cv.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    if(gameOver || win) return;
+    aiming = true;
+    updateAim(e.clientX, e.clientY);
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(!aiming) return;
+    updateAim(e.clientX, e.clientY);
+  });
+  cv.addEventListener('pointerup', e=>{
+    if(!aiming) return;
+    aiming = false;
+    shoot();
+  });
+  cv.addEventListener('pointercancel', ()=>{ aiming = false; });
+  cv.addEventListener('pointerleave', ()=>{ if(aiming) aiming = false; });
+
+  function drawBubble(x,y,color,r){
+    ctx.beginPath();
+    ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(26,26,26,0.75)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x - r*0.3, y - r*0.3, r*0.25, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fill();
+  }
+
+  function draw(){
+    if(!W || !H) return;
+    ctx.clearRect(0,0,W,H);
+
+    ctx.strokeStyle = 'rgba(26,26,26,0.08)';
+    ctx.lineWidth = 1;
+    for(let x=0;x<W;x+=24){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=0;y<H;y+=24){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+    ctx.strokeStyle = '#ef4444';
+    ctx.setLineDash([6,6]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, shooter.y - R*1.5);
+    ctx.lineTo(W, shooter.y - R*1.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for(let r=0;r<grid.length;r++){
+      for(let c=0;c<grid[r].length;c++){
+        if(grid[r][c] === null) continue;
+        const p = bubblePos(r,c);
+        drawBubble(p.x, p.y, COLORS[grid[r][c]], R*0.94);
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(26,26,26,0.35)';
+    ctx.setLineDash([4,6]);
+    ctx.lineWidth = 2;
+    const len = 500;
+    ctx.beginPath();
+    ctx.moveTo(shooter.x, shooter.y);
+    ctx.lineTo(shooter.x + Math.cos(angle)*len, shooter.y + Math.sin(angle)*len);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawBubble(shooter.x, shooter.y, COLORS[current], R*0.94);
+
+    if(projectile){
+      drawBubble(projectile.x, projectile.y, COLORS[projectile.color], R*0.94);
+    }
+  }
+
+  let lastT = 0;
+  function loop(t){
+    if(!lastT) lastT = t;
+    const dt = Math.min(50, t - lastT);
+    lastT = t;
+    if(!gameOver && !win){
+      updateProjectile();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  btnRestart.addEventListener('click', ()=>{
+    overlay.classList.remove('show');
+    gameOver = false; win = false;
+    score = 0;
+    scoreVal.textContent = '0';
+    projectile = null;
+    initGrid();
+    draw();
+  });
+
+  window.addEventListener('resize', resize);
+
+  resize();
+  initGrid();
+  scoreVal.textContent = '0';
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

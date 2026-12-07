@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI CHAT — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; --shadow-lg: 8px 8px 0px #1a1a1a; --topbar-h: 78px; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; }
+  .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+  
+  
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: var(--topbar-h); display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .menu-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--blue); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .menu-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .menu-btn svg { width: 22px; height: 22px; }
+  .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .brand-badge { background: var(--ink); color: var(--blue); font-weight: 900; letter-spacing: 1px; padding: 6px 10px; font-size: 15px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .brand-sub { display: none; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; }
+  .spacer { flex: 1; }
+  .model-select { font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 10px 10px; cursor: pointer; max-width: 160px; outline: none; appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 8px) 50%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; padding-right: 26px; }
+  .new-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--yellow); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .new-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .new-btn svg { width: 20px; height: 20px; }
+  .scrim { position: fixed; inset: 0; background: rgba(26,26,26,0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; left: 0; height: 100%; width: 280px; max-width: 85vw; background: var(--bg); border-right: 3px solid var(--ink); z-index: 100; transform: translateX(-100%); transition: transform 0.25s cubic-bezier(0.2,0.8,0.2,1); display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 3px solid var(--ink); background: var(--blue); color: #fff; }
+  .drawer-head h2 { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+  .drawer-close { width: 38px; height: 38px; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .drawer-close svg { width: 18px; height: 18px; }
+  .drawer-nav { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--ink); font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px; border: 3px solid var(--ink); background: #fff; box-shadow: var(--shadow); transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .nav-item:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav-item.active { background: var(--yellow); }
+  .drawer-foot { padding: 14px; border-top: 3px solid var(--ink); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; opacity: 0.65; }
+  .chat-shell { position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; background: transparent; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 14px 8px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; gap: 14px; }
+  .empty-badge { background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 6px 12px; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .empty-title { font-size: clamp(24px, 6vw, 36px); font-weight: 900; text-transform: uppercase; letter-spacing: -0.5px; line-height: 1; max-width: 500px; }
+  .empty-title em { font-style: normal; color: var(--blue); }
+  .empty-hint { font-weight: 700; font-size: 13px; max-width: 420px; opacity: 0.7; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 560px; margin-top: 6px; }
+  .suggestion { font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; padding: 9px 12px; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; color: var(--ink); }
+  .suggestion:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .msg { display: flex; gap: 10px; max-width: 100%; animation: rise 0.18s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+  .msg.user .avatar { background: var(--yellow); color: var(--ink); }
+  .msg.assistant .avatar { background: var(--blue); color: #fff; }
+  .bubble-wrap { display: flex; flex-direction: column; gap: 6px; max-width: calc(100% - 60px); min-width: 0; }
+  .msg.user .bubble-wrap { align-items: flex-end; }
+  .meta-row { display: flex; gap: 8px; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.6; }
+  .bubble { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 12px 14px; font-size: 14px; line-height: 1.6; font-weight: 500; color: var(--ink); word-wrap: break-word; overflow-wrap: break-word; min-width: 40px; }
+  .msg.user .bubble { background: var(--yellow); font-weight: 600; }
+  .msg.error .bubble { background: #fff; border-color: var(--red); color: var(--red); font-weight: 800; }
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble strong { font-weight: 900; }
+  .bubble em { font-style: italic; }
+  .bubble code { font-family: 'Courier New', monospace; background: var(--ink); color: var(--yellow); padding: 2px 6px; font-size: 12px; border-radius: 0; word-break: break-word; }
+  .bubble .code-block { margin: 10px 0; border: 3px solid var(--ink); background: var(--ink); overflow: hidden; }
+  .bubble .code-head { display: flex; align-items: center; justify-content: space-between; background: var(--yellow); color: var(--ink); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 10px; border-bottom: 3px solid var(--ink); }
+  .bubble .code-copy { font-family: inherit; font-size: 9px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; background: var(--ink); color: var(--yellow); border: 2px solid var(--ink); padding: 3px 8px; cursor: pointer; }
+  .bubble .code-copy:active { background: var(--yellow); color: var(--ink); }
+  .bubble pre { margin: 0; padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 12.5px; line-height: 1.55; color: #e8e8e8; overflow-x: auto; white-space: pre; tab-size: 2; }
+  .cursor { display: inline-block; width: 9px; height: 15px; background: var(--ink); vertical-align: text-bottom; margin-left: 2px; animation: blink 0.9s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+  .typing { display: inline-flex; gap: 5px; align-items: center; padding: 4px 0; }
+  .typing span { width: 8px; height: 8px; background: var(--ink); animation: bounce 1s infinite ease-in-out; }
+  .typing span:nth-child(2) { animation-delay: 0.15s; }
+  .typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+  .input-bar { border-top: 3px solid var(--ink); background: var(--bg); padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; align-items: flex-end; }
+  .input-wrap { flex: 1; display: flex; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 4px 8px; align-items: flex-end; min-height: 52px; }
+  .input-wrap textarea { flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1.5; padding: 10px 4px; resize: none; max-height: 160px; color: var(--ink); min-height: 30px; }
+  .input-wrap textarea::placeholder { opacity: 0.45; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; font-size: 12px; }
+  .send-btn { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; background: var(--blue); color: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease; }
+  .send-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .send-btn:disabled { background: #ddd; color: var(--ink); cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .send-btn svg { width: 22px; height: 22px; }
+  .send-btn.stop { background: var(--red); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (min-width: 768px) { .brand-sub { display: inline; } .model-select { max-width: 220px; } .messages { padding: 24px 24px 8px; } .input-bar { padding: 16px 24px calc(16px + env(safe-area-inset-bottom, 0px)); } .bubble-wrap { max-width: 78%; } .bubble { font-size: 15px; } }
+  @media (max-width: 380px) { .model-select { max-width: 120px; font-size: 10px; padding: 8px 22px 8px 8px; } .brand-badge { font-size: 13px; padding: 5px 8px; } }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+
+<img class="bg-img" src="background.jpg" alt="" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;filter:grayscale(0.06)brightness(1.08);">
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square">
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <line x1="3" y1="12" x2="21" y2="12"/>
+      <line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+  <div class="brand">
+    <span class="brand-badge">AI</span>
+    <span class="brand-sub">NOXVA Chat</span>
+  </div>
+  <div class="spacer"></div>
+  <!-- DAFTAR MODEL GROQ YANG VALID -->
+  <select class="model-select" id="modelSelect" aria-label="Model">
+    <option value="llama-3.3-70b-versatile">LLAMA 3.3 70B</option>
+    <option value="llama-3.1-8b-instant">LLAMA 3.1 8B</option>
+    <option value="mixtral-8x7b-32768">MIXTRAL 8x7B</option>
+    <option value="gemma2-9b-it">GEMMA 2 9B</option>
+    <option value="deepseek-r1-distill-llama-70b">DEEPSEEK R1</option>
+  </select>
+  <button class="new-btn" id="newBtn" aria-label="Chat baru" title="Chat baru">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="square">
+      <path d="M12 5v14M5 12h14"/>
+    </svg>
+  </button>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2>NOXVA</h2>
+    <button class="drawer-close" id="drawerClose" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square">
+        <line x1="5" y1="5" x2="19" y2="19"/>
+        <line x1="19" y1="5" x2="5" y2="19"/>
+      </svg>
+    </button>
+  </div>
+  <nav class="drawer-nav">
+    <a class="nav-item" href="dashboard.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-item" href="tools1.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2z"/></svg>
+      Tools
+    </a>
+    <a class="nav-item active" href="ai.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      AI Chat
+    </a>
+    <a class="nav-item" href="bug.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="7" y="7" width="10" height="13"/><path d="M9 7V4M15 7V4M4 11h3M17 11h3M4 16h3M17 16h3"/></svg>
+      Bug Dispatcher
+    </a>
+    <a class="nav-item" href="spam_otp.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+      Spam OTP
+    </a>
+    <a class="nav-item" href="noxvagram.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+      NOXVAGRAM
+    </a>
+    <a class="nav-item" href="pairing.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>
+      Pairing WA
+    </a>
+    <a class="nav-item" href="logout.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+      Logout
+    </a>
+  </nav>
+  <div class="drawer-foot">NOXVA by NAELGHUB · v4</div>
+</aside>
+
+<div class="chat-shell">
+  <div class="messages" id="messages"></div>
+  <div class="input-bar">
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="Tulis pesan..." autocomplete="off"></textarea>
+    </div>
+    <button class="send-btn" id="sendBtn" aria-label="Kirim" disabled>
+      <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 2L11 13"/>
+        <path d="M22 2l-7 20-4-9-9-4z"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_MSGS  = 'noxva_ai_chat_messages_v1';
+const STORAGE_MODEL = 'noxva_ai_chat_model_v1';
+const API_ENDPOINT  = '/api/chat';
+
+// --- USER CONTEXT ---
+function getNoxvaUser() {
+  try {
+    // 1. Coba dari noxva_session (format lama)
+    const sess = JSON.parse(localStorage.getItem('noxva_session') || '{}');
+    let username = sess.username || sess.name || '';
+    let role = sess.role || '';
+    let expiry = sess.expired || sess.expiredAt || sess.exp_date || '';
+
+    // 2. Fallback ke individual keys (di-set login.html V5)
+    if (!username) username = localStorage.getItem('noxva_username') || '';
+    if (!role)     role     = localStorage.getItem('noxva_role') || '';
+    if (!expiry)   expiry   = localStorage.getItem('noxva_expiry') || '';
+
+    // 3. Fallback decode token JWT NOXVA (payload: base64({"u":"username","t":ts}))
+    if (!username) {
+      const token = localStorage.getItem('token') || '';
+      if (token) {
+        const parts = token.split('.');
+        if (parts.length >= 1) {
+          const decoded = JSON.parse(atob(parts[0]));
+          if (decoded && decoded.u) username = decoded.u;
+        }
+      }
+    }
+
+    return {
+      username: username || 'User',
+      role: role || 'member',
+      expiry: expiry || ''
+    };
+  } catch(e) { return { username: 'User', role: 'member', expiry: '' }; }
+}
+
+function buildSystemPrompt() {
+  const { username, role, expiry } = getNoxvaUser();
+  const now = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `Kamu adalah NOXVA AI, asisten cerdas milik platform NOXVA by NAELGHUB.
+Pengguna saat ini: ${username.toUpperCase()} | Role: ${role.toUpperCase()}${expiry ? ' | Expired: ' + expiry : ''}.
+Waktu sekarang: ${now} WIB.
+Panggil pengguna dengan nama "${username}" secara natural (tidak setiap kalimat).
+Jawab dalam bahasa yang digunakan pengguna. Ringkas, jelas, langsung ke inti.
+Gunakan markdown untuk kode. Jika ditanya siapa kamu, jawab kamu adalah NOXVA AI.`;
+}
+
+let messages = [];
+let isStreaming = false;
+let abortController = null;
+
+const messagesEl = document.getElementById('messages');
+const inputEl    = document.getElementById('input');
+const sendBtn    = document.getElementById('sendBtn');
+const sendIcon   = document.getElementById('sendIcon');
+const modelSelect= document.getElementById('modelSelect');
+const newBtn     = document.getElementById('newBtn');
+
+function loadMessages() { try { const arr = JSON.parse(localStorage.getItem(STORAGE_MSGS) || '[]'); return Array.isArray(arr) ? arr.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string') : []; } catch (e) { return []; } }
+function saveMessages() { try { localStorage.setItem(STORAGE_MSGS, JSON.stringify(messages)); } catch (e) {} }
+function loadModel() { const m = localStorage.getItem(STORAGE_MODEL); const allowed = [...modelSelect.options].map(o => o.value); return (m && allowed.includes(m)) ? m : modelSelect.options[0].value; }
+function saveModel(m) { try { localStorage.setItem(STORAGE_MODEL, m); } catch (e) {} }
+
+const drawer = document.getElementById('drawer');
+const scrim  = document.getElementById('scrim');
+function openDrawer() { drawer.classList.add('open'); scrim.classList.add('open'); }
+function closeDrawer() { drawer.classList.remove('open'); scrim.classList.remove('open'); }
+document.getElementById('menuBtn').addEventListener('click', openDrawer);
+document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+scrim.addEventListener('click', closeDrawer);
+
+let toastTimer = null;
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+function renderMarkdown(raw) {
+  if (!raw) return '';
+  const segments = [];
+  const fenceRe = /```([a-zA-Z0-9_+-]*)\n([\s\S]*?)(?:```|$)/g;
+  let lastIndex = 0;
+  let m;
+  while ((m = fenceRe.exec(raw)) !== null) {
+    if (m.index > lastIndex) segments.push({ type: 'text', value: raw.slice(lastIndex, m.index) });
+    segments.push({ type: 'code', lang: m[1] || 'code', value: m[2] });
+    lastIndex = fenceRe.lastIndex;
+  }
+  if (lastIndex < raw.length) segments.push({ type: 'text', value: raw.slice(lastIndex) });
+  let out = '';
+  for (const seg of segments) {
+    if (seg.type === 'code') {
+      const lang = escapeHtml(seg.lang || 'code').toUpperCase();
+      const code = escapeHtml(seg.value);
+      out += '<div class="code-block"><div class="code-head"><span>' + lang + '</span><button class="code-copy" type="button">COPY</button></div><pre><code>' + code + '</code></pre></div>';
+    } else { out += renderInline(seg.value); }
+  }
+  return out;
+}
+
+function renderInline(text) {
+  let s = escapeHtml(text);
+  s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  const paragraphs = s.split(/\n{2,}/).map(p => { const t = p.replace(/\n/g, '<br>').trim(); return t ? '<p>' + t + '</p>' : ''; }).join('');
+  return paragraphs;
+}
+
+function attachCopyHandlers(container) {
+  container.querySelectorAll('.code-copy').forEach(btn => {
+    if (btn.dataset.bound) return; btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const codeEl = btn.closest('.code-block').querySelector('code');
+      const text = codeEl ? codeEl.textContent : '';
+      try { await navigator.clipboard.writeText(text); const prev = btn.textContent; btn.textContent = 'COPIED'; setTimeout(() => { btn.textContent = prev; }, 1200); } 
+      catch (e) { toast('Gagal copy.'); }
+    });
+  });
+}
+
+function buildEmptyState() {
+  const { username, role } = getNoxvaUser();
+  const wrap = document.createElement('div'); wrap.className = 'empty-state';
+  wrap.innerHTML = `
+    <span class="empty-badge">NOXVA · AI</span>
+    <div class="empty-title">HALLO, <em>${escapeHtml(username.toUpperCase())}</em> 👋</div>
+    <div class="empty-hint">Role: <strong>${escapeHtml(role.toUpperCase())}</strong> · Didukung Groq. Tanya kode, debugging, ide, atau ngobrol santai.</div>
+    <div class="suggestions">
+      <button class="suggestion" data-q="Jelaskan cara kerja scrypt untuk hashing password.">Jelaskan scrypt</button>
+      <button class="suggestion" data-q="Buatkan contoh payload Baileys v7 generateWAMessageFromContent untuk interactiveMessage.">Contoh Baileys</button>
+      <button class="suggestion" data-q="Apa perbedaan HTTP server native Node dengan Express?">Node vs Express</button>
+      <button class="suggestion" data-q="Buat regex JavaScript untuk validasi nomor telepon Indonesia.">Regex nomor HP</button>
+    </div>
+  `;
+  wrap.querySelectorAll('.suggestion').forEach(btn => {
+    btn.addEventListener('click', () => { inputEl.value = btn.dataset.q || ''; updateSendState(); autoGrow(); inputEl.focus(); });
+  });
+  return wrap;
+}
+
+function renderAll() {
+  messagesEl.innerHTML = '';
+  if (messages.length === 0) { messagesEl.appendChild(buildEmptyState()); return; }
+  messages.forEach((m, i) => messagesEl.appendChild(buildMessageEl(m, i)));
+  attachCopyHandlers(messagesEl);
+  scrollToBottom(true);
+}
+
+function buildMessageEl(m, idx) {
+  const wrap = document.createElement('div'); wrap.className = 'msg ' + m.role; wrap.dataset.idx = idx;
+  const { username } = getNoxvaUser();
+  const shortName = username.substring(0, 3).toUpperCase();
+  const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = m.role === 'user' ? shortName : 'AI';
+  const bubbleWrap = document.createElement('div'); bubbleWrap.className = 'bubble-wrap';
+  const meta = document.createElement('div'); meta.className = 'meta-row'; meta.textContent = m.role === 'user' ? username.toUpperCase() : 'NOXVA AI';
+  const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.innerHTML = renderMarkdown(m.content);
+  bubbleWrap.appendChild(meta); bubbleWrap.appendChild(bubble); wrap.appendChild(avatar); wrap.appendChild(bubbleWrap); return wrap;
+}
+
+function appendUserMessage(text) {
+  messages.push({ role: 'user', content: text }); saveMessages();
+  if (messages.length === 1) messagesEl.innerHTML = '';
+  messagesEl.appendChild(buildMessageEl(messages[messages.length - 1], messages.length - 1));
+  scrollToBottom();
+}
+
+function appendAssistantPlaceholder() {
+  const wrap = document.createElement('div'); wrap.className = 'msg assistant'; wrap.id = 'streamingMsg';
+  wrap.innerHTML = `<div class="avatar">AI</div><div class="bubble-wrap"><div class="meta-row">NOXVA AI</div><div class="bubble" id="streamBubble"><div class="typing"><span></span><span></span><span></span></div></div></div>`;
+  messagesEl.appendChild(wrap); scrollToBottom(); return wrap;
+}
+
+function updateAssistantBubble(text, done) {
+  const bubble = document.getElementById('streamBubble'); if (!bubble) return;
+  const html = renderMarkdown(text) + (done ? '' : '<span class="cursor"></span>');
+  bubble.innerHTML = html; attachCopyHandlers(bubble); if (!done) smartScroll();
+}
+
+function finalizeAssistantMessage(text) {
+  const streaming = document.getElementById('streamingMsg'); if (streaming) streaming.removeAttribute('id');
+  if (text && text.trim().length > 0) { messages.push({ role: 'assistant', content: text }); saveMessages(); }
+}
+
+function appendErrorBubble(msg) {
+  const wrap = document.createElement('div'); wrap.className = 'msg assistant error';
+  wrap.innerHTML = `<div class="avatar">!</div><div class="bubble-wrap"><div class="meta-row">ERROR</div><div class="bubble">${escapeHtml(msg)}</div></div>`;
+  messagesEl.appendChild(wrap); scrollToBottom();
+}
+
+let userScrolledUp = false;
+messagesEl.addEventListener('scroll', () => { const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight; userScrolledUp = gap > 80; });
+function scrollToBottom(force) { if (force || !userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
+function smartScroll() { if (!userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+function autoGrow() { inputEl.style.height = 'auto'; inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + 'px'; }
+inputEl.addEventListener('input', () => { autoGrow(); updateSendState(); });
+inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!isStreaming && sendBtn.disabled === false) doSend(); } });
+
+function updateSendState() {
+  const hasText = inputEl.value.trim().length > 0;
+  if (isStreaming) { sendBtn.disabled = false; sendBtn.classList.add('stop'); sendIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/>'; } 
+  else { sendBtn.disabled = !hasText; sendBtn.classList.remove('stop'); sendIcon.innerHTML = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'; }
+}
+sendBtn.addEventListener('click', () => { if (isStreaming) { if (abortController) abortController.abort(); return; } if (sendBtn.disabled) return; doSend(); });
+
+async function doSend() {
+  const text = inputEl.value.trim(); if (!text || isStreaming) return;
+  inputEl.value = ''; autoGrow(); updateSendState(); userScrolledUp = false;
+  appendUserMessage(text); await streamReply();
+}
+
+async function streamReply() {
+  isStreaming = true; updateSendState(); scrollToBottom(true); appendAssistantPlaceholder();
+  const model = modelSelect.value; saveModel(model);
+  const history = messages.slice(-20).map(m => ({ role: m.role, content: m.content }));
+  const payload = { model, messages: [{ role: 'system', content: buildSystemPrompt() }, ...history], stream: true };
+
+  abortController = new AbortController();
+  let accumulated = ''; let doneStreaming = false; let errored = null;
+
+  try {
+    const token = localStorage.getItem('token');
+    const res = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(payload),
+      signal: abortController.signal
+    });
+
+    if (!res.ok) {
+      let msg = 'HTTP ' + res.status;
+      try { const j = await res.json(); if (j && j.error) msg = typeof j.error === 'string' ? j.error : JSON.stringify(j.error); } 
+      catch (_) { try { msg = (await res.text()) || msg; } catch (__) {} }
+      throw new Error(msg);
+    }
+    if (!res.body) throw new Error('Streaming tidak didukung browser ini.');
+
+    const reader = res.body.getReader(); const decoder = new TextDecoder(); let buf = '';
+    while (!doneStreaming) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n\n'); buf = parts.pop() || '';
+      for (const part of parts) {
+        const line = part.trim(); if (!line) continue; if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim(); if (data === '[DONE]') { doneStreaming = true; break; }
+        try { const obj = JSON.parse(data); const delta = obj?.choices?.[0]?.delta?.content || ''; if (delta) { accumulated += delta; updateAssistantBubble(accumulated, false); } } catch (_) {}
+      }
+    }
+    if (buf.trim().startsWith('data:')) {
+      const data = buf.trim().slice(5).trim();
+      if (data && data !== '[DONE]') { try { const obj = JSON.parse(data); const delta = obj?.choices?.[0]?.delta?.content || ''; if (delta) accumulated += delta; } catch (_) {} }
+    }
+    updateAssistantBubble(accumulated, true); finalizeAssistantMessage(accumulated);
+  } catch (err) {
+    if (err && err.name === 'AbortError') { updateAssistantBubble(accumulated, true); finalizeAssistantMessage(accumulated || ''); if (accumulated) toast('Dihentikan.'); } 
+    else { errored = err; const streaming = document.getElementById('streamingMsg'); if (streaming) streaming.remove(); appendErrorBubble('Gagal: ' + (err && err.message ? err.message : String(err))); }
+  } finally {
+    isStreaming = false; abortController = null; updateSendState(); scrollToBottom();
+  }
+}
+
+newBtn.addEventListener('click', () => {
+  if (isStreaming && abortController) abortController.abort();
+  if (messages.length === 0) { toast('Belum ada pesan.'); return; }
+  if (!confirm('Hapus percakapan dan mulai baru?')) return;
+  messages = []; saveMessages(); renderAll(); toast('Chat baru.');
+});
+
+// Auto-send greeting jika chat kosong saat pertama buka
+async function sendWelcomeIfEmpty() {
+  if (messages.length > 0) return;
+  const { username } = getNoxvaUser();
+  // Inject pesan selamat datang dari sisi AI tanpa kirim ke API
+  const greet = `Hallo **${username}**! Saya NOXVA AI. Ada yang bisa saya bantu hari ini?`;
+  messages.push({ role: 'assistant', content: greet });
+  saveMessages();
+  renderAll();
+}
+
+modelSelect.addEventListener('change', () => { saveModel(modelSelect.value); toast('Model: ' + modelSelect.value.split('/').pop().toUpperCase()); });
+
+messages = loadMessages(); modelSelect.value = loadModel(); renderAll(); updateSendState(); autoGrow();
+sendWelcomeIfEmpty();
+</script>
+</body>
+</html>

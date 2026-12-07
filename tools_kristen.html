@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tools Kristen — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859; --purple:#a855f7;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.93);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--yellow);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .wrap{padding:calc(var(--topbar-h) + 24px) 18px 40px;max-width:1100px;margin:0 auto;}
+  .page-title{font-size:32px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;margin-bottom:6px;line-height:1;}
+  .page-sub{font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin-bottom:28px;}
+  .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+  .card{display:flex;flex-direction:column;background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow-lg);text-decoration:none;color:var(--ink);transition:transform .1s,box-shadow .1s;overflow:hidden;}
+  .card:hover{transform:translate(-2px,-2px);box-shadow:10px 10px 0 var(--ink);}
+  .card:active{transform:translate(6px,6px);box-shadow:2px 2px 0 var(--ink);}
+  .card-banner{position:relative;height:160px;overflow:hidden;border-bottom:3px solid var(--ink);display:grid;place-items:center;}
+  .card-banner::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(26,26,26,.12) 0 10px,transparent 10px 20px);}
+  .card-banner svg.big{position:relative;z-index:2;width:96px;height:96px;filter:drop-shadow(6px 6px 0 rgba(26,26,26,.85));transform:rotate(-6deg);}
+  .card-banner .stamp{position:absolute;top:10px;right:10px;z-index:3;background:#fff;color:var(--ink);border:2px solid var(--ink);padding:3px 8px;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;transform:rotate(7deg);box-shadow:2px 2px 0 var(--ink);}
+  .banner-yellow{background:var(--yellow);}
+  .banner-green{background:var(--green);}
+  .banner-blue{background:var(--blue);}
+  .card-body{padding:16px;}
+  .card-title{font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-.5px;margin-bottom:4px;line-height:1;}
+  .card-desc{font-size:12px;font-weight:700;opacity:.7;line-height:1.5;}
+  .card-tag{display:inline-block;margin-top:12px;background:var(--yellow);color:var(--ink);border:2px solid var(--ink);padding:4px 8px;font-size:10px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;}
+  .card-tag.green{background:var(--green);color:#fff;}
+  .card-tag.blue{background:var(--blue);color:#fff;}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="dashboard.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">KRISTEN</span>
+</header>
+
+<main class="wrap">
+  <h1 class="page-title">Tools Kristen</h1>
+  <p class="page-sub">Ayat · Saat teduh · Renungan · NOXVA</p>
+
+  <div class="grid">
+    <a class="card" href="ayat_alkitab.html">
+      <div class="card-banner banner-yellow">
+        <span class="stamp">66 BUKU</span>
+        <svg class="big" viewBox="0 0 64 64" fill="#fff" stroke="#1a1a1a" stroke-width="2" stroke-linejoin="round">
+          <path d="M10 12 Q10 8 14 8 L28 8 Q32 8 32 12 L32 56 Q32 52 28 52 L14 52 Q10 52 10 56 Z"/>
+          <path d="M54 12 Q54 8 50 8 L36 8 Q32 8 32 12 L32 56 Q32 52 36 52 L50 52 Q54 52 54 56 Z"/>
+          <path d="M32 12 L32 56" stroke="#1a1a1a" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Ayat Alkitab</div>
+        <div class="card-desc">Baca seluruh Alkitab TB — Perjanjian Lama & Baru. Lengkap dengan ayat emas pilihan.</div>
+        <span class="card-tag">PL · PB · EMAS</span>
+      </div>
+    </a>
+
+    <a class="card" href="saat_teduh.html">
+      <div class="card-banner banner-green">
+        <span class="stamp">66 HARI</span>
+        <svg class="big" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+          <circle cx="32" cy="32" r="22"/>
+          <path d="M32 14 L32 32 L44 38" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="2" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Saat Teduh</div>
+        <div class="card-desc">Waktu teduh seperti yang Yesus lakukan. Timer, rencana baca Kejadian → Wahyu, dan penerapan pribadi.</div>
+        <span class="card-tag green">TIMER · PENERAPAN</span>
+      </div>
+    </a>
+
+    <a class="card" href="renungan.html">
+      <div class="card-banner banner-blue">
+        <span class="stamp">JOURNAL</span>
+        <svg class="big" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round">
+          <path d="M14 10 L50 10 L50 54 L14 54 Z"/>
+          <path d="M22 22 L42 22 M22 30 L42 30 M22 38 L34 38" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Renungan</div>
+        <div class="card-desc">Catat renungan pribadi. Isi nama, judul, dan isi renungan — tersimpan otomatis di perangkat.</div>
+        <span class="card-tag blue">TULIS · SIMPAN</span>
+      </div>
+    </a>
+  </div>
+</main>
+</body>
+</html>

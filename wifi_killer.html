@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - WiFi Killer</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root {
+        --ink: #0f0f12; --paper: #f4f4f4; --yellow: #fbd027; --red: #ef4444; --blood: #ff2a2a;
+        --blue: #007bff; --cyan: #00e5ff; --green: #00a859; --glass: rgba(15,15,18,0.85);
+    }
+    body { min-height: 100vh; background: #050505; color: var(--paper); padding-bottom: 90px; overflow-x: hidden; }
+    .bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: saturate(0.4) contrast(1.2) brightness(0.5); }
+    .bg-overlay { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 20%, rgba(15,0,0,0.08) 100%), radial-gradient(circle at 10% 10%, rgba(255,42,42,0.12), transparent 40%), rgba(0,0,0,0.08); }
+    
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 20px; background: var(--ink); border-bottom: 3px solid var(--red); position: sticky; top: 0; z-index: 10; }
+    .back-btn { width: 44px; height: 44px; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--cyan); color: #fff; cursor: pointer; text-decoration: none; }
+    .back-btn svg { width: 20px; height: 20px; }
+    .header-title { display: flex; align-items: center; gap: 10px; }
+    .header-title h1 { font-size: 20px; font-weight: 900; color: var(--red); letter-spacing: 1px; text-transform: uppercase; font-family: 'Courier New', monospace; }
+    
+    .main { padding: 20px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    
+    .neo-card { background: var(--glass); backdrop-filter: blur(10px); border: 3px solid var(--cyan); border-radius: 12px; box-shadow: 5px 5px 0 var(--blood); padding: 20px; position: relative; overflow: hidden; }
+    .neo-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,229,255,0.05) 2px, rgba(0,229,255,0.05) 4px); }
+    
+    .warning-box { background: rgba(255,42,42,0.1); border: 2px dashed var(--blood); padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 20px; }
+    .warning-box h3 { color: var(--blood); font-size: 16px; margin-bottom: 8px; text-transform: uppercase; }
+    .warning-box p { font-size: 12px; color: #ccc; line-height: 1.5; }
+    
+    .btn-action { width: 100%; padding: 16px; border: 3px solid var(--ink); border-radius: 8px; font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.1s; position: relative; z-index: 2; }
+    .btn-action:active { transform: translate(3px,3px); }
+    .btn-action.scan { background: var(--cyan); color: var(--ink); box-shadow: 4px 4px 0 var(--blood); }
+    .btn-action.scan:active { box-shadow: 1px 1px 0 var(--blood); }
+    
+    .wifi-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; position: relative; z-index: 2; }
+    .wifi-item { background: #000; border: 2px solid #333; border-radius: 8px; padding: 15px; display: flex; align-items: center; justify-content: space-between; }
+    .wifi-info { display: flex; flex-direction: column; gap: 4px; }
+    .wifi-ssid { font-size: 16px; font-weight: 900; color: #fff; }
+    .wifi-bssid { font-size: 10px; font-family: monospace; color: #888; }
+    .btn-kill { background: var(--blood); color: #fff; border: 2px solid var(--ink); padding: 8px 16px; border-radius: 6px; font-weight: 900; font-size: 12px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+    .btn-kill:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<div class="bg-overlay"></div>
+
+<div class="header">
+    <a href="tools1.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="header-title">
+        <h1>WIFI KILLER</h1>
+    </div>
+</div>
+
+<div class="main">
+    <div class="neo-card">
+        <div class="warning-box">
+            <h3>AKSES DIBUTUHKAN</h3>
+            <p>Aktifkan **Lokasi (GPS)** dan izinkan akses lokasi pada browser untuk mencatat dan memindai jaringan WiFi di sekitar target.</p>
+        </div>
+        
+        <button class="btn-action scan" id="scanBtn" onclick="startScan()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="20" height="20"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            AKTIFKAN LOKASI & PINDAI WIFI
+        </button>
+
+        <div class="wifi-list" id="wifiList">
+            <!-- WiFi items will be injected here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    function startScan() {
+        const btn = document.getElementById('scanBtn');
+        btn.textContent = 'MEMINDAI...';
+        
+        if (!navigator.geolocation) {
+            alert('Browser tidak mendukung Geolocation');
+            btn.textContent = 'AKTIFKAN LOKASI & PINDAI WIFI';
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                // Simulasi scanning WiFi setelah lokasi didapat
+                setTimeout(() => {
+                    const list = document.getElementById('wifiList');
+                    const mockWifis = [
+                        { ssid: 'Indihome-8821', bssid: 'A4:12:42:XX:YY:01' },
+                        { ssid: 'MyRepublic-5G', bssid: 'B8:22:11:XX:YY:02' },
+                        { ssid: 'Biznet_Home', bssid: 'C1:33:55:XX:YY:03' }
+                    ];
+                    
+                    list.innerHTML = mockWifis.map(w => `
+                        <div class="wifi-item">
+                            <div class="wifi-info">
+                                <div class="wifi-ssid">${w.ssid}</div>
+                                <div class="wifi-bssid">MAC: ${w.bssid}</div>
+                            </div>
+                            <button class="btn-kill" onclick="killWifi('${w.ssid}', '${w.bssid}')">KILL</button>
+                        </div>
+                    `).join('');
+                    
+                    btn.textContent = 'PINDAI ULANG WIFI';
+                }, 1500);
+            },
+            (err) => {
+                alert('Gagal mengambil lokasi. Pastikan GPS menyala dan izin diberikan.');
+                btn.textContent = 'AKTIFKAN LOKASI & PINDAI WIFI';
+            },
+            { enableHighAccuracy: true }
+        );
+    }
+
+    async function killWifi(ssid, bssid) {
+        if (!confirm(`Kirim sinyal Deauth ke ${ssid}?`)) return;
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/wifi_kill', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ ssid, bssid })
+            });
+            const data = await res.json();
+            alert(data.message);
+        } catch(e) {
+            alert('Error: ' + e.message);
+        }
+    }
+</script>
+</body>
+</html>

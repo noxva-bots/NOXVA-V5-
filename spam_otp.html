@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Spam OTP</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; background: #1a1a1a; color: #1a1a1a; padding-bottom: 90px; }
+    svg { display: inline-block; vertical-align: middle; }
+
+    /* Top Header */
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 20px; background: #f4f4f4; border-bottom: 3px solid #1a1a1a; }
+    .back-btn { width: 40px; height: 40px; border-radius: 8px; border: 2.5px solid #1a1a1a; background: #fff; display: flex; align-items: center; justify-content: center; color: #1a1a1a; text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 #1a1a1a; }
+    .back-btn svg { width: 20px; height: 20px; }
+    .header-title { display: flex; align-items: center; gap: 10px; }
+    .header-icon { width: 45px; height: 45px; background: #ef4444; border: 2.5px solid #1a1a1a; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 3px 3px 0 #1a1a1a; }
+    .header-icon svg { width: 24px; height: 24px; }
+    .header-text h1 { font-size: 22px; font-weight: 900; color: #1a1a1a; letter-spacing: 1px; }
+    .header-text p { font-size: 11px; color: #666; font-weight: 700; }
+    .live-badge { display: flex; align-items: center; gap: 5px; background: #fff; color: #1a1a1a; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; border: 2px solid #1a1a1a; box-shadow: 2px 2px 0 #1a1a1a; }
+    .live-badge .dot { width: 8px; height: 8px; background: #00a859; border-radius: 50%; animation: blink 1s infinite; }
+
+    /* Main Container */
+    .main { padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 500px; margin: 0 auto; }
+    
+    /* Base Card */
+    .neo-card { background: #f4f4f4; border: 3px solid #1a1a1a; border-radius: 12px; padding: 20px; box-shadow: 5px 5px 0px #1a1a1a; position: relative; }
+    .card-title { font-size: 13px; font-weight: 900; color: #1a1a1a; display: flex; align-items: center; gap: 8px; margin-bottom: 15px; text-transform: uppercase; }
+    .card-title svg { width: 16px; height: 16px; color: #1a1a1a; }
+
+    /* Top Stats */
+    .top-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 12px; padding: 15px 10px; box-shadow: 4px 4px 0 #1a1a1a; }
+    .stat-item { display: flex; flex-direction: column; gap: 4px; }
+    .stat-label { font-size: 9px; font-weight: 900; color: #666; display: flex; align-items: center; gap: 4px; }
+    .stat-label svg { width: 12px; height: 12px; color: #1a1a1a; }
+    .stat-value { font-size: 14px; font-weight: 900; color: #1a1a1a; }
+    .stat-value span { color: #ef4444; }
+
+    /* Input Target */
+    .input-wrapper { position: relative; }
+    .input-target { width: 100%; height: 60px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; padding: 0 15px; font-size: 20px; font-weight: 800; color: #1a1a1a; outline: none; box-shadow: 3px 3px 0 #1a1a1a; }
+    .valid-badge { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 900; color: #00a859; background: #e0ffe0; padding: 4px 8px; border-radius: 6px; border: 1.5px solid #1a1a1a; display: none; }
+    .hint { font-size: 11px; color: #666; font-weight: 700; margin-top: 10px; line-height: 1.4; }
+
+    /* Ronde Section */
+    .ronde-box { background: #fff; border: 2.5px solid #1a1a1a; border-radius: 10px; padding: 15px; margin-top: 15px; box-shadow: 3px 3px 0 #1a1a1a; }
+    .ronde-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .ronde-total { font-size: 11px; font-weight: 900; color: #1a1a1a; background: #fbd027; padding: 4px 8px; border-radius: 6px; border: 1.5px solid #1a1a1a; }
+    
+    .ronde-control { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+    .ronde-btn { width: 50px; height: 50px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; font-size: 24px; color: #1a1a1a; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 #1a1a1a; font-weight: 900; }
+    .ronde-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a; }
+    .ronde-input-wrap { flex: 1; position: relative; }
+    .ronde-input { width: 100%; height: 50px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; text-align: center; font-size: 24px; font-weight: 900; color: #1a1a1a; outline: none; box-shadow: 3px 3px 0 #1a1a1a; }
+    .ronde-input-wrap span { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 16px; color: #1a1a1a; font-weight: 900; }
+    
+    .preset-btns { display: flex; justify-content: space-between; gap: 5px; }
+    .preset-btn { flex: 1; padding: 10px 0; background: #fff; border: 2px solid #1a1a1a; border-radius: 6px; font-size: 13px; font-weight: 900; color: #1a1a1a; cursor: pointer; box-shadow: 2px 2px 0 #1a1a1a; }
+    .preset-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #1a1a1a; }
+    .preset-btn.active { background: #fbd027; border-color: #1a1a1a; }
+
+    /* Action Buttons */
+    .action-row { display: flex; gap: 10px; margin-top: 20px; }
+    .start-btn { flex: 1; height: 60px; background: #fbd027; border: 3px solid #1a1a1a; border-radius: 8px; color: #1a1a1a; font-size: 16px; font-weight: 900; letter-spacing: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 4px 4px 0 #1a1a1a; transition: 0.1s; }
+    .start-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #1a1a1a; }
+    .start-btn.active { background: #ef4444; color: #fff; animation: pulseBtn 1.5s infinite; }
+    .stop-btn { width: 60px; height: 60px; background: #ef4444; border: 3px solid #1a1a1a; border-radius: 8px; color: #fff; cursor: pointer; display: none; align-items: center; justify-content: center; box-shadow: 4px 4px 0 #1a1a1a; }
+    .stop-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #1a1a1a; }
+    .stop-btn svg { width: 24px; height: 24px; }
+    
+    /* Progress Section */
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .progress-title { font-size: 14px; font-weight: 900; color: #1a1a1a; }
+    .progress-badges { display: flex; gap: 5px; }
+    .p-badge { font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 6px; border: 1.5px solid #1a1a1a; }
+    .p-badge.red { background: #fee2e2; color: #ef4444; }
+    .p-badge.gray { background: #fff; color: #1a1a1a; }
+    
+    .progress-track { width: 100%; height: 12px; background: #fff; border-radius: 6px; overflow: hidden; border: 2.5px solid #1a1a1a; margin-bottom: 20px; }
+    .progress-fill { height: 100%; width: 0%; background: #ef4444; transition: width 0.1s linear; }
+
+    .res-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .res-card { padding: 15px 10px; border-radius: 8px; text-align: center; border: 2.5px solid #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a; }
+    .res-card.success { background: #e0ffe0; }
+    .res-card.fail { background: #fff; }
+    .res-card.total { background: #fff; }
+    .res-label { font-size: 10px; font-weight: 900; margin-bottom: 5px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .res-label svg { width: 12px; height: 12px; }
+    .res-val { font-size: 18px; font-weight: 900; }
+    .success .res-label, .success .res-val { color: #00a859; }
+    .fail .res-label, .fail .res-val { color: #ef4444; }
+    .total .res-label, .total .res-val { color: #1a1a1a; }
+
+    /* Console Log */
+    .console-box { background: #1a1a1a; border-radius: 8px; padding: 15px; height: 180px; overflow-y: auto; font-family: monospace; font-size: 12px; line-height: 1.6; border: 2.5px solid #1a1a1a; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
+    .console-box::-webkit-scrollbar { width: 5px; }
+    .console-box::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+    .log-item { display: flex; gap: 10px; margin-bottom: 4px; }
+    .log-time { color: #888; }
+    .log-status { font-weight: 900; padding: 0 5px; border-radius: 3px; }
+    .log-status.sent { color: #00a859; background: rgba(0, 168, 89, 0.2); }
+    .log-status.fail { color: #ef4444; background: rgba(239, 68, 68, 0.2); }
+    .log-status.warn { color: #fbd027; background: rgba(251, 208, 39, 0.2); }
+    .log-name { color: #ccc; flex: 1; }
+
+    @keyframes blink { 50% { opacity: 0.3; } }
+    @keyframes pulseBtn { 50% { opacity: 0.8; } }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <a href="tools1.html" class="back-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="header-title">
+        <div class="header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 9h8M8 13h6"/></svg>
+        </div>
+        <div class="header-text">
+            <h1>SPAM OTP</h1>
+            <p>Multi-Provider OTP Bypass Engine</p>
+        </div>
+    </div>
+    <div class="live-badge"><span class="dot"></span> LIVE</div>
+</div>
+
+<div class="main">
+    
+    <div class="top-stats">
+        <div class="stat-item">
+            <div class="stat-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                TARGET
+            </div>
+            <div class="stat-value">64 <span>API</span></div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                INTERVAL
+            </div>
+            <div class="stat-value">2.5<span>s</span></div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                MODE
+            </div>
+            <div class="stat-value">1x <span>Burst</span></div>
+        </div>
+    </div>
+
+    <div class="neo-card">
+        <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            NOMOR TARGET WHATSAPP / SMS <span class="valid-badge" id="validBadge">✓ FORMAT VALID</span>
+        </div>
+        <div class="input-wrapper">
+            <input type="tel" class="input-target" id="targetInput" placeholder="08xxxxxxxxxx" autocomplete="off">
+        </div>
+        <div class="hint">Format bebas (08xx, 628xx, +62). Sistem otomatis normalisasi nomor untuk setiap provider.</div>
+
+        <div class="ronde-box">
+            <div class="ronde-header">
+                <div class="card-title" style="margin:0; font-size:12px; color:#1a1a1a;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    PENGULANGAN (RONDE)
+                </div>
+                <div class="ronde-total" id="totalKirimanText">= 640 KIRIMAN</div>
+            </div>
+            
+            <div class="ronde-control">
+                <button class="ronde-btn" onclick="changeRonde(-1)">−</button>
+                <div class="ronde-input-wrap">
+                    <input type="number" class="ronde-input" id="rondeInput" value="10" min="1" max="999">
+                    <span>x</span>
+                </div>
+                <button class="ronde-btn" onclick="changeRonde(1)">+</button>
+            </div>
+
+            <div class="preset-btns">
+                <button class="preset-btn" onclick="setRonde(1)">1x</button>
+                <button class="preset-btn" onclick="setRonde(2)">2x</button>
+                <button class="preset-btn" onclick="setRonde(3)">3x</button>
+                <button class="preset-btn" onclick="setRonde(5)">5x</button>
+                <button class="preset-btn active" onclick="setRonde(10)">10x</button>
+                <button class="preset-btn" onclick="setRonde(25)">25x</button>
+            </div>
+            <div class="hint" style="margin-top:15px; font-size:10px;">Tiap ronde mengirim ulang ke semua 64 provider, jeda antar ronde ±1,6 detik. Isi bebas 1-999 ronde.</div>
+        </div>
+
+        <div class="action-row">
+            <button class="start-btn" id="startBtn" onclick="startSpam()">
+                <span id="startBtnText">START SPAM</span>
+            </button>
+            <button class="stop-btn" id="stopBtn" onclick="stopSpam()">
+                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="neo-card">
+        <div class="progress-header">
+            <div class="progress-title" id="progressTitle">Ronde 1/10 — Menunggu...</div>
+            <div class="progress-badges">
+                <div class="p-badge red" id="rondeBadge">R1/10</div>
+                <div class="p-badge gray" id="percentBadge">0%</div>
+            </div>
+        </div>
+        
+        <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="res-stats">
+            <div class="res-card success">
+                <div class="res-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> SUKSES</div>
+                <div class="res-val" id="successVal">0</div>
+            </div>
+            <div class="res-card fail">
+                <div class="res-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> GAGAL</div>
+                <div class="res-val" id="failVal">0</div>
+            </div>
+            <div class="res-card total">
+                <div class="res-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> TOTAL</div>
+                <div class="res-val" id="totalVal">0/0</div>
+            </div>
+        </div>
+
+        <div class="card-title" style="margin-bottom: 10px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            LIVE CONSOLE LOG
+        </div>
+        <div class="console-box" id="consoleBox"></div>
+    </div>
+
+</div>
+
+<script>
+    // 30 Provider (Sesuai server.js)
+    const providers = [
+        "BisaTopup", "Stockbit", "Tokopedia", "Shopee", "Gojek", "Traveloka", "Bukalapak", "Lazada", "Bibit", "Ajaib",
+        "Halodoc", "Alodokter", "Kredivo", "Jenius", "LinkAja", "Dana", "OVO", "Grab", "Pegadaian", "Tiket",
+        "Blibli", "Zalora", "Sociolla", "Bhinneka", "RedDoorz", "Pegipegi", "K24", "Watsons", "Indomaret", "Alfamart"
+    ]; 
+
+    const totalProviders = providers.length; 
+    let isRunning = false;
+    let currentRonde = 1;
+    let targetRonde = 10;
+    let hitCount = 0;
+    let successCount = 0;
+    let failCount = 0;
+    let totalTargetHits = 0;
+
+    const rondeInput = document.getElementById('rondeInput');
+    const targetInput = document.getElementById('targetInput');
+    const validBadge = document.getElementById('validBadge');
+    const totalKirimanText = document.getElementById('totalKirimanText');
+    
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const startBtnText = document.getElementById('startBtnText');
+    
+    const progressTitle = document.getElementById('progressTitle');
+    const rondeBadge = document.getElementById('rondeBadge');
+    const percentBadge = document.getElementById('percentBadge');
+    const progressFill = document.getElementById('progressFill');
+    
+    const successVal = document.getElementById('successVal');
+    const failVal = document.getElementById('failVal');
+    const totalVal = document.getElementById('totalVal');
+    const consoleBox = document.getElementById('consoleBox');
+
+    targetInput.addEventListener('input', (e) => {
+        let val = e.target.value.replace(/\D/g, '');
+        e.target.value = val;
+        if (val.length >= 9 && (val.startsWith('08') || val.startsWith('628') || val.startsWith('62'))) {
+            validBadge.style.display = 'block';
+        } else {
+            validBadge.style.display = 'none';
+        }
+    });
+
+    function updateTotal() {
+        targetRonde = parseInt(rondeInput.value) || 1;
+        if (targetRonde < 1) targetRonde = 1;
+        if (targetRonde > 999) targetRonde = 999;
+        
+        rondeInput.value = targetRonde;
+        totalKirimanText.textContent = `= ${targetRonde * totalProviders} KIRIMAN`;
+        totalTargetHits = targetRonde * totalProviders;
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.textContent === targetRonde + 'x') btn.classList.add('active');
+        });
+        
+        resetStats();
+    }
+
+    function changeRonde(amount) {
+        if (isRunning) return;
+        let val = parseInt(rondeInput.value) || 1;
+        val += amount;
+        rondeInput.value = val;
+        updateTotal();
+    }
+
+    function setRonde(val) {
+        if (isRunning) return;
+        rondeInput.value = val;
+        updateTotal();
+    }
+
+    rondeInput.addEventListener('change', updateTotal);
+    updateTotal();
+
+    function startSpam() {
+        const target = targetInput.value.trim();
+        if (target.length < 9) return alert("Masukkan nomor target yang valid!");
+        if (isRunning) return;
+
+        isRunning = true;
+        startBtn.classList.add('active');
+        startBtnText.textContent = `RONDE 1/${targetRonde} • 0/${totalTargetHits}`;
+        stopBtn.style.display = 'flex';
+        targetInput.disabled = true;
+        rondeInput.disabled = true;
+
+        resetStats();
+        runLoop();
+    }
+
+    function stopSpam() {
+        if (!isRunning) return;
+        isRunning = false;
+        startBtn.classList.remove('active');
+        startBtnText.textContent = `START SPAM`;
+        stopBtn.style.display = 'none';
+        targetInput.disabled = false;
+        rondeInput.disabled = false;
+        addLog('warn', 'SYSTEM', 'Dihentikan oleh pengguna.');
+    }
+
+    function resetStats() {
+        currentRonde = 1;
+        hitCount = 0;
+        successCount = 0;
+        failCount = 0;
+        successVal.textContent = '0';
+        failVal.textContent = '0';
+        totalVal.textContent = `0/${totalTargetHits}`;
+        progressFill.style.width = '0%';
+        percentBadge.textContent = '0%';
+        rondeBadge.textContent = `R1/${targetRonde}`;
+        progressTitle.textContent = `Ronde 1/${targetRonde} — Menunggu...`;
+        consoleBox.innerHTML = '';
+    }
+
+    async function runLoop() {
+        for (let r = 1; r <= targetRonde; r++) {
+            if (!isRunning) break;
+            currentRonde = r;
+            rondeBadge.textContent = `R${r}/${targetRonde}`;
+
+            for (let i = 0; i < totalProviders; i++) {
+                if (!isRunning) break;
+                
+                const provider = providers[i];
+                
+                let isSuccess = false;
+                let msg = "";
+                let typeClass = 'fail';
+                
+                try {
+                    const res = await fetch('/api/spam_otp', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ provider: provider, target: targetInput.value })
+                    });
+                    const data = await res.json();
+                    isSuccess = data.success;
+                    msg = data.message || "Unknown Error";
+                    
+                    // Perbaikan Logging (Membaca pesan dari server.js)
+                    if (isSuccess) {
+                        typeClass = 'sent';
+                    } else if (msg.includes('Timeout') || msg.includes('Blocked')) {
+                        typeClass = 'warn';
+                        msg = 'BLOCKED / TIMEOUT'; // Teks lebih jelas
+                    } else {
+                        typeClass = 'fail';
+                        msg = 'FAILED';
+                    }
+
+                } catch(e) {
+                    isSuccess = false;
+                    msg = "Network Error";
+                    typeClass = 'warn';
+                }
+
+                hitCount++;
+                if (isSuccess) successCount++; else failCount++;
+
+                startBtnText.textContent = `RONDE ${r}/${targetRonde} • ${hitCount}/${totalTargetHits}`;
+                progressTitle.textContent = `Ronde ${r}/${targetRonde} — ${provider} (${i+1}/${totalProviders})`;
+                successVal.textContent = successCount;
+                failVal.textContent = failCount;
+                totalVal.textContent = `${hitCount}/${totalTargetHits}`;
+                
+                const percent = Math.floor((hitCount / totalTargetHits) * 100);
+                progressFill.style.width = `${percent}%`;
+                percentBadge.textContent = `${percent}%`;
+
+                addLog(typeClass, provider, msg);
+
+                // === JEDA RANDOM (1.5s - 3.5s) ===
+                // Mencegah rate-limit dan membuat server provider mengira ini aktivitas manusia
+                const randomDelay = Math.floor(Math.random() * 2000) + 1500;
+                await new Promise(resolve => setTimeout(resolve, randomDelay)); 
+            }
+
+            if (r < targetRonde && isRunning) {
+                addLog('warn', 'SYSTEM', `Jeda antar ronde...`);
+                await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+        }
+
+        if (isRunning) {
+            isRunning = false;
+            startBtn.classList.remove('active');
+            startBtnText.textContent = `SELESAI`;
+            stopBtn.style.display = 'none';
+            targetInput.disabled = false;
+            rondeInput.disabled = false;
+            progressTitle.textContent = `Selesai — Total ${hitCount} Kiriman`;
+            addLog('sent', 'SYSTEM', 'Semua ronde telah selesai dieksekusi.');
+        }
+    }
+
+    function addLog(statusClass, name, message) {
+        const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+        const logDiv = document.createElement('div');
+        logDiv.className = 'log-item';
+        
+        let displayStatus = 'INFO';
+        if (statusClass === 'sent') displayStatus = 'SENT';
+        else if (statusClass === 'fail') displayStatus = 'FAIL';
+        else if (statusClass === 'warn') displayStatus = 'WARN';
+
+        logDiv.innerHTML = `
+            <span class="log-time">[${time}]</span>
+            <span class="log-status ${statusClass}">${displayStatus}</span>
+            <span class="log-name">${name} <span style="color:#888; font-size:10px;">${message}</span></span>
+        `;
+        
+        consoleBox.appendChild(logDiv);
+        consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+</script>
+</body>
+</html>

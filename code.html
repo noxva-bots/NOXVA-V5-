@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Code — NOXVA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859; --purple:#a855f7; --gray:#e5e5e5;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:64px; --sidebar-w:280px; --terminal-h:260px;
+  }
+  html, body { height:100%; overflow:hidden; }
+  body {
+    font-family: Arial, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--ink);
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    grid-template-rows: var(--topbar-h) 1fr var(--terminal-h);
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  /* === TOPBAR === */
+  .topbar {
+    grid-column: 1 / -1; grid-row: 1;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    background: var(--bg);
+    border-bottom: 3px solid var(--ink);
+    z-index: 60;
+  }
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border: 3px solid var(--ink);
+    padding: 8px 12px; font-family: inherit;
+    font-size: 11px; font-weight: 900; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--ink);
+    text-decoration: none; box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .btn-back:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .btn-back svg { width: 12px; height: 12px; }
+  .icon-btn {
+    display: none;
+    align-items: center; justify-content: center;
+    width: 40px; height: 40px;
+    background: #fff; border: 3px solid var(--ink);
+    box-shadow: var(--shadow); cursor: pointer;
+    color: var(--ink);
+  }
+  .icon-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn.term-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .brand-badge {
+    margin-left: 8px;
+    background: var(--ink); color: var(--yellow);
+    font-weight: 900; letter-spacing: 2px;
+    padding: 5px 10px; font-size: 12px;
+    text-transform: uppercase;
+    border: 3px solid var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  /* === SIDEBAR === */
+  .sidebar {
+    grid-column: 1; grid-row: 2;
+    display: flex; flex-direction: column;
+    background: #fff;
+    border-right: 3px solid var(--ink);
+    overflow: hidden;
+    z-index: 55;
+  }
+  .sidebar-head {
+    padding: 10px;
+    border-bottom: 3px solid var(--ink);
+    background: var(--yellow);
+  }
+  .sidebar-title {
+    font-size: 11px; font-weight: 900;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .sidebar-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini-btn {
+    background: #fff; border: 2px solid var(--ink);
+    padding: 4px 8px;
+    font-family: inherit; font-size: 10px;
+    font-weight: 900; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--ink);
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .mini-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
+  .mini-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .mini-btn.primary { background: var(--green); color: #fff; }
+  .mini-btn.primary.active { background: var(--red); }
+  .tree {
+    flex: 1; overflow-y: auto;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .tree-empty {
+    padding: 20px 14px; text-align: center;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px;
+    opacity: .5;
+  }
+  .tree-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    font-weight: 700; font-size: 12px;
+    border-left: 4px solid transparent;
+    white-space: nowrap; overflow: hidden;
+  }
+  .tree-item:hover { background: #f0f0f0; }
+  .tree-item.active { background: var(--yellow); border-left-color: var(--ink); }
+  .tree-item .ic { width: 15px; height: 15px; flex-shrink: 0; }
+  .tree-item .nm { overflow: hidden; text-overflow: ellipsis; }
+  .tree-item.folder .nm { font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; }
+
+  .sidebar-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26,26,26,.5);
+    z-index: 54;
+  }
+  .sidebar-backdrop.show { display: block; }
+
+  /* === MAIN === */
+  .main {
+    grid-column: 2; grid-row: 2;
+    display: flex; flex-direction: column;
+    min-width: 0; min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .tabs {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-bottom: 3px solid var(--ink);
+    flex-shrink: 0;
+  }
+  .tab {
+    flex: 1; min-width: 0;
+    background: #fff; border: 2px solid var(--ink);
+    padding: 6px 10px;
+    font-size: 11px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .tab-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .content {
+    flex: 1; display: flex;
+    min-height: 0; overflow: hidden;
+  }
+  .editor-wrap {
+    flex: 1; min-width: 0; min-height: 0;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+  }
+  .CodeMirror {
+    height: 100% !important;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .CodeMirror-gutters { background: #f4f4f4; border-right: 2px solid #e5e5e5; }
+  .CodeMirror-linenumber { color: #999; }
+
+  .preview-panel {
+    flex: 1; min-width: 0;
+    display: none;
+    flex-direction: column;
+    border-left: 3px solid var(--ink);
+    background: #fff;
+  }
+  .preview-panel.show { display: flex; }
+  .preview-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--ink); color: var(--yellow);
+    font-size: 10px; font-weight: 900;
+    letter-spacing: 2px; text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .preview-head .mini-btn { background: #fff; }
+  .preview-panel iframe {
+    flex: 1; width: 100%; height: 100%;
+    border: 0;
+    background: #fff;
+  }
+
+  /* === TERMINAL === */
+  .terminal {
+    grid-column: 1 / -1; grid-row: 3;
+    display: flex; flex-direction: column;
+    background: #0d0d0d;
+    color: #e5e5e5;
+    border-top: 3px solid var(--ink);
+    overflow: hidden;
+    min-height: 0;
+    position: relative;
+  }
+  .term-handle {
+    height: 8px;
+    background: #1a1a1a;
+    border-bottom: 2px solid #333;
+    cursor: ns-resize;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+  .term-handle::after {
+    content: ''; width: 40px; height: 3px;
+    background: #555; border-radius: 2px;
+  }
+  .term-tabs {
+    display: flex; align-items: center;
+    background: #1a1a1a;
+    border-bottom: 2px solid #333;
+    padding: 0;
+    flex-shrink: 0;
+    height: 34px;
+  }
+  .term-tab {
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 10px; font-weight: 900;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    background: transparent; color: #888;
+    border: 0; cursor: pointer;
+    height: 100%;
+    border-right: 1px solid #333;
+  }
+  .term-tab.active { background: #0d0d0d; color: var(--yellow); }
+  .term-tab:hover:not(.active) { color: #ccc; }
+  .term-tab-actions {
+    margin-left: auto; display: flex; gap: 6px; padding: 0 8px;
+  }
+  .term-mini {
+    background: #1a1a1a; color: #ccc;
+    border: 1px solid #333;
+    padding: 3px 8px;
+    font-family: inherit; font-size: 9px;
+    font-weight: 900; letter-spacing: 1px;
+    text-transform: uppercase; cursor: pointer;
+  }
+  .term-mini:hover { background: #333; color: #fff; }
+
+  .term-body {
+    flex: 1; display: flex; min-height: 0;
+    overflow: hidden;
+  }
+  .term-view {
+    flex: 1; display: none; flex-direction: column;
+    min-height: 0; overflow: hidden;
+  }
+  .term-view.active { display: flex; }
+  .term-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 14px;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 12px; line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term-line { margin: 0; }
+  .term-line.cmd { color: var(--yellow); font-weight: 700; }
+  .term-line.err { color: #ff6b6b; }
+  .term-line.info { color: #6ee7b7; }
+  .term-line.dim { color: #888; }
+  .term-input-row {
+    display: flex; align-items: center;
+    border-top: 2px solid #333;
+    padding: 8px 14px;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 12px;
+    background: #080808;
+    flex-shrink: 0;
+  }
+  .term-prompt { color: var(--yellow); font-weight: 700; margin-right: 8px; user-select: none; }
+  .term-input {
+    flex: 1; background: transparent;
+    border: 0; outline: 0;
+    color: #e5e5e5;
+    font-family: inherit; font-size: 12px;
+    padding: 0;
+  }
+  .term-input::placeholder { color: #555; }
+
+  .plugins-list {
+    flex: 1; overflow-y: auto;
+    padding: 8px 0;
+  }
+  .plugin-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #222;
+    font-size: 11px;
+  }
+  .plugin-name {
+    font-weight: 900; color: #f4f4f4;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    font-size: 11px;
+  }
+  .plugin-ext {
+    color: #888; font-family: 'Courier New', monospace;
+    font-size: 10px; margin-top: 2px;
+  }
+  .plugin-badge {
+    display: inline-block;
+    background: var(--blue); color: #fff;
+    padding: 1px 5px; margin-left: 6px;
+    font-size: 8px; letter-spacing: 1px;
+    font-weight: 900;
+  }
+  .plugin-item .mini-btn { background: #1a1a1a; color: #ccc; border-color: #333; }
+
+  /* === MODAL === */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(26,26,26,.7);
+    display: none; place-items: center;
+    z-index: 200; padding: 20px;
+  }
+  .modal.show { display: grid; }
+  .modal-panel {
+    background: var(--bg); border: 3px solid var(--ink);
+    box-shadow: 8px 8px 0 var(--yellow);
+    padding: 22px; max-width: 380px; width: 100%;
+    max-height: 90vh; display: flex; flex-direction: column;
+  }
+  .modal-panel.wide { max-width: 520px; }
+  .modal-panel h3 {
+    font-size: 16px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: -0.5px;
+    margin-bottom: 12px;
+  }
+  .modal-input {
+    width: 100%;
+    border: 3px solid var(--ink);
+    padding: 10px 12px;
+    font-family: inherit; font-size: 14px;
+    font-weight: 700;
+    background: #fff;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .modal-input:focus { outline: none; background: var(--yellow); }
+  .modal-textarea {
+    width: 100%;
+    border: 3px solid var(--ink);
+    padding: 10px 12px;
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 12px;
+    background: #fff;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    min-height: 160px;
+    resize: vertical;
+  }
+  .modal-textarea:focus { outline: none; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn {
+    border: 3px solid var(--ink);
+    padding: 8px 16px;
+    font-family: inherit; font-size: 11px;
+    font-weight: 900; letter-spacing: 1.5px;
+    text-transform: uppercase; cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .btn.primary { background: var(--green); color: #fff; }
+  .btn.ghost { background: #fff; color: var(--ink); }
+  .btn.danger { background: var(--red); color: #fff; }
+
+  .picker-list {
+    overflow-y: auto; max-height: 50vh;
+    border: 3px solid var(--ink); background: #fff;
+    margin-bottom: 16px;
+  }
+  .picker-item {
+    padding: 9px 12px;
+    font-size: 12px; font-weight: 700;
+    border-bottom: 1px solid #e5e5e5;
+    cursor: pointer;
+  }
+  .picker-item:last-child { border-bottom: 0; }
+  .picker-item:hover { background: var(--yellow); }
+
+  /* === CONTEXT MENU === */
+  .ctx-menu {
+    position: fixed;
+    display: none;
+    background: #fff; border: 3px solid var(--ink);
+    box-shadow: var(--shadow);
+    z-index: 300;
+    min-width: 180px;
+  }
+  .ctx-menu.show { display: block; }
+  .ctx-item {
+    padding: 9px 14px;
+    font-size: 11px; font-weight: 900;
+    text-transform: uppercase; letter-spacing: 1px;
+    cursor: pointer;
+    border-bottom: 2px solid var(--gray);
+  }
+  .ctx-item:last-child { border-bottom: 0; }
+  .ctx-item:hover { background: var(--yellow); }
+  .ctx-item.danger { color: var(--red); }
+  .ctx-item.danger:hover { background: var(--red); color: #fff; }
+
+  /* === TOAST === */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--terminal-h) + 20px);
+    transform: translate(-50%, 80px);
+    background: var(--ink); color: var(--yellow);
+    padding: 12px 18px;
+    font-size: 11px; font-weight: 900;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    border: 3px solid var(--yellow);
+    box-shadow: 4px 4px 0 var(--yellow);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 400;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* === MOBILE === */
+  @media (max-width: 768px) {
+    :root { --terminal-h: 200px; }
+    body { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed;
+      top: var(--topbar-h); bottom: var(--terminal-h); left: 0;
+      width: 78%; max-width: 320px;
+      transform: translateX(-100%);
+      transition: transform .22s ease;
+      box-shadow: 4px 0 0 var(--ink);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { grid-column: 1; }
+    .icon-btn { display: inline-flex; }
+    .icon-btn.term-toggle { display: inline-flex; }
+    .brand-badge { font-size: 10px; padding: 4px 8px; letter-spacing: 1px; margin-left: auto; }
+    .icon-btn.term-toggle { margin-left: 0; }
+    .preview-panel.show {
+      position: absolute;
+      inset: 0;
+      z-index: 58;
+      flex: none;
+    }
+    .tab-actions .mini-btn { padding: 4px 6px; font-size: 9px; }
+    .term-output { font-size: 11px; padding: 8px 10px; }
+    .term-input-row { padding: 6px 10px; }
+    .term-input { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="btn-back" href="dashboard.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <button class="icon-btn" id="hamburger" aria-label="Files">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">
+      <path d="M4 7 L20 7 M4 12 L20 12 M4 17 L20 17"/>
+    </svg>
+  </button>
+  <span class="brand-badge">CODE · NOXVA</span>
+  <button class="icon-btn term-toggle" id="termToggle" aria-label="Terminal">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square">
+      <path d="M4 5 L20 5 M4 19 L20 19 M6 9 L12 12 L6 15"/>
+    </svg>
+  </button>
+</header>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="sidebar-title">Explorer</div>
+    <div class="sidebar-actions">
+      <button class="mini-btn" id="btnNewFile">+ File</button>
+      <button class="mini-btn" id="btnNewFolder">+ Dir</button>
+      <button class="mini-btn" id="btnImportFile">Imp</button>
+      <button class="mini-btn" id="btnImportFolder">Imp Dir</button>
+    </div>
+  </div>
+  <div class="tree" id="treeEl"></div>
+</aside>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<main class="main">
+  <div class="tabs">
+    <div class="tab" id="tabEl">No file open</div>
+    <div class="tab-actions">
+      <button class="mini-btn" id="btnSave">Save</button>
+      <button class="mini-btn primary" id="btnRun" disabled>Run</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="editor-wrap" id="editorWrap"></div>
+    <div class="preview-panel" id="previewPanel">
+      <div class="preview-head">
+        <span>Preview</span>
+        <button class="mini-btn" id="btnClosePreview">Close</button>
+      </div>
+      <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
+    </div>
+  </div>
+</main>
+
+<div class="terminal" id="terminal">
+  <div class="term-handle" id="termHandle"></div>
+  <div class="term-tabs">
+    <button class="term-tab active" data-term-view="terminal">Terminal</button>
+    <button class="term-tab" data-term-view="plugins">Plugins</button>
+    <div class="term-tab-actions">
+      <button class="term-mini" id="btnTermClear">Clear</button>
+    </div>
+  </div>
+  <div class="term-body">
+    <div class="term-view active" data-view="terminal">
+      <div class="term-output" id="termOutput"></div>
+      <div class="term-input-row">
+        <span class="term-prompt" id="termPrompt">$</span>
+        <input type="text" class="term-input" id="termInput" placeholder="ketik 'help' lalu Enter" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+    </div>
+    <div class="term-view" data-view="plugins">
+      <div class="plugins-list" id="pluginsList"></div>
+      <div class="term-input-row" style="justify-content:flex-end">
+        <button class="term-mini" id="btnAddPlugin">+ Add Plugin</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- modals -->
+<div class="modal" id="modal">
+  <div class="modal-panel">
+    <h3 id="modalTitle">New File</h3>
+    <input type="text" class="modal-input" id="modalInput" placeholder="name">
+    <div class="modal-actions">
+      <button class="btn ghost" id="modalCancel">Cancel</button>
+      <button class="btn primary" id="modalOk">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="pickerModal">
+  <div class="modal-panel">
+    <h3 id="pickerTitle">Move to folder</h3>
+    <div class="picker-list" id="pickerList"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pickerCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="pluginModal">
+  <div class="modal-panel wide">
+    <h3>Add Plugin</h3>
+    <input type="text" class="modal-input" id="pluginId" placeholder="id unik (contoh: ruby)">
+    <textarea class="modal-textarea" id="pluginSource" placeholder="// Kode plugin. Harus memanggil NOXVA.registerPlugin({...}).
+// Contoh:
+NOXVA.registerPlugin({
+  id: 'ruby-mock',
+  name: 'Ruby (mock)',
+  extensions: ['.rb'],
+  run: async (code, ctx) => ({ ok: true, out: '(mock) ' + code.length + ' bytes' })
+});"></textarea>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pluginCancel">Cancel</button>
+      <button class="btn primary" id="pluginSave">Save Plugin</button>
+    </div>
+  </div>
+</div>
+
+<div class="ctx-menu" id="ctxMenu"></div>
+<div class="toast" id="toastEl"></div>
+
+<input type="file" id="importFileInput" style="display:none" multiple>
+<input type="file" id="importFolderInput" style="display:none" webkitdirectory multiple>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/ruby/ruby.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/swift/swift.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dart/dart.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/lua/lua.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+
+<script>
+(function(){
+  'use strict';
+
+  const FS_KEY = 'noxva_code_fs_v1';
+  const OPEN_KEY = 'noxva_code_open_v1';
+  const EXPANDED_KEY = 'noxva_code_expanded_v1';
+  const USER_PLUGINS_KEY = 'noxva_code_user_plugins_v1';
+  const TERM_H_KEY = 'noxva_code_term_h';
+
+  let fs = null;
+  let openFileId = null;
+  let editor = null;
+  let expandedFolders = new Set(['root']);
+  let previewOn = false;
+  let lastExpandedTermH = 260;
+  const plugins = [];
+
+  const $ = id => document.getElementById(id);
+  const treeEl = $('treeEl');
+  const modal = $('modal');
+  const modalTitle = $('modalTitle');
+  const modalInput = $('modalInput');
+  const modalOk = $('modalOk');
+  const modalCancel = $('modalCancel');
+  const pickerModal = $('pickerModal');
+  const pickerTitle = $('pickerTitle');
+  const pickerList = $('pickerList');
+  const pickerCancel = $('pickerCancel');
+  const pluginModal = $('pluginModal');
+  const pluginId = $('pluginId');
+  const pluginSource = $('pluginSource');
+  const pluginSave = $('pluginSave');
+  const pluginCancel = $('pluginCancel');
+  const ctxMenu = $('ctxMenu');
+  const previewPanel = $('previewPanel');
+  const previewFrame = $('previewFrame');
+  const tabEl = $('tabEl');
+  const btnRun = $('btnRun');
+  const importFileInput = $('importFileInput');
+  const importFolderInput = $('importFolderInput');
+  const termOutput = $('termOutput');
+  const termInput = $('termInput');
+  const pluginsList = $('pluginsList');
+
+  // ---------- utils ----------
+  function uid() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function toast(msg) {
+    const t = $('toastEl');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---------- FS persistence ----------
+  function defaultFS() {
+    return {
+      id: 'root', name: 'workspace', type: 'folder',
+      children: [
+        {
+          id: uid(), name: 'index.html', type: 'file',
+          content: '<!DOCTYPE html>\n<html lang="id">\n<head>\n  <meta charset="UTF-8">\n  <title>Hello NOXVA</title>\n  <link rel="stylesheet" href="styles.css">\n<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>\n<body>\n  <h1>Hello, NOXVA!</h1>\n  <p>Edit file di sidebar, tekan RUN untuk preview.</p>\n  <button onclick="alert(\'OK!\')">Klik</button>\n  <script src="script.js"><\/script>\n</body>\n</html>\n'
+        },
+        {
+          id: uid(), name: 'styles.css', type: 'file',
+          content: 'body {\n  font-family: sans-serif;\n  background: #f4f4f4;\n  color: #1a1a1a;\n  padding: 24px;\n}\n\nh1 {\n  color: #007bff;\n  text-transform: uppercase;\n  letter-spacing: 1px;\n}\n\nbutton {\n  background: #fbd027;\n  border: 3px solid #1a1a1a;\n  padding: 10px 18px;\n  font-weight: 900;\n  text-transform: uppercase;\n  box-shadow: 4px 4px 0 #1a1a1a;\n  cursor: pointer;\n}\n'
+        },
+        {
+          id: uid(), name: 'script.js', type: 'file',
+          content: 'console.log("NOXVA code editor ready");\n\nfor (let i = 0; i < 3; i++) {\n  console.log("tick", i);\n}\n'
+        },
+        {
+          id: uid(), name: 'hello.py', type: 'file',
+          content: 'print("Hello from Python")\nfor i in range(3):\n    print("step", i)\n'
+        }
+      ]
+    };
+  }
+
+  function loadFS() {
+    try {
+      const raw = localStorage.getItem(FS_KEY);
+      if (raw) fs = JSON.parse(raw);
+      else fs = defaultFS();
+      const ex = localStorage.getItem(EXPANDED_KEY);
+      if (ex) expandedFolders = new Set(JSON.parse(ex));
+      expandedFolders.add('root');
+      const th = localStorage.getItem(TERM_H_KEY);
+      if (th) {
+        const n = parseInt(th);
+        if (n >= 44 && n <= window.innerHeight - 200) {
+          document.documentElement.style.setProperty('--terminal-h', n + 'px');
+          lastExpandedTermH = n;
+        }
+      }
+    } catch(e) { fs = defaultFS(); }
+  }
+
+  function saveFS() {
+    try {
+      localStorage.setItem(FS_KEY, JSON.stringify(fs));
+      localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expandedFolders]));
+    } catch(e) { toast('Storage penuh'); }
+  }
+
+  // ---------- tree helpers ----------
+  function findNode(id, node) {
+    node = node || fs;
+    if (!node) return null;
+    if (node.id === id) return node;
+    if (node.type === 'folder') {
+      for (const c of node.children) {
+        const r = findNode(id, c);
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+  function findParent(id, node) {
+    node = node || fs;
+    if (!node || node.type !== 'folder') return null;
+    if (node.children.some(c => c.id === id)) return node;
+    for (const c of node.children) {
+      if (c.type === 'folder') {
+        const r = findParent(id, c);
+        if (r) return r;
+      }
+    }
+    return null;
+  }
+  function findByPath(path) {
+    if (!path) return null;
+    path = String(path).replace(/^\.?\//, '').replace(/^\/+/, '').trim();
+    if (!path) return null;
+    const parts = path.split('/').filter(Boolean);
+    let node = fs;
+    for (const p of parts) {
+      if (!node || node.type !== 'folder') return null;
+      const next = node.children.find(c => c.name === p);
+      if (!next) return null;
+      node = next;
+    }
+    return node;
+  }
+  function getPath(id) {
+    if (!id) return '';
+    const parts = [];
+    let n = findNode(id);
+    while (n && n.id !== 'root') {
+      parts.unshift(n.name);
+      const p = findParent(n.id);
+      if (!p) break;
+      n = p;
+    }
+    return parts.join('/');
+  }
+  function targetFolderId() {
+    if (openFileId) {
+      const p = findParent(openFileId);
+      if (p) return p.id;
+    }
+    return null;
+  }
+  function findFirstFile(node) {
+    node = node || fs;
+    if (node.type === 'file') return node;
+    for (const c of node.children) {
+      const r = findFirstFile(c);
+      if (r) return r;
+    }
+    return null;
+  }
+  function isDescendant(targetId, ancestorNode) {
+    if (!targetId || !ancestorNode || ancestorNode.type !== 'folder') return false;
+    for (const c of ancestorNode.children) {
+      if (c.id === targetId) return true;
+      if (c.type === 'folder' && isDescendant(targetId, c)) return true;
+    }
+    return false;
+  }
+  function flattenFiles(node, out) {
+    node = node || fs;
+    out = out || [];
+    if (node.type === 'file') { out.push(node); return out; }
+    for (const c of node.children) flattenFiles(c, out);
+    return out;
+  }
+
+  // ---------- render tree ----------
+  function renderTree() {
+    treeEl.innerHTML = '';
+    if (!fs.children.length) {
+      treeEl.innerHTML = '<div class="tree-empty">Kosong. Buat atau import file.</div>';
+      return;
+    }
+    fs.children.forEach(c => renderNode(c, treeEl, 0));
+  }
+  function renderNode(node, container, depth) {
+    const el = document.createElement('div');
+    el.className = 'tree-item ' + node.type;
+    if (openFileId === node.id) el.classList.add('active');
+    el.style.paddingLeft = (10 + depth * 16) + 'px';
+    const icon = node.type === 'folder'
+      ? (expandedFolders.has(node.id)
+          ? '<svg class="ic" viewBox="0 0 16 16" fill="#1a1a1a"><path d="M1 4h5l1 2h8v8H1z"/></svg>'
+          : '<svg class="ic" viewBox="0 0 16 16" fill="#1a1a1a" opacity=".55"><path d="M1 4h5l1 2h8v8H1z"/></svg>')
+      : fileIcon(node.name);
+    el.innerHTML = icon + '<span class="nm">' + esc(node.name) + '</span>';
+    el.addEventListener('click', () => {
+      if (node.type === 'folder') {
+        if (expandedFolders.has(node.id)) expandedFolders.delete(node.id);
+        else expandedFolders.add(node.id);
+        saveFS(); renderTree();
+      } else { openFile_(node.id); }
+    });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showCtxMenu(e.clientX, e.clientY, node);
+    });
+    let pressTimer = null;
+    el.addEventListener('touchstart', (e) => {
+      pressTimer = setTimeout(() => {
+        const t = e.touches[0];
+        showCtxMenu(t.clientX, t.clientY, node);
+      }, 550);
+    }, {passive: true});
+    el.addEventListener('touchend', () => clearTimeout(pressTimer));
+    el.addEventListener('touchmove', () => clearTimeout(pressTimer));
+    container.appendChild(el);
+    if (node.type === 'folder' && expandedFolders.has(node.id)) {
+      node.children.forEach(c => renderNode(c, container, depth + 1));
+    }
+  }
+  function fileIcon(name) {
+    const ext = (String(name).split('.').pop() || '').toLowerCase();
+    const color = ({
+      html:'#ef4444', htm:'#ef4444',
+      css:'#007bff', scss:'#007bff', less:'#007bff',
+      js:'#fbd027', mjs:'#fbd027', jsx:'#fbd027',
+      ts:'#007bff', tsx:'#007bff',
+      json:'#a855f7', py:'#00a859', php:'#a855f7',
+      sql:'#00a859', go:'#00bcd4', rs:'#f97316',
+      md:'#1a1a1a', svg:'#f97316', xml:'#f97316',
+      vue:'#00a859', java:'#ef4444', c:'#ef4444', cpp:'#ef4444', h:'#ef4444',
+    })[ext] || '#1a1a1a';
+    return '<svg class="ic" viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3z" fill="' + color + '" stroke="#1a1a1a" stroke-width="1.2"/><path d="M10 1v3h3" stroke="#1a1a1a" stroke-width="1.2" fill="none"/></svg>';
+  }
+
+  // ---------- context menu ----------
+  function showCtxMenu(x, y, node) {
+    const items = [];
+    if (node.type === 'folder') {
+      items.push({ label: 'New File', action: () => promptNewFile(node.id) });
+      items.push({ label: 'New Folder', action: () => promptNewFolder(node.id) });
+      items.push({ label: 'Import File Here', action: () => importInto(node.id, 'file') });
+      items.push({ label: 'Import Folder Here', action: () => importInto(node.id, 'folder') });
+    }
+    items.push({ label: 'Move to…', action: () => promptMoveTo(node.id) });
+    items.push({ label: 'Rename', action: () => promptRename(node.id) });
+    if (node.id !== 'root') {
+      items.push({ label: 'Delete', action: () => confirmDelete(node.id), danger: true });
+    }
+    ctxMenu.innerHTML = '';
+    items.forEach(it => {
+      const el = document.createElement('div');
+      el.className = 'ctx-item' + (it.danger ? ' danger' : '');
+      el.textContent = it.label;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideCtxMenu();
+        it.action();
+      });
+      ctxMenu.appendChild(el);
+    });
+    ctxMenu.classList.add('show');
+    ctxMenu.style.left = x + 'px';
+    ctxMenu.style.top = y + 'px';
+    const r = ctxMenu.getBoundingClientRect();
+    if (r.right > window.innerWidth - 8) ctxMenu.style.left = (window.innerWidth - r.width - 8) + 'px';
+    if (r.bottom > window.innerHeight - 8) ctxMenu.style.top = (window.innerHeight - r.height - 8) + 'px';
+  }
+  function hideCtxMenu() { ctxMenu.classList.remove('show'); }
+  document.addEventListener('click', hideCtxMenu);
+  document.addEventListener('scroll', hideCtxMenu, true);
+
+  // ---------- modal ----------
+  let modalCb = null;
+  function showModal(title, placeholder, defVal, cb) {
+    modalTitle.textContent = title;
+    modalInput.placeholder = placeholder;
+    modalInput.value = defVal || '';
+    modalCb = cb;
+    modal.classList.add('show');
+    setTimeout(() => { modalInput.focus(); modalInput.select(); }, 60);
+  }
+  function closeModal() { modal.classList.remove('show'); modalCb = null; }
+  modalCancel.addEventListener('click', closeModal);
+  modalOk.addEventListener('click', () => {
+    const v = modalInput.value.trim();
+    if (modalCb) modalCb(v);
+    closeModal();
+  });
+  modalInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') modalOk.click();
+    if (e.key === 'Escape') closeModal();
+  });
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  // ---------- picker ----------
+  let pickerCb = null;
+  function showPicker(title, folders, cb) {
+    pickerTitle.textContent = title;
+    pickerList.innerHTML = '';
+    pickerCb = cb;
+    const mk = (label, id, depth) => {
+      const el = document.createElement('div');
+      el.className = 'picker-item';
+      el.style.paddingLeft = (12 + depth * 16) + 'px';
+      el.textContent = label;
+      el.addEventListener('click', () => { closePicker(); if (pickerCb) pickerCb(id); });
+      pickerList.appendChild(el);
+    };
+    mk('📁 / (root)', 'root', 0);
+    folders.forEach(f => {
+      if (f.node.id === 'root') return;
+      mk('📁 ' + f.node.name, f.node.id, f.depth);
+    });
+    pickerModal.classList.add('show');
+  }
+  function closePicker() { pickerModal.classList.remove('show'); pickerCb = null; }
+  pickerCancel.addEventListener('click', closePicker);
+  pickerModal.addEventListener('click', (e) => { if (e.target === pickerModal) closePicker(); });
+
+  // ---------- CRUD ----------
+  function promptNewFile(parentId) {
+    const parent = parentId ? findNode(parentId) : (targetFolderId() ? findNode(targetFolderId()) : fs);
+    if (!parent || parent.type !== 'folder') return;
+    showModal('New File', 'contoh: app.js', '', (name) => {
+      if (!name) return;
+      if (parent.children.some(c => c.name === name)) { toast('Nama sudah ada'); return; }
+      const f = { id: uid(), name, type: 'file', content: '' };
+      parent.children.push(f);
+      expandedFolders.add(parent.id);
+      saveFS(); renderTree();
+      openFile_(f.id);
+    });
+  }
+  function promptNewFolder(parentId) {
+    const parent = parentId ? findNode(parentId) : (targetFolderId() ? findNode(targetFolderId()) : fs);
+    if (!parent || parent.type !== 'folder') return;
+    showModal('New Folder', 'nama folder', '', (name) => {
+      if (!name) return;
+      if (parent.children.some(c => c.name === name)) { toast('Nama sudah ada'); return; }
+      const f = { id: uid(), name, type: 'folder', children: [] };
+      parent.children.push(f);
+      expandedFolders.add(parent.id);
+      expandedFolders.add(f.id);
+      saveFS(); renderTree();
+    });
+  }
+  function promptRename(id) {
+    const node = findNode(id);
+    if (!node || node.id === 'root') return;
+    showModal('Rename', 'nama baru', node.name, (name) => {
+      if (!name || name === node.name) return;
+      const parent = findParent(id);
+      if (parent && parent.children.some(c => c.id !== id && c.name === name)) {
+        toast('Nama sudah ada'); return;
+      }
+      node.name = name;
+      saveFS(); renderTree();
+      if (openFileId === id) updateTab();
+    });
+  }
+  function confirmDelete(id) {
+    const node = findNode(id);
+    if (!node || node.id === 'root') return;
+    if (!confirm('Hapus "' + node.name + '"?')) return;
+    const parent = findParent(id);
+    if (!parent) return;
+    parent.children = parent.children.filter(c => c.id !== id);
+    if (openFileId === id || (node.type === 'folder' && isDescendant(openFileId, node))) {
+      openFileId = null;
+      if (editor) { editor.setValue(''); editor.setOption('mode', 'null'); }
+      updateTab();
+      updateRunButton();
+    }
+    saveFS(); renderTree();
+  }
+
+  function promptMoveTo(id) {
+    const node = findNode(id);
+    if (!node || node.id === 'root') return;
+    const folders = [];
+    function walk(n, depth) {
+      if (n.id === node.id) return;
+      if (node.type === 'folder' && isDescendant(n.id, node)) return;
+      if (n.type === 'folder') {
+        folders.push({ node: n, depth });
+        n.children.forEach(c => walk(c, depth + 1));
+      }
+    }
+    walk(fs, 0);
+    showPicker('Move "' + node.name + '" ke folder', folders, (fid) => {
+      const newParent = (fid === 'root') ? fs : findNode(fid);
+      if (!newParent || newParent.type !== 'folder') return;
+      if (newParent.id === node.id) return;
+      if (newParent.children.some(c => c.id !== node.id && c.name === node.name)) {
+        toast('Nama sudah ada di folder tujuan');
+        return;
+      }
+      const oldParent = findParent(id);
+      if (!oldParent) return;
+      if (oldParent.id === newParent.id) { toast('Sudah di folder ini'); return; }
+      oldParent.children = oldParent.children.filter(c => c.id !== id);
+      newParent.children.push(node);
+      expandedFolders.add(newParent.id);
+      saveFS(); renderTree();
+      toast('Dipindah ke /' + (getPath(newParent.id) || ''));
+    });
+  }
+
+  // ---------- open file ----------
+  function openFile_(id) {
+    syncEditor();
+    const node = findNode(id);
+    if (!node || node.type !== 'file') return;
+    openFileId = id;
+    try { localStorage.setItem(OPEN_KEY, id); } catch(e) {}
+    const parent = findParent(id);
+    if (parent) expandedFolders.add(parent.id);
+    editor.setValue(node.content || '');
+    editor.clearHistory();
+    editor.setOption('mode', modeFor(node.name));
+    editor.setOption('autoCloseTags', /\.(html?|xml|svg|vue)$/i.test(node.name));
+    updateTab();
+    updateRunButton();
+    renderTree();
+    $('sidebar').classList.remove('open');
+    $('sidebarBackdrop').classList.remove('show');
+    if (previewOn) {
+      if (/\.html?$/i.test(node.name)) updatePreview();
+      else togglePreview(false);
+    }
+  }
+  function syncEditor() {
+    if (!openFileId || !editor) return;
+    const node = findNode(openFileId);
+    if (node && node.type === 'file') {
+      node.content = editor.getValue();
+      saveFS();
+    }
+  }
+  function updateTab() {
+    if (!openFileId) { tabEl.textContent = 'No file open'; return; }
+    const node = findNode(openFileId);
+    tabEl.textContent = node ? (getPath(node.id) || node.name) : 'No file open';
+  }
+  function updateRunButton() {
+    if (!openFileId) { btnRun.disabled = true; return; }
+    const node = findNode(openFileId);
+    if (!node) { btnRun.disabled = true; return; }
+    const ext = '.' + (node.name.split('.').pop() || '').toLowerCase();
+    const plugin = plugins.find(p => p.enabled && p.extensions.includes(ext));
+    btnRun.disabled = !plugin;
+  }
+
+  // ---------- mode ----------
+  function modeFor(name) {
+    const ext = (String(name).split('.').pop() || '').toLowerCase();
+    const map = {
+      html:'htmlmixed', htm:'htmlmixed', vue:'htmlmixed',
+      js:'javascript', mjs:'javascript', jsx:'javascript',
+      ts:'javascript', tsx:'javascript', json:'javascript',
+      css:'css', scss:'css', less:'css',
+      xml:'xml', svg:'xml',
+      py:'python', php:'php', sql:'sql',
+      c:'text/x-csrc', h:'text/x-csrc',
+      cpp:'text/x-c++src', cc:'text/x-c++src', cxx:'text/x-c++src',
+      java:'text/x-java', cs:'text/x-csharp',
+      go:'go', rs:'rust', rb:'ruby',
+      md:'markdown', sh:'shell', bash:'shell',
+      yml:'yaml', yaml:'yaml', swift:'swift', dart:'dart', lua:'lua',
+    };
+    return map[ext] || 'null';
+  }
+
+  // ---------- preview ----------
+  function togglePreview(force) {
+    previewOn = (force !== undefined) ? !!force : !previewOn;
+    previewPanel.classList.toggle('show', previewOn);
+    if (previewOn) updatePreview();
+    else { previewFrame.removeAttribute('srcdoc'); previewFrame.srcdoc = ''; }
+  }
+  function updatePreview() {
+    if (!openFileId) return;
+    const node = findNode(openFileId);
+    if (!node || !/\.html?$/i.test(node.name)) return;
+    syncEditor();
+    previewFrame.srcdoc = resolveAssets(node.content || '');
+  }
+  function resolveAssets(html) {
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('link[rel="stylesheet"][href]').forEach(el => {
+        const href = el.getAttribute('href');
+        if (!href || /^(https?:)?\/\//.test(href) || href.startsWith('data:')) return;
+        const f = findByPath(href);
+        if (f && f.type === 'file') {
+          const style = doc.createElement('style');
+          style.textContent = f.content;
+          el.replaceWith(style);
+        }
+      });
+      doc.querySelectorAll('script[src]').forEach(el => {
+        const src = el.getAttribute('src');
+        if (!src || /^(https?:)?\/\//.test(src) || src.startsWith('data:')) return;
+        const f = findByPath(src);
+        if (f && f.type === 'file') {
+          const s = doc.createElement('script');
+          s.textContent = f.content;
+          el.replaceWith(s);
+        }
+      });
+      return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+    } catch(e) { return html; }
+  }
+
+  // ---------- import ----------
+  function importInto(parentId, kind) {
+    if (kind === 'file') {
+      importFileInput.dataset.parent = parentId || '';
+      importFileInput.click();
+    } else {
+      importFolderInput.dataset.parent = parentId || '';
+      importFolderInput.click();
+    }
+  }
+  importFileInput.addEventListener('change', async (e) => {
+    const parentId = e.target.dataset.parent;
+    const parent = (parentId && findNode(parentId)) || fs;
+    const files = [...e.target.files];
+    if (files.length) {
+      for (const file of files) {
+        const content = await readFile(file);
+        parent.children.push({ id: uid(), name: file.name, type: 'file', content });
+      }
+      expandedFolders.add(parent.id);
+      saveFS(); renderTree();
+      toast(files.length + ' file diimport');
+    }
+    e.target.value = '';
+    delete e.target.dataset.parent;
+  });
+  importFolderInput.addEventListener('change', async (e) => {
+    const parentId = e.target.dataset.parent;
+    const base = (parentId && findNode(parentId)) || fs;
+    const files = [...e.target.files];
+    if (files.length) {
+      const rootName = files[0].webkitRelativePath.split('/')[0];
+      let root = base.children.find(c => c.type === 'folder' && c.name === rootName);
+      if (!root) {
+        root = { id: uid(), name: rootName, type: 'folder', children: [] };
+        base.children.push(root);
+      }
+      for (const file of files) {
+        const rel = file.webkitRelativePath.split('/').slice(1);
+        if (!rel.length) continue;
+        let cur = root;
+        for (let i = 0; i < rel.length - 1; i++) {
+          const part = rel[i];
+          let next = cur.children.find(c => c.type === 'folder' && c.name === part);
+          if (!next) {
+            next = { id: uid(), name: part, type: 'folder', children: [] };
+            cur.children.push(next);
+          }
+          cur = next;
+        }
+        const content = await readFile(file);
+        cur.children.push({ id: uid(), name: rel[rel.length - 1], type: 'file', content });
+      }
+      expandedFolders.add(base.id);
+      expandedFolders.add(root.id);
+      saveFS(); renderTree();
+      toast('Folder "' + rootName + '" diimport');
+    }
+    e.target.value = '';
+    delete e.target.dataset.parent;
+  });
+  function readFile(file) {
+    return new Promise(res => {
+      if (file.size > 800 * 1024) {
+        res('/* File terlalu besar (' + Math.round(file.size/1024) + ' KB) */');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => res(String(reader.result));
+      reader.onerror = () => res('/* Gagal baca file */');
+      reader.readAsText(file);
+    });
+  }
+
+  // ---------- terminal ----------
+  function termWrite(text, cls) {
+    const line = document.createElement('div');
+    line.className = 'term-line' + (cls ? ' ' + cls : '');
+    line.textContent = text;
+    termOutput.appendChild(line);
+    termOutput.scrollTop = termOutput.scrollHeight;
+  }
+  function termClear() { termOutput.innerHTML = ''; }
+  function termPrompt() {
+    const p = openFileId ? (getPath(openFileId) || '~') : '~';
+    return p;
+  }
+  function refreshPrompt() {
+    const p = termPrompt();
+    document.getElementById('termPrompt').textContent = p + ' $';
+  }
+  function ensureTerminalVisible() {
+    const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-h')) || 260;
+    if (cur <= 44) {
+      document.documentElement.style.setProperty('--terminal-h', lastExpandedTermH + 'px');
+    }
+  }
+
+  // shell
+  const shellHistory = [];
+  let shellHistIdx = -1;
+  termInput.addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const cmd = termInput.value;
+      termInput.value = '';
+      if (!cmd.trim()) return;
+      shellHistory.push(cmd);
+      shellHistIdx = shellHistory.length;
+      termWrite(termPrompt() + ' $ ' + cmd, 'cmd');
+      await runCommand(cmd);
+      termOutput.scrollTop = termOutput.scrollHeight;
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (shellHistIdx > 0) shellHistIdx--;
+      termInput.value = shellHistory[shellHistIdx] || '';
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (shellHistIdx < shellHistory.length - 1) shellHistIdx++;
+      else shellHistIdx = shellHistory.length;
+      termInput.value = shellHistory[shellHistIdx] || '';
+    }
+  });
+  termOutput.parentElement.parentElement.addEventListener('click', (e) => {
+    if (e.target === termOutput || e.target.classList.contains('term-input-row')) termInput.focus();
+  });
+
+  async function runCommand(line) {
+    const parts = line.trim().split(/\s+/);
+    const cmd = parts[0];
+    const args = parts.slice(1);
+    try {
+      switch (cmd) {
+        case 'help':
+          termWrite('Commands:', 'info');
+          termWrite('  help               — daftar perintah');
+          termWrite('  clear              — bersihkan terminal');
+          termWrite('  ls [path]          — list file di folder');
+          termWrite('  cat <path>         — tampilkan isi file');
+          termWrite('  open <path>        — buka file di editor');
+          termWrite('  run [path]         — jalankan file (plugin yang cocok)');
+          termWrite('  py [path]          — jalankan via plugin Python');
+          termWrite('  js [path]          — jalankan via plugin JavaScript');
+          termWrite('  mkdir <path>       — buat folder (bisa nested: a/b/c)');
+          termWrite('  touch <path>       — buat file kosong');
+          termWrite('  rm <path>          — hapus file/folder');
+          termWrite('  mv <src> <dst>     — pindah / rename (dst folder)');
+          termWrite('  pwd                — path file aktif');
+          termWrite('  echo <text>        — cetak teks');
+          termWrite('  date               — waktu sekarang');
+          return;
+        case 'clear': termClear(); return;
+        case 'ls': return cmdLs(args[0]);
+        case 'cat': return cmdCat(args[0]);
+        case 'open': return cmdOpen(args[0]);
+        case 'run': return await cmdRun(args[0]);
+        case 'py': return await cmdRunAs(args[0], 'python');
+        case 'js': return await cmdRunAs(args[0], 'javascript');
+        case 'mkdir': return cmdMkdir(args[0]);
+        case 'touch': return cmdTouch(args[0]);
+        case 'rm': return cmdRm(args[0]);
+        case 'mv': return cmdMv(args[0], args[1]);
+        case 'pwd': termWrite('/' + (openFileId ? getPath(openFileId) : '')); return;
+        case 'echo': termWrite(args.join(' ')); return;
+        case 'date': termWrite(new Date().toString()); return;
+        default: termWrite('Unknown: ' + cmd + ' — coba "help"', 'err');
+      }
+    } catch(e) {
+      termWrite('Error: ' + (e.message || String(e)), 'err');
+    }
+  }
+
+  function cmdLs(path) {
+    let node;
+    if (path) node = findByPath(path);
+    else if (openFileId) node = findParent(openFileId) || fs;
+    else node = fs;
+    if (!node) { termWrite('Not found: ' + path, 'err'); return; }
+    if (node.type === 'file') { termWrite(node.name); return; }
+    if (!node.children.length) { termWrite('(empty)'); return; }
+    node.children.forEach(c => {
+      termWrite((c.type === 'folder' ? '📁 ' : '📄 ') + c.name, c.type === 'folder' ? 'info' : '');
+    });
+  }
+  function cmdCat(path) {
+    if (!path) { termWrite('Usage: cat <path>', 'err'); return; }
+    const node = findByPath(path);
+    if (!node || node.type !== 'file') { termWrite('File not found: ' + path, 'err'); return; }
+    termWrite(node.content || '(empty)');
+  }
+  function cmdOpen(path) {
+    if (!path) { termWrite('Usage: open <path>', 'err'); return; }
+    const node = findByPath(path);
+    if (!node || node.type !== 'file') { termWrite('File not found: ' + path, 'err'); return; }
+    openFile_(node.id);
+    termWrite('Opened ' + path, 'info');
+  }
+  async function cmdRun(path) {
+    let node;
+    if (path) node = findByPath(path);
+    else if (openFileId) node = findNode(openFileId);
+    if (!node || node.type !== 'file') { termWrite('File not found', 'err'); return; }
+    if (path) openFile_(node.id);
+    const ext = '.' + (node.name.split('.').pop() || '').toLowerCase();
+    const plugin = plugins.find(p => p.enabled && p.extensions.includes(ext));
+    if (!plugin) { termWrite('Tidak ada plugin aktif untuk ' + ext, 'err'); return; }
+    await runWithPlugin(plugin, node);
+  }
+  async function cmdRunAs(path, pluginId) {
+    const plugin = plugins.find(p => p.id === pluginId && p.enabled);
+    if (!plugin) { termWrite('Plugin ' + pluginId + ' tidak aktif', 'err'); return; }
+    let node;
+    if (path) node = findByPath(path);
+    else if (openFileId) node = findNode(openFileId);
+    if (!node || node.type !== 'file') { termWrite('File not found', 'err'); return; }
+    if (path) openFile_(node.id);
+    await runWithPlugin(plugin, node);
+  }
+  function cmdMkdir(path) {
+    if (!path) { termWrite('Usage: mkdir <path>', 'err'); return; }
+    const parts = path.split('/').filter(Boolean);
+    let cur = fs;
+    for (const p of parts) {
+      let next = cur.children.find(c => c.type === 'folder' && c.name === p);
+      if (!next) {
+        next = { id: uid(), name: p, type: 'folder', children: [] };
+        cur.children.push(next);
+        expandedFolders.add(cur.id);
+      }
+      cur = next;
+    }
+    expandedFolders.add(cur.id);
+    saveFS(); renderTree();
+    termWrite('mkdir /' + parts.join('/'), 'info');
+  }
+  function cmdTouch(path) {
+    if (!path) { termWrite('Usage: touch <path>', 'err'); return; }
+    const parts = path.split('/').filter(Boolean);
+    const fname = parts.pop();
+    if (!fname) { termWrite('Invalid name', 'err'); return; }
+    let cur = fs;
+    for (const p of parts) {
+      let next = cur.children.find(c => c.type === 'folder' && c.name === p);
+      if (!next) {
+        next = { id: uid(), name: p, type: 'folder', children: [] };
+        cur.children.push(next);
+      }
+      cur = next;
+    }
+    if (cur.children.some(c => c.name === fname)) { termWrite('Already exists', 'err'); return; }
+    const f = { id: uid(), name: fname, type: 'file', content: '' };
+    cur.children.push(f);
+    expandedFolders.add(cur.id);
+    saveFS(); renderTree();
+    termWrite('touch /' + parts.concat(fname).join('/'), 'info');
+  }
+  function cmdRm(path) {
+    if (!path) { termWrite('Usage: rm <path>', 'err'); return; }
+    const node = findByPath(path);
+    if (!node || node.id === 'root') { termWrite('Not found', 'err'); return; }
+    const parent = findParent(node.id);
+    if (!parent) return;
+    parent.children = parent.children.filter(c => c.id !== node.id);
+    if (openFileId === node.id) {
+      openFileId = null;
+      if (editor) { editor.setValue(''); editor.setOption('mode', 'null'); }
+      updateTab(); updateRunButton();
+    }
+    saveFS(); renderTree();
+    termWrite('rm /' + path, 'info');
+  }
+  function cmdMv(src, dst) {
+    if (!src || !dst) { termWrite('Usage: mv <src> <dst-folder>', 'err'); return; }
+    const node = findByPath(src);
+    if (!node || node.id === 'root') { termWrite('Src not found', 'err'); return; }
+    const newParent = findByPath(dst);
+    if (!newParent || newParent.type !== 'folder') { termWrite('Dest folder not found', 'err'); return; }
+    if (node.type === 'folder' && isDescendant(newParent.id, node)) {
+      termWrite('Tidak bisa pindah ke dalam dirinya sendiri', 'err'); return;
+    }
+    if (newParent.children.some(c => c.id !== node.id && c.name === node.name)) {
+      termWrite('Nama sudah ada di tujuan', 'err'); return;
+    }
+    const old = findParent(node.id);
+    if (old) old.children = old.children.filter(c => c.id !== node.id);
+    newParent.children.push(node);
+    expandedFolders.add(newParent.id);
+    saveFS(); renderTree();
+    termWrite('mv /' + src + ' → /' + dst, 'info');
+  }
+
+  // ---------- plugins ----------
+  const BUILTIN = [
+    {
+      id: 'javascript',
+      name: 'JavaScript',
+      extensions: ['.js','.mjs','.jsx'],
+      enabled: true,
+      builtin: true,
+      run: async (code) => {
+        return new Promise(resolve => {
+          const blob = new Blob([`
+            self.onmessage = function(e){
+              const logs = [];
+              const fmt = (x) => {
+                try { return typeof x === 'object' && x !== null ? JSON.stringify(x) : String(x); }
+                catch(_) { return String(x); }
+              };
+              console.log = (...a) => logs.push(a.map(fmt).join(' '));
+              console.error = (...a) => logs.push('[err] ' + a.map(fmt).join(' '));
+              let err = null;
+              try { new Function(e.data)(); }
+              catch(ex){ err = ex && (ex.stack || ex.message) || String(ex); }
+              self.postMessage({logs, err});
+            };
+          `], {type:'application/javascript'});
+          const w = new Worker(URL.createObjectURL(blob));
+          let done = false;
+          const finish = (data) => {
+            if (done) return;
+            done = true;
+            try { w.terminate(); } catch(_) {}
+            resolve(data);
+          };
+          w.onmessage = (e) => {
+            const logs = (e.data.logs || []).join('\n');
+            if (e.data.err) finish({ok:false, out: (logs ? logs + '\n' : '') + 'Error: ' + e.data.err});
+            else finish({ok:true, out: logs || '(no output)'});
+          };
+          w.onerror = (e) => finish({ok:false, out:'Worker error: ' + e.message});
+          w.postMessage(code);
+          setTimeout(() => finish({ok:false, out:'Timeout (5s)'}), 5000);
+        });
+      }
+    },
+    {
+      id: 'python',
+      name: 'Python (Pyodide)',
+      extensions: ['.py'],
+      enabled: true,
+      builtin: true,
+      run: async (code) => {
+        if (!window.__pyodide) {
+          termWrite('Memuat Pyodide (~10MB, sekali saja)...', 'info');
+          await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js');
+          window.__pyodide = await window.loadPyodide({
+            indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/'
+          });
+          termWrite('Pyodide siap.', 'info');
+        }
+        const py = window.__pyodide;
+        let buf = '';
+        py.setStdout({ batched: (s) => { buf += s + '\n'; } });
+        py.setStderr({ batched: (s) => { buf += s + '\n'; } });
+        try {
+          await py.runPythonAsync(code);
+          return { ok: true, out: buf || '(no output)' };
+        } catch (e) {
+          return { ok: false, out: (buf ? buf + '\n' : '') + (e.message || String(e)) };
+        }
+      }
+    },
+    {
+      id: 'html',
+      name: 'HTML (Preview)',
+      extensions: ['.html','.htm'],
+      enabled: true,
+      builtin: true,
+      run: async (code, ctx) => {
+        togglePreview(true);
+        return { ok: true, out: 'Preview dibuka di panel kanan.' };
+      }
+    },
+    {
+      id: 'markdown',
+      name: 'Markdown (text)',
+      extensions: ['.md'],
+      enabled: true,
+      builtin: true,
+      run: async (code) => {
+        let t = code
+          .replace(/^###### (.*)$/gm, '──── $1')
+          .replace(/^##### (.*)$/gm, '─── $1')
+          .replace(/^#### (.*)$/gm, '── $1')
+          .replace(/^### (.*)$/gm, '─ $1')
+          .replace(/^## (.*)$/gm, '▸ $1')
+          .replace(/^# (.*)$/gm, '▸▸ $1')
+          .replace(/\*\*(.+?)\*\*/g, '$1')
+          .replace(/\*(.+?)\*/g, '$1')
+          .replace(/`([^`]+)`/g, '[$1]')
+          .replace(/^[-*] /gm, '• ');
+        return { ok: true, out: t };
+      }
+    },
+  ];
+
+  BUILTIN.forEach(p => plugins.push(p));
+
+  async function runWithPlugin(plugin, node) {
+    ensureTerminalVisible();
+    switchTermTab('terminal');
+    syncEditor();
+    termWrite('▶ ' + getPath(node.id) + '  [' + plugin.name + ']', 'info');
+    try {
+      const result = await plugin.run(node.content || '', {
+        file: node,
+        path: getPath(node.id),
+      });
+      if (result && result.out) termWrite(result.out);
+      if (result && result.ok === false) termWrite('Process exited with error', 'err');
+    } catch (e) {
+      termWrite('Plugin error: ' + (e.message || String(e)), 'err');
+    }
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-src="' + src + '"]');
+      if (existing) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.dataset.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('Gagal load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  window.NOXVA = {
+    registerPlugin: (p) => registerPlugin(p),
+    termWrite,
+    getFile: (path) => findByPath(path),
+    listFiles: () => flattenFiles().map(n => getPath(n.id)),
+  };
+
+  function registerPlugin(p) {
+    if (!p || !p.id || !Array.isArray(p.extensions) || typeof p.run !== 'function') {
+      termWrite('registerPlugin: butuh id, extensions[], run()', 'err');
+      return;
+    }
+    const idx = plugins.findIndex(x => x.id === p.id);
+    const entry = Object.assign({ enabled: true }, p);
+    if (idx >= 0) plugins[idx] = Object.assign(plugins[idx], entry);
+    else plugins.push(entry);
+    renderPlugins();
+    updateRunButton();
+  }
+
+  function loadUserPlugins() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(USER_PLUGINS_KEY) || '[]');
+      for (const item of arr) {
+        try {
+          const fn = new Function('NOXVA', item.source);
+          fn(window.NOXVA);
+        } catch (e) {
+          console.warn('User plugin load fail:', item.id, e);
+        }
+      }
+    } catch(e) {}
+  }
+  function saveUserPlugins() {
+    const arr = plugins
+      .filter(p => !p.builtin && p.__source)
+      .map(p => ({ id: p.id, source: p.__source }));
+    try { localStorage.setItem(USER_PLUGINS_KEY, JSON.stringify(arr)); } catch(e){}
+  }
+
+  function renderPlugins() {
+    pluginsList.innerHTML = '';
+    if (!plugins.length) {
+      pluginsList.innerHTML = '<div style="padding:14px;font-size:11px;opacity:.6">Belum ada plugin.</div>';
+      return;
+    }
+    plugins.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'plugin-item';
+      el.innerHTML = `
+        <div style="flex:1;min-width:0">
+          <div class="plugin-name">${esc(p.name)}${p.builtin ? '<span class="plugin-badge">BUILT-IN</span>' : ''}</div>
+          <div class="plugin-ext">${esc(p.extensions.join(' '))}</div>
+        </div>
+        <button class="mini-btn" data-act="toggle">${p.enabled ? 'ON' : 'OFF'}</button>
+        ${!p.builtin ? '<button class="mini-btn" data-act="del" style="color:#ff6b6b">×</button>' : ''}
+      `;
+      el.querySelector('[data-act="toggle"]').addEventListener('click', (e) => {
+        e.stopPropagation();
+        p.enabled = !p.enabled;
+        renderPlugins();
+        updateRunButton();
+      });
+      const del = el.querySelector('[data-act="del"]');
+      if (del) {
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!confirm('Hapus plugin "' + p.name + '"?')) return;
+          const idx = plugins.indexOf(p);
+          if (idx >= 0) plugins.splice(idx, 1);
+          saveUserPlugins();
+          renderPlugins();
+          updateRunButton();
+        });
+      }
+      pluginsList.appendChild(el);
+    });
+  }
+
+  pluginSave.addEventListener('click', () => {
+    const id = pluginId.value.trim();
+    const src = pluginSource.value.trim();
+    if (!id || !src) { toast('Isi id dan source'); return; }
+    try {
+      const before = plugins.length;
+      const fn = new Function('NOXVA', src);
+      fn(window.NOXVA);
+      const added = plugins.slice(before).concat(plugins.filter(p => p.id === id));
+      const plugin = plugins.find(p => p.id === id);
+      if (plugin) {
+        plugin.__source = src;
+        if (!plugin.builtin) saveUserPlugins();
+      }
+      pluginModal.classList.remove('show');
+      pluginId.value = '';
+      pluginSource.value = '';
+      renderPlugins();
+      updateRunButton();
+      toast('Plugin "' + id + '" ditambahkan');
+    } catch (e) {
+      toast('Error: ' + (e.message || String(e)));
+    }
+  });
+  pluginCancel.addEventListener('click', () => pluginModal.classList.remove('show'));
+  pluginModal.addEventListener('click', (e) => { if (e.target === pluginModal) pluginModal.classList.remove('show'); });
+
+  $('btnAddPlugin').addEventListener('click', () => {
+    pluginId.value = '';
+    pluginSource.value = '';
+    pluginModal.classList.add('show');
+  });
+
+  // ---------- terminal tabs ----------
+  function switchTermTab(name) {
+    document.querySelectorAll('.term-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.termView === name);
+    });
+    document.querySelectorAll('.term-view').forEach(v => {
+      v.classList.toggle('active', v.dataset.view === name);
+    });
+    if (name === 'plugins') renderPlugins();
+    if (name === 'terminal') termInput.focus();
+  }
+  document.querySelectorAll('.term-tab').forEach(t => {
+    t.addEventListener('click', () => switchTermTab(t.dataset.termView));
+  });
+  $('btnTermClear').addEventListener('click', termClear);
+
+  // ---------- terminal resize + toggle ----------
+  const termHandle = $('termHandle');
+  let dragY = 0, dragH = 0, dragging = false;
+  termHandle.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    dragY = e.clientY;
+    dragH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-h')) || 260;
+    termHandle.setPointerCapture(e.pointerId);
+  });
+  termHandle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dh = dragY - e.clientY;
+    let nh = Math.max(44, Math.min(window.innerHeight - 200, dragH + dh));
+    document.documentElement.style.setProperty('--terminal-h', nh + 'px');
+    if (nh > 44) lastExpandedTermH = nh;
+  });
+  termHandle.addEventListener('pointerup', (e) => {
+    dragging = false;
+    const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-h')) || 260;
+    try { localStorage.setItem(TERM_H_KEY, String(cur)); } catch(e) {}
+  });
+  termHandle.addEventListener('pointercancel', () => { dragging = false; });
+
+  $('termToggle').addEventListener('click', () => {
+    const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-h')) || 260;
+    if (cur > 44) {
+      lastExpandedTermH = cur;
+      document.documentElement.style.setProperty('--terminal-h', '44px');
+    } else {
+      document.documentElement.style.setProperty('--terminal-h', lastExpandedTermH + 'px');
+    }
+  });
+
+  // ---------- sidebar wiring ----------
+  $('btnNewFile').addEventListener('click', () => promptNewFile());
+  $('btnNewFolder').addEventListener('click', () => promptNewFolder());
+  $('btnImportFile').addEventListener('click', () => importInto(null, 'file'));
+  $('btnImportFolder').addEventListener('click', () => importInto(null, 'folder'));
+
+  $('btnSave').addEventListener('click', () => { syncEditor(); toast('Tersimpan'); });
+  $('btnRun').addEventListener('click', async () => {
+    if (!openFileId) return;
+    const node = findNode(openFileId);
+    if (!node) return;
+    const ext = '.' + (node.name.split('.').pop() || '').toLowerCase();
+    const plugin = plugins.find(p => p.enabled && p.extensions.includes(ext));
+    if (!plugin) return;
+    await runWithPlugin(plugin, node);
+  });
+  $('btnClosePreview').addEventListener('click', () => togglePreview(false));
+
+  const sidebar = $('sidebar');
+  const backdrop = $('sidebarBackdrop');
+  $('hamburger').addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    backdrop.classList.toggle('show', sidebar.classList.contains('open'));
+  });
+  backdrop.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('show');
+  });
+
+  // ---------- keyboard ----------
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      syncEditor(); toast('Tersimpan');
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'enter') {
+      e.preventDefault();
+      if (!btnRun.disabled) btnRun.click();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === '`') {
+      e.preventDefault();
+      $('termToggle').click();
+    }
+  });
+
+  // ---------- init ----------
+  function init() {
+    loadFS();
+
+    editor = CodeMirror($('editorWrap'), {
+      value: '',
+      mode: 'null',
+      lineNumbers: true,
+      lineWrapping: true,
+      indentUnit: 2,
+      tabSize: 2,
+      indentWithTabs: false,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      autoCloseTags: false,
+      viewportMargin: 20,
+      extraKeys: {
+        'Ctrl-S': () => { syncEditor(); toast('Tersimpan'); },
+        'Cmd-S': () => { syncEditor(); toast('Tersimpan'); },
+        'Ctrl-Enter': () => { if (!btnRun.disabled) btnRun.click(); },
+        'Cmd-Enter': () => { if (!btnRun.disabled) btnRun.click(); },
+      },
+    });
+
+    let saveTimer;
+    editor.on('change', () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        if (openFileId) syncEditor();
+      }, 350);
+    });
+
+    renderTree();
+    renderPlugins();
+    updateTab();
+    updateRunButton();
+    refreshPrompt();
+    termWrite('NOXVA Code — ketik "help" lalu Enter', 'info');
+    termWrite('Plugin built-in: JavaScript, Python (Pyodide), HTML, Markdown', 'dim');
+
+    loadUserPlugins();
+    renderPlugins();
+    updateRunButton();
+
+    let initial = null;
+    try { initial = localStorage.getItem(OPEN_KEY); } catch(e) {}
+    if (initial && findNode(initial)) openFile_(initial);
+    else {
+      const first = findFirstFile(fs);
+      if (first) openFile_(first.id);
+    }
+
+    window.addEventListener('resize', () => {
+      if (editor) editor.refresh();
+      const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--terminal-h')) || 260;
+      const max = window.innerHeight - 200;
+      if (cur > max) document.documentElement.style.setProperty('--terminal-h', Math.max(44, max) + 'px');
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

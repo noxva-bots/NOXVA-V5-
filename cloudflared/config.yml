@@ -1,0 +1,6 @@
+tunnel: noxva-bot
+credentials-file: /data/data/com.termux/files/home/.cloudflared/1bdf09da-8d92-4a94-a492-86367f88303b.json
+ingress:
+  - hostname: brady.ns.cloudflare.com
+    service: http://localhost:3000
+  - service: http_status:404

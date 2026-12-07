@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Block Blast — NOXVA</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444;
+    --blue:#007bff; --green:#00a859; --purple:#a855f7; --orange:#f97316;
+    --shadow:4px 4px 0 #1a1a1a; --shadow-lg:8px 8px 0 #1a1a1a;
+    --topbar-h:78px;
+  }
+  html,body{height:100%;}
+  body{font-family:Arial,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;touch-action:manipulation;}
+  .bg-video{position:fixed;inset:0;z-index:-2;overflow:hidden;}
+  .bg-video video{width:100%;height:100%;object-fit:cover;filter:grayscale(.3);}
+  .bg-video::after{content:'';position:absolute;inset:0;background:rgba(244,244,244,.94);}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:50;height:var(--topbar-h);display:flex;align-items:center;gap:10px;padding:14px;background:var(--bg);border-bottom:3px solid var(--ink);}
+  .btn-back{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);padding:10px 14px;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);cursor:pointer;}
+  .btn-back:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+  .btn-back svg{width:14px;height:14px;}
+  .brand-badge{margin-left:auto;background:var(--ink);color:var(--yellow);font-weight:900;letter-spacing:2px;padding:6px 10px;font-size:13px;text-transform:uppercase;border:3px solid var(--ink);box-shadow:var(--shadow);}
+  .wrap{padding:calc(var(--topbar-h) + 18px) 14px 30px;max-width:520px;margin:0 auto;}
+  .hud{display:flex;gap:10px;margin-bottom:14px;}
+  .hud .box{flex:1;background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);padding:8px 10px;}
+  .hud .lbl{font-size:9px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;opacity:.6;}
+  .hud .val{font-size:22px;font-weight:900;line-height:1;}
+  .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;background:var(--ink);border:3px solid var(--ink);box-shadow:var(--shadow-lg);padding:3px;aspect-ratio:1;user-select:none;}
+  .cell{background:#e8e8e8;border-radius:4px;position:relative;transition:transform .08s;cursor:pointer;}
+  .cell.filled::after{content:'';position:absolute;inset:0;border-radius:4px;background:var(--c);border:2px solid rgba(0,0,0,.25);}
+  .cell.preview-ok::after{content:'';position:absolute;inset:0;border-radius:4px;background:rgba(0,168,89,.45);border:2px dashed #00a859;}
+  .cell.preview-bad::after{content:'';position:absolute;inset:0;border-radius:4px;background:rgba(239,68,68,.45);border:2px dashed #ef4444;}
+  .cell.clearing{animation:clearPop .3s forwards;}
+  @keyframes clearPop{0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(0);opacity:0;}}
+  .tray{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+  .slot{aspect-ratio:1;background:#fff;border:3px solid var(--ink);box-shadow:var(--shadow);display:grid;place-items:center;padding:8px;cursor:pointer;position:relative;transition:.1s;}
+  .slot.selected{background:var(--yellow);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink);}
+  .slot.empty{opacity:.25;pointer-events:none;}
+  .piece{display:grid;gap:2px;}
+  .piece i{width:11px;height:11px;border-radius:3px;background:var(--c);border:1.5px solid rgba(0,0,0,.3);}
+  .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);background:var(--ink);color:var(--yellow);padding:16px 22px;font-weight:900;letter-spacing:2px;text-transform:uppercase;border:3px solid var(--yellow);box-shadow:0 0 0 3px var(--ink);opacity:0;pointer-events:none;transition:.25s;z-index:100;text-align:center;font-size:14px;}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  .overlay{position:fixed;inset:0;background:rgba(26,26,26,.85);display:none;place-items:center;z-index:200;padding:20px;}
+  .overlay.show{display:grid;}
+  .overlay .panel{background:var(--bg);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--yellow);padding:26px;max-width:340px;width:100%;text-align:center;}
+  .overlay h2{font-size:26px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;margin-bottom:8px;}
+  .overlay p{font-size:12px;font-weight:700;opacity:.7;margin-bottom:18px;letter-spacing:1px;text-transform:uppercase;}
+  .btn{display:inline-block;background:var(--yellow);border:3px solid var(--ink);padding:12px 22px;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);box-shadow:var(--shadow);cursor:pointer;}
+  .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink);}
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="geme.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">BLOCK BLAST</span>
+</header>
+
+<main class="wrap">
+  <div class="hud">
+    <div class="box"><div class="lbl">Score</div><div class="val" id="scoreVal">0</div></div>
+    <div class="box"><div class="lbl">Combo</div><div class="val" id="comboVal">0</div></div>
+  </div>
+  <div class="grid" id="gridEl"></div>
+  <div class="tray" id="trayEl"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="panel">
+    <h2>Game Over</h2>
+    <p id="finalScore">Skor akhir: 0</p>
+    <button class="btn" id="btnRestart">Main Lagi</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const SIZE = 8;
+  const COLORS = ['#fbd027','#ef4444','#007bff','#00a859','#a855f7','#f97316'];
+  const SHAPES = [
+    [[0,0]],
+    [[0,0],[0,1]],
+    [[0,0],[1,0]],
+    [[0,0],[0,1],[0,2]],
+    [[0,0],[1,0],[2,0]],
+    [[0,0],[0,1],[0,2],[0,3]],
+    [[0,0],[1,0],[2,0],[3,0]],
+    [[0,0],[0,1],[0,2],[0,3],[0,4]],
+    [[0,0],[1,0],[2,0],[3,0],[4,0]],
+    [[0,0],[0,1],[1,0],[1,1]],
+    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],
+    [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],
+    [[0,0],[1,0],[2,0],[2,1]],
+    [[0,0],[0,1],[0,2],[1,0]],
+    [[0,0],[0,1],[1,1],[2,1]],
+    [[0,2],[1,0],[1,1],[1,2]],
+    [[0,0],[0,1],[0,2],[1,1]],
+    [[0,1],[1,0],[1,1],[2,1]],
+    [[0,1],[1,0],[1,1],[1,2]],
+    [[0,0],[1,0],[1,1],[2,0]],
+    [[0,1],[0,2],[1,0],[1,1]],
+    [[0,0],[1,0],[1,1],[2,1]],
+    [[0,0],[0,1],[1,1],[1,2]],
+    [[0,1],[1,0],[1,1],[2,0]],
+    [[0,0],[1,0],[1,1]],
+    [[0,0],[0,1],[1,0]],
+    [[0,0],[0,1],[1,1]],
+    [[0,1],[1,0],[1,1]],
+  ];
+
+  const gridEl = document.getElementById('gridEl');
+  const trayEl = document.getElementById('trayEl');
+  const scoreVal = document.getElementById('scoreVal');
+  const comboVal = document.getElementById('comboVal');
+  const toastEl = document.getElementById('toast');
+  const overlay = document.getElementById('overlay');
+  const finalScore = document.getElementById('finalScore');
+  const btnRestart = document.getElementById('btnRestart');
+
+  let grid, pieces, score, combo, selected, gameOver, locked;
+
+  function reset(){
+    grid = Array.from({length:SIZE},()=>Array(SIZE).fill(null));
+    pieces = [];
+    score = 0; combo = 0; selected = null; gameOver = false; locked = false;
+    overlay.classList.remove('show');
+    refillTray();
+    renderGrid();
+    renderTray();
+    updateHUD();
+  }
+
+  function newPiece(){
+    const shape = SHAPES[Math.floor(Math.random()*SHAPES.length)];
+    const color = COLORS[Math.floor(Math.random()*COLORS.length)];
+    const h = Math.max(...shape.map(s=>s[0]))+1;
+    const w = Math.max(...shape.map(s=>s[1]))+1;
+    return {shape, color, w, h};
+  }
+
+  function refillTray(){
+    pieces = [newPiece(), newPiece(), newPiece()];
+  }
+
+  function canPlace(piece, r, c){
+    for(const [dr,dc] of piece.shape){
+      const rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=SIZE||cc<0||cc>=SIZE) return false;
+      if(grid[rr][cc]) return false;
+    }
+    return true;
+  }
+
+  function renderGrid(){
+    gridEl.innerHTML = '';
+    for(let r=0;r<SIZE;r++){
+      for(let c=0;c<SIZE;c++){
+        const d = document.createElement('div');
+        d.className = 'cell';
+        d.dataset.r = r; d.dataset.c = c;
+        if(grid[r][c]){ d.classList.add('filled'); d.style.setProperty('--c', grid[r][c]); }
+        d.addEventListener('click', ()=>onCellClick(r,c));
+        d.addEventListener('mouseenter', ()=>onCellHover(r,c));
+        d.addEventListener('mouseleave', clearPreview);
+        gridEl.appendChild(d);
+      }
+    }
+  }
+
+  function renderTray(){
+    trayEl.innerHTML = '';
+    pieces.forEach((p, i)=>{
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      if(!p){ slot.classList.add('empty'); trayEl.appendChild(slot); return; }
+      if(selected === i) slot.classList.add('selected');
+      const wrap = document.createElement('div');
+      wrap.className = 'piece';
+      wrap.style.gridTemplateColumns = `repeat(${p.w}, 11px)`;
+      wrap.style.gridTemplateRows = `repeat(${p.h}, 11px)`;
+      const set = new Set(p.shape.map(([r,c])=>r+','+c));
+      for(let r=0;r<p.h;r++){
+        for(let c=0;c<p.w;c++){
+          const i2 = document.createElement('i');
+          if(set.has(r+','+c)) i2.style.setProperty('--c', p.color);
+          else i2.style.visibility = 'hidden';
+          wrap.appendChild(i2);
+        }
+      }
+      slot.appendChild(wrap);
+      slot.addEventListener('click', ()=>selectPiece(i));
+      trayEl.appendChild(slot);
+    });
+  }
+
+  function selectPiece(i){
+    if(gameOver || locked || !pieces[i]) return;
+    selected = (selected === i) ? null : i;
+    renderTray();
+    clearPreview();
+  }
+
+  function clearPreview(){
+    document.querySelectorAll('.cell.preview-ok, .cell.preview-bad').forEach(el=>{
+      el.classList.remove('preview-ok','preview-bad');
+    });
+  }
+
+  function onCellHover(r,c){
+    if(selected === null || locked || gameOver) return;
+    const p = pieces[selected];
+    if(!p) return;
+    clearPreview();
+    const ok = canPlace(p, r, c);
+    for(const [dr,dc] of p.shape){
+      const rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=SIZE||cc<0||cc>=SIZE) continue;
+      const el = gridEl.querySelector(`.cell[data-r="${rr}"][data-c="${cc}"]`);
+      if(el) el.classList.add(ok ? 'preview-ok' : 'preview-bad');
+    }
+  }
+
+  function onCellClick(r,c){
+    if(gameOver || locked || selected === null) return;
+    const p = pieces[selected];
+    if(!p) return;
+    if(!canPlace(p, r, c)){ shake(); return; }
+
+    for(const [dr,dc] of p.shape) grid[r+dr][c+dc] = p.color;
+    score += p.shape.length;
+    pieces[selected] = null;
+    selected = null;
+    updateHUD();
+    renderGrid();
+    renderTray();
+    locked = true;
+    setTimeout(resolveLines, 40);
+  }
+
+  function resolveLines(){
+    const rows = [], cols = [];
+    for(let r=0;r<SIZE;r++) if(grid[r].every(x=>x)) rows.push(r);
+    for(let c=0;c<SIZE;c++){
+      let full = true;
+      for(let r=0;r<SIZE;r++){ if(!grid[r][c]){ full=false; break; } }
+      if(full) cols.push(c);
+    }
+    if(rows.length===0 && cols.length===0){ postPlace(); return; }
+
+    const cells = new Set();
+    for(const r of rows) for(let c=0;c<SIZE;c++) cells.add(r+','+c);
+    for(const c of cols) for(let r=0;r<SIZE;r++) cells.add(r+','+c);
+
+    cells.forEach(key=>{
+      const [r,c] = key.split(',').map(Number);
+      const el = gridEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      if(el) el.classList.add('clearing');
+    });
+
+    const lines = rows.length + cols.length;
+    const bonus = cells.size * 2 + lines * 10 + (lines > 1 ? lines * lines * 5 : 0);
+    score += bonus;
+    combo++;
+    updateHUD();
+    showToast(lines > 1 ? `${lines}x COMBO  +${bonus}` : `+${bonus}`);
+
+    setTimeout(()=>{
+      cells.forEach(key=>{
+        const [r,c] = key.split(',').map(Number);
+        grid[r][c] = null;
+      });
+      renderGrid();
+      resolveLines();
+    }, 320);
+  }
+
+  function postPlace(){
+    if(pieces.every(p=>!p)){
+      refillTray();
+      renderTray();
+    }
+    if(isStuck()){
+      gameOver = true;
+      locked = false;
+      finalScore.textContent = 'Skor akhir: ' + score;
+      overlay.classList.add('show');
+      return;
+    }
+    locked = false;
+    renderTray();
+  }
+
+  function isStuck(){
+    for(const p of pieces){
+      if(!p) continue;
+      for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++) if(canPlace(p,r,c)) return false;
+    }
+    return true;
+  }
+
+  function updateHUD(){
+    scoreVal.textContent = score;
+    comboVal.textContent = combo;
+  }
+
+  let toastT;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(()=>toastEl.classList.remove('show'), 800);
+  }
+
+  function shake(){
+    gridEl.animate([
+      {transform:'translateX(0)'},
+      {transform:'translateX(-6px)'},
+      {transform:'translateX(6px)'},
+      {transform:'translateX(0)'}
+    ], {duration:180});
+  }
+
+  btnRestart.addEventListener('click', reset);
+  reset();
+})();
+</script>
+</body>
+</html>

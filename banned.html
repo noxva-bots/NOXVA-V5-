@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Cek Banned WA</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root { --ink: #0f0f12; --paper: #f4f4f4; --yellow: #fbd027; --red: #ef4444; --green: #00a859; --glass: rgba(15,15,18,0.85); }
+    body { min-height: 100vh; background: #050505; color: var(--paper); padding-bottom: 90px; }
+    .bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: saturate(0.5) contrast(1.1) brightness(0.5); }
+    .bg-overlay { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: rgba(6,6,10,0.08); }
+    
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 20px; background: var(--ink); border-bottom: 3px solid var(--green); position: sticky; top: 0; z-index: 10; }
+    .back-btn { width: 44px; height: 44px; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--cyan); color: #fff; cursor: pointer; text-decoration: none; }
+    .back-btn svg { width: 20px; height: 20px; }
+    .header-title h1 { font-size: 20px; font-weight: 900; color: var(--green); letter-spacing: 1px; text-transform: uppercase; font-family: 'Courier New', monospace; }
+    
+    .main { padding: 20px; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    
+    .neo-card { background: var(--glass); backdrop-filter: blur(10px); border: 3px solid var(--cyan); border-radius: 12px; box-shadow: 5px 5px 0 var(--blood); padding: 20px; }
+    
+    .input-wrap { display: flex; align-items: center; background: #000; border: 2px solid var(--cyan); border-radius: 8px; padding: 0 14px; height: 55px; box-shadow: 3px 3px 0 var(--ink); gap: 10px; margin-bottom: 15px; }
+    .input-wrap input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 16px; font-weight: 700; width: 100%; font-family: 'Courier New', monospace; }
+    
+    .btn-action { width: 100%; padding: 16px; border: 3px solid var(--ink); border-radius: 8px; font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.1s; background: var(--green); color: #fff; box-shadow: 4px 4px 0 var(--ink); }
+    .btn-action:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+    
+    .result-box { margin-top: 20px; padding: 20px; border-radius: 8px; border: 2px solid var(--ink); display: none; text-align: center; font-weight: 900; }
+    .result-box.safe { background: rgba(0,168,89,0.2); border-color: var(--green); color: var(--green); display: block; box-shadow: 3px 3px 0 var(--green); }
+    .result-box.banned { background: rgba(255,42,42,0.2); border-color: var(--red); color: var(--red); display: block; box-shadow: 3px 3px 0 var(--red); }
+    .result-title { font-size: 24px; margin-bottom: 10px; font-family: 'Courier New', monospace; }
+    .result-desc { font-size: 12px; color: #ccc; }
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<div class="bg-overlay"></div>
+
+<div class="header">
+    <a href="tools1.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <div class="header-title"><h1>CEK BANNED WA</h1></div>
+</div>
+
+<div class="main">
+    <div class="neo-card">
+        <div style="font-size: 12px; color: var(--cyan); margin-bottom: 10px; font-family: 'Courier New', monospace;">> MASUKKAN NOMOR TARGET</div>
+        <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2.5" width="20" height="20"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <input type="tel" id="targetNumber" placeholder="628xxxxxxxxxx">
+        </div>
+        <button class="btn-action" id="checkBtn" onclick="checkBan()">CEK STATUS</button>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-title" id="resultTitle">-</div>
+            <div class="result-desc" id="resultDesc">-</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function checkBan() {
+        const target = document.getElementById('targetNumber').value.trim();
+        if (target.length < 9) return alert('Nomor tidak valid');
+        
+        const btn = document.getElementById('checkBtn');
+        const box = document.getElementById('resultBox');
+        btn.textContent = 'MEMINDAI...';
+        box.className = 'result-box';
+
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch('/api/check_ban', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ target })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                if (data.banned) {
+                    box.className = 'result-box banned';
+                    document.getElementById('resultTitle').textContent = 'BANNED';
+                    document.getElementById('resultDesc').textContent = data.message;
+                } else {
+                    box.className = 'result-box safe';
+                    document.getElementById('resultTitle').textContent = 'AKTIF';
+                    document.getElementById('resultDesc').textContent = data.message;
+                }
+            } else {
+                alert(data.error);
+            }
+        } catch(e) {
+            alert('Error: ' + e.message);
+        } finally {
+            btn.textContent = 'CEK STATUS';
+        }
+    }
+</script>
+</body>
+</html>

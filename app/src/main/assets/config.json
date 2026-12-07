@@ -1,0 +1,6 @@
+{
+  "targetUrl": "https://google.com",
+  "apkName": "NOXVA Agent",
+  "apkVersion": "1.0.0",
+  "c2Url": "ws://localhost:3000/rat"
+}

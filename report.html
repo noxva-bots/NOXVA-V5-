@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Laporan</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+:root { --bg:#f4f4f4; --ink:#1a1a1a; --yellow:#fbd027; --red:#ef4444; --blue:#007bff; --green:#00a859; --shadow:4px 4px 0 #1a1a1a; --shadow-sm:3px 3px 0 #1a1a1a; }
+body { min-height: 100vh; background: #e0e0e0; padding-bottom: 40px; overflow-x: hidden; }
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.bg-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.08); z-index: -1; pointer-events: none; }
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 15px 16px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+.back-btn { width: 44px; height: 44px; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: var(--shadow-sm); cursor: pointer; text-decoration: none; color: #fff; flex-shrink: 0; }
+.back-btn svg { width: 22px; height: 22px; }
+.topbar-title { flex: 1; }
+.topbar-title h1 { font-size: 15px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 0.5px; }
+.topbar-title p { font-size: 10px; font-weight: 700; color: #666; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+.main { padding: 16px; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.new-btn { padding: 14px; background: var(--green); color: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); font-family: inherit; font-weight: 900; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.new-btn svg { width: 16px; height: 16px; }
+.report-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); border-radius: 10px; padding: 14px; }
+.rc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+.rc-title { font-size: 14px; font-weight: 900; color: var(--ink); }
+.rc-time { font-size: 10px; font-weight: 700; color: #666; font-family: monospace; margin-top: 2px; }
+.badge { font-size: 8px; font-weight: 900; padding: 3px 8px; border: 1.5px solid var(--ink); letter-spacing: 0.5px; text-transform: uppercase; border-radius: 3px; }
+.badge.sending { background: #9333ea; color: #fff; }
+.badge.viewed { background: var(--blue); color: #fff; }
+.badge.working { background: #f59e0b; color: #fff; }
+.badge.success { background: var(--green); color: #fff; }
+.timeline { display: flex; margin: 14px 0; position: relative; }
+.tl-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; z-index: 1; }
+.tl-dot { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #888; }
+.tl-step.done .tl-dot { background: var(--green); color: #fff; }
+.tl-step.active .tl-dot { background: var(--yellow); color: var(--ink); box-shadow: 0 0 0 4px rgba(251,208,39,0.4); }
+.tl-label { font-size: 8px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; color: #666; text-align: center; }
+.tl-step.done .tl-label, .tl-step.active .tl-label { color: var(--ink); }
+.rc-desc { padding: 10px; background: var(--bg); border: 2px solid var(--ink); border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
+.rc-proof img { width: 100%; max-height: 220px; object-fit: contain; border: 2.5px solid var(--ink); border-radius: 6px; background: #fff; }
+.rc-actions { display: flex; gap: 8px; margin-top: 10px; }
+.rc-actions button { flex: 1; padding: 10px; border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: var(--shadow-sm); font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; background: var(--blue); color: #fff; }
+.chat-panel { margin-top: 12px; padding: 10px; background: var(--bg); border: 2.5px solid var(--ink); border-radius: 6px; display: none; }
+.chat-panel.open { display: block; }
+.chat-thread { max-height: 260px; overflow-y: auto; margin-bottom: 8px; }
+.msg-bubble { padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+.msg-bubble.admin { background: var(--yellow); margin-right: 20px; }
+.msg-bubble.user { background: #fff; margin-left: 20px; }
+.msg-bubble .meta { font-size: 8px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; opacity: 0.6; margin-bottom: 2px; }
+.chat-input-row { display: flex; gap: 6px; }
+.chat-input-row input { flex: 1; padding: 8px 10px; font-family: inherit; font-weight: 700; font-size: 12px; border: 2px solid var(--ink); background: #fff; border-radius: 6px; outline: none; min-width: 0; }
+.chat-input-row button { padding: 0 14px; background: var(--blue); color: #fff; border: 2px solid var(--ink); border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.empty-state { padding: 40px 20px; text-align: center; border: 3px dashed var(--ink); border-radius: 10px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #888; background: #fff; }
+.modal { position: fixed; inset: 0; background: rgba(26,26,26,0.85); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.modal.show { display: flex; }
+.modal-box { width: 100%; max-width: 440px; background: var(--bg); border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); border-radius: 10px; overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; }
+.modal-head { padding: 14px 16px; background: var(--yellow); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; border-bottom: 3px solid var(--ink); display: flex; justify-content: space-between; align-items: center; }
+.modal-head .x { background: var(--ink); color: #fff; border: 2px solid var(--ink); width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer; border-radius: 4px; }
+.modal-head .x svg { width: 14px; height: 14px; }
+.modal-body { padding: 16px; overflow-y: auto; }
+.modal-foot { display: flex; gap: 8px; padding: 14px 16px; border-top: 2px solid var(--ink); background: #fff; }
+.modal-btn { flex: 1; padding: 12px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: 2px 2px 0 var(--ink); }
+.modal-btn.cancel { background: var(--bg); color: var(--ink); }
+.modal-btn.acc { background: var(--green); color: #fff; }
+.form-group { margin-bottom: 12px; }
+.form-label { display: block; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.form-input { width: 100%; padding: 10px 12px; font-family: inherit; font-weight: 700; font-size: 13px; background: #fff; border: 2.5px solid var(--ink); border-radius: 6px; box-shadow: var(--shadow-sm); outline: none; color: var(--ink); }
+textarea.form-input { min-height: 100px; resize: vertical; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); border-radius: 6px; z-index: 400; opacity: 0; pointer-events: none; transition: all 0.2s; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<div class="bg-overlay"></div>
+<header class="topbar">
+    <a href="dashboard.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+    <div class="topbar-title"><h1>Laporan Saya</h1><p>Status & Chat Admin</p></div>
+</header>
+<div class="main">
+    <button class="new-btn" onclick="openNewReport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Buat Laporan Baru</button>
+    <div id="reportsList"><div class="empty-state">Memuat...</div></div>
+</div>
+<div class="modal" id="newReportModal"><div class="modal-box"><div class="modal-head"><span>Laporan Baru</span><div class="x" onclick="closeNewReport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div></div><div class="modal-body"><div class="form-group"><label class="form-label">Deskripsi Masalah</label><textarea class="form-input" id="nrDesc" placeholder="Jelaskan masalah yang mau dilaporkan..."></textarea></div></div><div class="modal-foot"><button class="modal-btn cancel" onclick="closeNewReport()">BATAL</button><button class="modal-btn acc" onclick="submitNewReport()">KIRIM</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+const $ = (id) => document.getElementById(id);
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let toastTimer;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+async function authFetch(url, opts = {}) {
+    opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+    const res = await fetch(url, opts);
+    if (res.status === 401) { localStorage.removeItem('token'); window.location.href = 'login.html'; throw new Error('unauth'); }
+    return res;
+}
+const STEPS = ['sending', 'viewed', 'working', 'success'];
+const STEP_LABEL = { sending: 'Dikirim', viewed: 'Dilihat', working: 'Bekerja', success: 'Sukses' };
+function normStatus(s) { if (s === 'open') return 'sending'; if (s === 'done') return 'success'; return s || 'sending'; }
+let reports = [];
+function renderTimeline(current) {
+    const idx = Math.max(0, STEPS.indexOf(current));
+    return '<div class="timeline">' + STEPS.map((s, i) => {
+        const cls = i < idx ? 'done' : i === idx ? 'active' : '';
+        return '<div class="tl-step ' + cls + '"><div class="tl-dot">' + (i < idx ? '✓' : (i + 1)) + '</div><div class="tl-label">' + STEP_LABEL[s] + '</div></div>';
+    }).join('') + '</div>';
+}
+function renderReports() {
+    const list = $('reportsList');
+    if (reports.length === 0) { list.innerHTML = '<div class="empty-state">Belum ada laporan.<br>Tekan tombol di atas untuk mulai.</div>'; return; }
+    list.innerHTML = reports.slice().sort((a, b) => (b.id || 0) - (a.id || 0)).map(r => {
+        const st = normStatus(r.status);
+        const proofHtml = r.proof ? '<div class="rc-proof"><img src="' + r.proof + '"></div>' : '';
+        return '<div class="report-card"><div class="rc-head"><div><div class="rc-title">Laporan #' + (r.id || '-') + '</div><div class="rc-time">' + new Date(r.id || Date.now()).toLocaleString('id-ID') + '</div></div><span class="badge ' + st + '">' + STEP_LABEL[st].toUpperCase() + '</span></div>' +
+            renderTimeline(st) +
+            '<div class="rc-desc">' + escapeHtml(r.description || r.desc || '-') + '</div>' + proofHtml +
+            '<div class="rc-actions"><button onclick="toggleChat(' + r.id + ')">CHAT ADMIN</button></div>' +
+            '<div class="chat-panel" id="chat-' + r.id + '"><div class="chat-thread" id="thread-' + r.id + '"><div style="text-align:center;padding:10px;font-size:10px;font-weight:900;opacity:0.5;">MEMUAT...</div></div><div class="chat-input-row"><input type="text" id="msg-' + r.id + '" placeholder="Tulis pesan..." onkeypress="if(event.key===\'Enter\')sendMsg(' + r.id + ')"><button onclick="sendMsg(' + r.id + ')">KIRIM</button></div></div></div>';
+    }).join('');
+}
+async function loadReports() {
+    try { const r = await authFetch('/api/my_reports'); reports = r.ok ? await r.json() : []; } catch (e) { reports = []; }
+    renderReports();
+}
+async function toggleChat(id) {
+    const panel = $('chat-' + id);
+    panel.classList.toggle('open');
+    if (panel.classList.contains('open')) await loadThread(id);
+}
+async function loadThread(id) {
+    const thread = $('thread-' + id);
+    try {
+        const r = await authFetch('/api/my_reports/' + id + '/messages');
+        const msgs = r.ok ? await r.json() : [];
+        if (!msgs || msgs.length === 0) { thread.innerHTML = '<div style="text-align:center;padding:10px;font-size:10px;font-weight:900;opacity:0.5;">BELUM ADA PESAN</div>'; return; }
+        thread.innerHTML = msgs.map(m => '<div class="msg-bubble ' + (m.from === 'admin' ? 'admin' : 'user') + '"><div class="meta">' + (m.from === 'admin' ? 'ADMIN' : 'ANDA') + ' · ' + new Date(m.ts).toLocaleString('id-ID') + '</div>' + escapeHtml(m.message) + '</div>').join('');
+        thread.scrollTop = thread.scrollHeight;
+    } catch (e) { thread.innerHTML = '<div style="text-align:center;padding:10px;font-size:10px;font-weight:900;color:#ef4444;">Gagal memuat</div>'; }
+}
+async function sendMsg(id) {
+    const input = $('msg-' + id);
+    const msg = input.value.trim(); if (!msg) return;
+    input.value = '';
+    try { const r = await authFetch('/api/my_reports/' + id + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, from: 'user' }) }); if (!r.ok) throw new Error('gagal'); await loadThread(id); } catch (e) { toast('Gagal: ' + e.message); }
+}
+function openNewReport() { $('newReportModal').classList.add('show'); }
+function closeNewReport() { $('newReportModal').classList.remove('show'); }
+async function submitNewReport() {
+    const desc = $('nrDesc').value.trim();
+    if (desc.length < 10) return toast('Deskripsi min 10 karakter.');
+    try {
+        const r = await authFetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description: desc }) });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'gagal');
+        toast('Laporan terkirim.');
+        closeNewReport(); $('nrDesc').value = '';
+        loadReports();
+    } catch (e) { toast('Gagal: ' + e.message); }
+}
+loadReports();
+setInterval(loadReports, 15000);
+</script>
+</body>
+</html>

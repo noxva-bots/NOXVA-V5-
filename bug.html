@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Bug Sender</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+:root {
+    --ink: #0f0f12; --paper: #f4f4f4; --paper-2: #ececec;
+    --yellow: #fbd027; --orange: #ff8c00; --red: #ef4444; --blood: #ff2a2a;
+    --blue: #007bff; --cyan: #00e5ff; --green: #00a859; --lime: #a3e635; --purple: #a855f7;
+}
+body { min-height: 100vh; overflow-x: hidden; background: #06060a; padding-bottom: 90px; }
+.bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+.bg-overlay { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(circle at 20% 10%, rgba(251,208,39,0.14), transparent 45%), radial-gradient(circle at 80% 90%, rgba(255,42,42,0.16), transparent 45%), radial-gradient(circle at 50% 50%, rgba(0,229,255,0.06), transparent 55%), rgba(6,6,10,0.08); }
+.scanlines { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px); opacity: 0.18; }
+
+.neo-card { background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 5px 5px 0 var(--blood), inset 0 2px 0 rgba(255,255,255,0.9); position: relative; }
+.neo-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%); z-index: 0; }
+.neo-btn { background: var(--paper); border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; transition: 0.1s; }
+.neo-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.hidden { display: none !important; }
+
+.top-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 16px; position: relative; z-index: 10; }
+.menu-icon { width: 28px; height: 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+.menu-icon span { width: 100%; height: 3px; background: var(--paper); border-radius: 2px; box-shadow: 0 0 4px rgba(0,0,0,0.5); }
+.greeting { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--ink); background: var(--paper); padding: 5px 12px; border-radius: 20px; border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--blood); }
+.greeting::before { content: ""; width: 6px; height: 6px; background: var(--blood); border-radius: 50%; box-shadow: 0 0 8px var(--blood); animation: pulseDot 1.5s ease-in-out infinite; flex-shrink: 0; }
+@keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.18; } }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.icon-headset { width: 34px; height: 34px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+.icon-headset svg { width: 16px; height: 16px; color: var(--ink); }
+.avatar { width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid var(--ink); object-fit: cover; background: #ddd; box-shadow: 0 0 0 2px var(--yellow), 3px 3px 0 var(--ink); }
+
+.main-container { padding: 0 16px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 5; }
+.profile-card { display: flex; align-items: center; gap: 15px; padding: 12px 15px; }
+.profile-avatar { width: 55px; height: 55px; border-radius: 50%; border: 2.5px solid var(--ink); object-fit: cover; background: var(--yellow); box-shadow: 2px 2px 0 var(--ink); }
+.profile-info { display: flex; flex-direction: column; gap: 5px; position: relative; z-index: 1; }
+.profile-name { font-size: 17px; font-weight: 900; color: var(--ink); }
+.profile-tags { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: var(--ink); border: 1.5px solid var(--ink); padding: 3px 8px; border-radius: 6px; background: #fff; }
+.profile-tags span { color: #666; margin: 0 4px; }
+
+.banner-card { padding: 0; overflow: hidden; position: relative; height: 130px; }
+.banner-video { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.15) saturate(0.85); }
+.banner-text { position: absolute; bottom: 8px; left: 15px; font-size: 20px; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 var(--blood), -1px -1px 0 var(--ink); letter-spacing: 1px; text-transform: uppercase; }
+
+.section-label { font-size: 11px; font-weight: 900; color: var(--paper); text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
+.section-label svg { width: 14px; height: 14px; color: var(--yellow); filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5)); }
+.section-count { background: var(--ink); color: var(--yellow); font-size: 9px; padding: 1px 7px; border-radius: 3px; letter-spacing: 0.5px; text-shadow: none; font-weight: 900; }
+
+.input-wrap { display: flex; align-items: center; background: #fff; border: 2.5px solid var(--ink); border-radius: 8px; padding: 0 14px; height: 50px; box-shadow: 3px 3px 0 var(--ink); gap: 10px; transition: box-shadow 0.2s, border-color 0.2s; }
+.input-wrap:focus-within { border-color: var(--cyan); box-shadow: 3px 3px 0 var(--cyan), 0 0 0 3px rgba(0,229,255,0.12); }
+.input-wrap svg { width: 18px; height: 18px; color: var(--blue); flex-shrink: 0; }
+.input-wrap input, .input-wrap select { flex: 1; background: transparent; border: none; outline: none; color: var(--ink); font-size: 14px; font-weight: 700; width: 100%; appearance: none; min-width: 0; font-family: inherit; }
+.input-wrap input::placeholder { color: #999; font-weight: 500; }
+
+.payload-box { padding: 14px; position: relative; }
+.payload-box > * { position: relative; z-index: 1; }
+.payload-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.payload-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 1px; }
+.payload-title .check-icon { width: 20px; height: 20px; background: var(--green); border: 2px solid var(--ink); border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.payload-title .check-icon svg { width: 12px; height: 12px; }
+.target-toggle { display: flex; gap: 4px; padding: 3px; background: #fff; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); }
+.toggle-btn { padding: 6px 10px; background: transparent; border: 2px solid transparent; border-radius: 5px; font-family: inherit; font-weight: 900; font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: #666; transition: 0.1s; }
+.toggle-btn svg { width: 12px; height: 12px; }
+.toggle-btn.active { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
+
+.bug-carousel { position: relative; background: #e4e4e4; border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: inset 0 0 0 2px #fff, inset 0 3px 8px rgba(0,0,0,0.08); padding: 8px 6px 12px; overflow: hidden; }
+.bug-scroll { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 6px 26px; min-height: 144px; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-padding: 0 26px; }
+.bug-scroll::-webkit-scrollbar { display: none; }
+.bug-tile { flex: 0 0 140px; width: 140px; height: 132px; border: 2.5px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; scroll-snap-align: start; transition: transform 0.15s ease, box-shadow 0.15s ease, border-width 0.1s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; position: relative; font-family: inherit; text-align: center; user-select: none; overflow: hidden; }
+.bug-tile:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.bug-tile.active { border-width: 4px; box-shadow: 5px 5px 0 var(--ink); transform: translateY(-2px); }
+.bug-tile .check { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; background: var(--green); border: 2px solid var(--ink); border-radius: 50%; display: none; place-items: center; color: #fff; z-index: 3; }
+.bug-tile.active .check { display: grid; }
+.bug-tile .check svg { width: 12px; height: 12px; }
+.bug-tile .tile-icon { width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 50%; flex-shrink: 0; }
+.bug-tile .tile-icon svg { width: 16px; height: 16px; }
+.bug-tile .tile-name { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.2; word-break: break-word; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; }
+.bug-tile .tile-tag { font-size: 7px; font-weight: 900; letter-spacing: 0.5px; padding: 2px 7px; border: 1.5px solid var(--ink); border-radius: 3px; background: rgba(15,15,18,0.9); color: #fff; text-transform: uppercase; }
+.bug-empty { flex: 1 0 100%; min-height: 132px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: #888; padding: 20px; text-align: center; }
+.carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 42px; background: var(--yellow); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 5px; display: grid; place-items: center; cursor: pointer; z-index: 4; box-shadow: 2px 2px 0 var(--ink); transition: opacity 0.15s ease; }
+.carousel-arrow.left { left: 3px; }
+.carousel-arrow.right { right: 3px; }
+.carousel-arrow svg { width: 14px; height: 14px; }
+.carousel-arrow:disabled { opacity: 0.25; cursor: not-allowed; }
+.bug-dots { display: flex; justify-content: center; gap: 5px; margin-top: 10px; flex-wrap: wrap; min-height: 10px; }
+.bug-dot { width: 7px; height: 7px; border: 1.5px solid var(--ink); background: #999; border-radius: 50%; cursor: pointer; padding: 0; transition: background 0.15s ease, transform 0.15s ease; }
+.bug-dot.active { background: var(--yellow); transform: scale(1.35); box-shadow: 0 0 6px var(--yellow); }
+
+.sender-section { padding: 14px; }
+.sender-section > * { position: relative; z-index: 1; }
+.sender-tabs { display: flex; gap: 10px; margin-bottom: 10px; }
+.sender-tab { flex: 1; padding: 14px 10px; background: #fff; border: 2.5px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: 0.1s; }
+.sender-tab:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.sender-tab.active { background: linear-gradient(135deg, var(--yellow), #ffb800); }
+.sender-tab.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.sender-tab svg { width: 22px; height: 22px; color: var(--ink); }
+.sender-tab .st-title { font-size: 12px; font-weight: 900; color: var(--ink); text-transform: uppercase; letter-spacing: 0.5px; }
+.sender-tab .st-sub { font-size: 10px; font-weight: 700; color: #666; }
+.sender-tab .st-sub.green { color: var(--green); }
+.sender-tab .st-sub.red { color: var(--blood); }
+
+.limit-info { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; box-shadow: 2px 2px 0 var(--ink); font-size: 11px; font-weight: 800; color: var(--ink); }
+.limit-info svg { width: 14px; height: 14px; flex-shrink: 0; }
+.limit-info.warn { border-color: var(--blood); color: var(--blood); background: #fff5f5; box-shadow: 2px 2px 0 var(--blood); }
+.limit-info.ok { border-color: var(--green); color: var(--ink); background: #f0fdf4; box-shadow: 2px 2px 0 var(--green); }
+.limit-info.bad { border-color: #666; color: #666; background: var(--paper-2); box-shadow: 2px 2px 0 #666; }
+
+.lock-fields { background: linear-gradient(180deg, #fff5f5, #ffe0e0); border: 3px solid var(--blood); border-radius: 12px; box-shadow: 4px 4px 0 var(--blood); padding: 14px; display: none; }
+.lock-fields.show { display: block; }
+.lock-fields .lf-title { color: var(--blood); font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.lock-fields .lf-title svg { width: 14px; height: 14px; }
+.lock-fields .lf-hint { font-size: 10px; font-weight: 700; color: #666; margin-bottom: 10px; line-height: 1.5; }
+.lock-fields .lf-group { margin-bottom: 8px; }
+.lock-fields .lf-group:last-child { margin-bottom: 0; }
+.lock-fields .lf-label { display: block; font-size: 9px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--blood); margin-bottom: 4px; }
+.lock-fields .input-wrap { background: #fff; border: 2px solid var(--blood); box-shadow: 2px 2px 0 var(--blood); height: 44px; }
+.lock-fields .input-wrap svg { color: var(--blood); }
+
+.send-btn { width: 100%; height: 55px; border-radius: 8px; border: 2.5px solid var(--ink); background: linear-gradient(135deg, var(--yellow), #ffb800); color: var(--ink); font-size: 15px; font-weight: 900; letter-spacing: 1.5px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: 0.1s; margin-top: 5px; position: relative; overflow: hidden; }
+.send-btn::before { content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent); transition: left 0.7s ease; pointer-events: none; }
+@media (hover: hover) { .send-btn:not(:disabled):hover::before { left: 100%; } }
+.send-btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.send-btn:disabled { opacity: 0.18; cursor: not-allowed; }
+.send-btn svg { width: 18px; height: 18px; position: relative; z-index: 1; }
+
+#sendLoader { position: fixed; inset: 0; background: rgba(15, 15, 18, 0.92); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+.loader-box { width: 85%; max-width: 350px; border: 3px solid var(--ink); background: var(--paper); padding: 20px; border-radius: 12px; box-shadow: 5px 5px 0 var(--yellow), 0 0 40px rgba(251,208,39,0.25); position: relative; overflow: hidden; }
+.loader-box::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,229,255,0.04) 2px, rgba(0,229,255,0.04) 4px); }
+.term-text { color: var(--blue); font-size: 11px; text-align: left; margin-bottom: 10px; min-height: 60px; line-height: 1.6; font-weight: 700; font-family: 'Courier New', monospace; position: relative; z-index: 1; }
+.progress-bar-bg { width: 100%; height: 12px; background: #ddd; border-radius: 6px; overflow: hidden; margin-bottom: 12px; border: 2.5px solid var(--ink); position: relative; z-index: 1; }
+.progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--lime)); transition: width 0.1s linear; }
+.percent-text { color: var(--ink); font-size: 22px; font-weight: 900; text-align: right; position: relative; z-index: 1; font-family: 'Courier New', monospace; }
+.status-title { color: var(--blood); font-size: 13px; font-weight: 900; text-align: center; margin-bottom: 10px; display: none; position: relative; z-index: 1; letter-spacing: 1px; }
+.status-title.success { color: var(--green); }
+
+/* === SIDEBAR === */
+.sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.25s; backdrop-filter: blur(4px); }
+.sidebar-overlay.active { opacity: 1; pointer-events: auto; }
+.sidebar { position: fixed; top: 0; left: -330px; width: 300px; height: 100vh; background: linear-gradient(180deg, #f4f4f4 0%, #e6e6e6 100%); border-right: 3px solid var(--ink); z-index: 1000; transition: left 0.28s cubic-bezier(0.4,0,0.2,1); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; box-shadow: 8px 0 30px rgba(0,0,0,0.4); }
+.sidebar.active { left: 0; }
+.sidebar-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; border-bottom: 3px solid var(--ink); margin-bottom: 20px; }
+.sidebar-brand { font-size: 18px; font-weight: 900; color: var(--ink); letter-spacing: 1px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--yellow); }
+.sidebar-close { width: 34px; height: 34px; background: linear-gradient(135deg, var(--yellow), #ffb800); border: 2.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 900; font-size: 16px; box-shadow: 2px 2px 0 var(--ink); transition: 0.15s; }
+.sidebar-close:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.sidebar-user { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2.5px solid var(--ink); border-radius: 10px; background: linear-gradient(135deg, #fff, #f0f0f0); margin-bottom: 20px; box-shadow: 3px 3px 0 var(--ink); }
+.sidebar-user-avatar { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid var(--ink); object-fit: cover; background: var(--yellow); box-shadow: 0 0 0 2px var(--cyan); }
+.sidebar-user-info { display: flex; flex-direction: column; min-width: 0; }
+.sidebar-user-name { font-size: 14px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-user-role { font-size: 10px; font-weight: 900; color: var(--cyan); letter-spacing: 1px; text-transform: uppercase; }
+.sidebar-link { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2.5px solid var(--ink); border-radius: 8px; margin-bottom: 10px; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 13px; background: linear-gradient(180deg, #fff, #f0f0f0); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; transition: 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+.sidebar-link:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.sidebar-link svg { width: 20px; height: 20px; color: var(--blue); flex-shrink: 0; }
+.sidebar-link.logout { background: linear-gradient(135deg, var(--red), var(--blood)); color: #fff; margin-top: 20px; border-color: var(--ink); }
+.sidebar-link.logout svg { color: #fff; }
+
+/* === BOTTOM NAV (5 flat items) === */
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: linear-gradient(180deg, #1a1a1a 0%, var(--ink) 100%); border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-between; z-index: 30; padding-bottom: env(safe-area-inset-bottom); padding-left: 8px; padding-right: 8px; box-shadow: 0 -4px 20px rgba(255,42,42,0.15); }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 800; text-decoration: none; height: 100%; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.3px; }
+.nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; transition: 0.25s; }
+.nav-icon { width: 24px; height: 24px; }
+.nav-item.active { color: var(--yellow); }
+.nav-item.active .nav-icon-wrap { background: linear-gradient(135deg, var(--yellow), #ffb800); border: 2.5px solid #000; border-radius: 50%; width: 44px; height: 44px; margin-top: -20px; box-shadow: 0 -2px 0 #000, 0 0 20px rgba(251,208,39,0.6); }
+.nav-item.active .nav-icon { color: var(--ink); }
+
+/* === EDIT MODAL === */
+.edit-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+.edit-modal.show { display: flex; }
+.edit-box { background: linear-gradient(180deg, var(--paper), var(--paper-2)); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--blood), 0 0 40px rgba(251,208,39,0.25); width: 90%; max-width: 380px; padding: 22px; }
+.edit-title { font-size: 16px; font-weight: 900; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink); }
+</style>
+</head>
+<body>
+<img class="bg-img" src="background.jpg" alt="">
+<div class="bg-overlay"></div>
+<div class="scanlines"></div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-brand">NOXVA MENU</div>
+        <div class="sidebar-close" onclick="closeSidebar()">✕</div>
+    </div>
+    <div class="sidebar-user">
+        <img src="avatar.png" class="sidebar-user-avatar" id="sbAvatar" onerror="this.src='https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg'">
+        <div class="sidebar-user-info">
+            <span class="sidebar-user-name" id="sidebarUsername">Loading...</span>
+            <span class="sidebar-user-role" id="sidebarRole">MEMBER</span>
+        </div>
+    </div>
+    <a href="change_password.html" class="sidebar-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Ganti Password
+    </a>
+    <a href="create_account.html" class="sidebar-link" id="beliAkunLink" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Beli Akun
+    </a>
+    <a href="admin_panel.html" class="sidebar-link" id="adminPanelLink" style="display:none; background:linear-gradient(135deg,#ff3b5c,var(--blood)); color:#fff; border-color:var(--ink);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        Admin Panel
+    </a>
+    <div class="sidebar-link" onclick="openEditProfile()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M18 8l3 3-6 6h-3v-3l6-6z"/></svg>
+        Edit Profile
+    </div>
+    <div class="sidebar-link logout" onclick="logout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+    </div>
+</aside>
+
+<div class="top-header">
+    <div class="menu-icon" onclick="openSidebar()"><span></span><span></span><span></span></div>
+    <div class="greeting">Hello, <span id="headerUsername">...</span></div>
+    <div class="header-right">
+        <div class="icon-headset" onclick="window.location.href='pairing.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+        <img src="avatar.png" class="avatar" id="topAvatar" alt="Profile" onerror="this.src='https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg'">
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="neo-card profile-card">
+        <img src="avatar.png" class="profile-avatar" id="profileAvatarImg" alt="User" onerror="this.src='https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg'">
+        <div class="profile-info"><div class="profile-name" id="profileUsername">Loading...</div><div class="profile-tags">Exp: <span id="profileExpiry">...</span> <span>|</span> <span id="profileRole">MEMBER</span></div></div>
+    </div>
+    <div class="neo-card banner-card">
+        
+        <div class="banner-text">NOXVA BUG</div>
+    </div>
+
+    <div>
+        <div class="section-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> TARGET / LINK</div>
+        <div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><input type="text" id="targetNumber" placeholder="628xxxxxxxxxx"></div>
+    </div>
+
+    <div class="neo-card payload-box">
+        <div class="payload-header">
+            <div class="payload-title">
+                <div class="check-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><polyline points="20 6 9 17 4 12"/></svg></div>
+                PILIH BUG
+                <span class="section-count" id="bugCount">0</span>
+            </div>
+            <div class="target-toggle">
+                <button type="button" class="toggle-btn active" data-type="private" id="btnTypePrivate">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>PRIVATE
+                </button>
+                <button type="button" class="toggle-btn" data-type="group" id="btnTypeGroup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>GROUP
+                </button>
+            </div>
+        </div>
+        <div class="bug-carousel">
+            <button type="button" class="carousel-arrow left" id="carouselLeft" onclick="scrollBugs(-1)" aria-label="Sebelumnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="bug-scroll" id="bugScroll">
+                <div class="bug-empty">Memuat...</div>
+            </div>
+            <button type="button" class="carousel-arrow right" id="carouselRight" onclick="scrollBugs(1)" aria-label="Berikutnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+        <div class="bug-dots" id="bugDots"></div>
+    </div>
+
+    <div class="lock-fields" id="lockFields">
+        <div class="lf-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            PENGATURAN LOCK CHAT
+        </div>
+        <div class="lf-hint">Pesan akan muncul di layar target. Password dipakai target untuk membuka kunci.</div>
+        <div class="lf-group">
+            <label class="lf-label">Pesan Lock</label>
+            <div class="input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <input type="text" id="lockName" placeholder="WhatsApp anda telah dikunci oleh NOXVA" maxlength="100" autocomplete="off">
+            </div>
+        </div>
+        <div class="lf-group">
+            <label class="lf-label">Password Unlock</label>
+            <div class="input-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="text" id="lockPassword" placeholder="12" maxlength="32" autocomplete="off">
+            </div>
+        </div>
+    </div>
+
+    <div class="neo-card sender-section">
+        <div class="section-label" style="color:var(--ink); text-shadow:none; margin-bottom:10px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            PILIH SENDER
+        </div>
+        <div class="sender-tabs">
+            <div class="sender-tab active" id="tabPrivate" onclick="setSenderType('private')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <div class="st-title">Pribadi</div>
+                <div class="st-sub" id="privateSub">Cek...</div>
+            </div>
+            <div class="sender-tab" id="tabGlobal" onclick="setSenderType('global')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <div class="st-title">Global</div>
+                <div class="st-sub" id="globalSub">Cek...</div>
+            </div>
+        </div>
+        <div class="input-wrap hidden" id="privateSenderWrap" style="height:45px; padding:0 10px; margin-bottom:10px;">
+            <select id="privateSenderSelect" style="font-size:13px;">
+                <option value="">-- Pilih Sender --</option>
+            </select>
+        </div>
+        <div class="limit-info" id="limitInfo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span id="limitText">Memuat info limit...</span>
+        </div>
+    </div>
+
+    <div id="customTextWrap">
+        <div class="section-label">CUSTOM TEXT</div>
+        <div class="input-wrap" style="height: 45px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><input type="text" id="customText" placeholder="Ketik pesan..." style="font-size: 13px;"></div>
+    </div>
+    <button class="send-btn" id="sendBugBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> SEND BUG</button>
+    <p id="dispatchHint" style="text-align: center; font-size: 11px; color: var(--paper); font-weight: 800; margin-bottom: 10px; text-shadow: 1px 1px 2px #000;">Lengkapi target, payload, dan sender.</p>
+</div>
+
+<div id="sendLoader">
+  <div class="loader-box">
+    <div class="status-title" id="loaderTitle">SYSTEM EXECUTION</div>
+    <div class="term-text" id="termText"></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+    <div class="percent-text" id="percentText">0%</div>
+  </div>
+</div>
+
+<div class="edit-modal" id="editProfileModal">
+  <div class="edit-box">
+    <div class="edit-title"><span>Edit Profil</span><span style="cursor:pointer; font-size:20px;" onclick="document.getElementById('editProfileModal').classList.remove('show')">✕</span></div>
+    <div style="text-align:center; margin-bottom:15px;">
+        <img id="editAvatarPreview" src="" style="width:82px;height:82px;border-radius:50%;object-fit:cover;border:3px solid var(--ink);background:#ddd;box-shadow:0 0 0 3px var(--yellow), 3px 3px 0 var(--ink);">
+        <input type="file" id="editAvatarFile" accept="image/*" style="display:none;" onchange="previewAvatar(this)">
+        <br><button class="neo-btn" style="padding:8px 14px; font-size:11px; margin-top:10px; font-weight:900; letter-spacing:0.5px;" onclick="document.getElementById('editAvatarFile').click()">GANTI FOTO</button>
+    </div>
+    <input type="text" id="editDisplayName" class="neo-btn" style="width:100%; padding:12px; margin-bottom:12px; border:2.5px solid var(--ink); font-weight:900; font-family:inherit; font-size:13px; outline:none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.08), 3px 3px 0 var(--ink);" placeholder="Nama Tampilan">
+    <button class="neo-btn" style="width:100%; padding:13px; background:linear-gradient(135deg,var(--yellow),#ffb800); font-weight:900; text-transform:uppercase; letter-spacing:1px; font-size:13px;" onclick="saveProfile()">SIMPAN</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+    <a href="dashboard.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <span>Dashboard</span>
+    </a>
+    <a href="RAT.html" class="nav-item">
+        <div class="nav-icon-wrap">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="14" rx="2"/>
+                <line x1="8" y1="22" x2="16" y2="22"/>
+                <line x1="12" y1="18" x2="12" y2="22"/>
+                <circle cx="12" cy="11" r="3"/>
+                <circle cx="11" cy="10.3" r="0.6" fill="currentColor" stroke="none"/>
+                <circle cx="13" cy="10.3" r="0.6" fill="currentColor" stroke="none"/>
+                <line x1="11" y1="12.5" x2="13" y2="12.5"/>
+            </svg>
+        </div>
+        <span>RAT</span>
+    </a>
+    <a href="informasi.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
+        <span>Info</span>
+    </a>
+    <a href="bug.html" class="nav-item active">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7V4M15 7V4"/><path d="M4 11h3M17 11h3M4 16h3M17 16h3"/></svg></div>
+        <span>Bug</span>
+    </a>
+    <a href="tools1.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+        <span>Tools</span>
+    </nav>
+</nav>
+
+<script>
+const state = { token: localStorage.getItem('token') || '', senderType: 'private', targetType: 'private', selectedBug: '', userRole: '', globalLimit: 0, globalUsed: 0, privateSenders: [], globalCount: 0 };
+const $ = (id) => document.getElementById(id);
+let allBugs = [];
+
+if (!state.token) { alert('Sesi tidak ditemukan.'); window.location.href = 'login.html'; }
+
+/* JWT decode (proper payload extraction) */
+let currentUsername = 'User';
+let currentRole = 'MEMBER';
+try {
+    const parts = state.token.split('.');
+    if (parts.length >= 2) {
+        let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        b64 += '='.repeat((4 - b64.length % 4) % 4);
+        const jsonPayload = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+        const payload = JSON.parse(jsonPayload);
+        if (payload.u || payload.username) currentUsername = payload.u || payload.username;
+        if (payload.r || payload.role) currentRole = String(payload.r || payload.role).toUpperCase();
+    }
+} catch(e) {}
+
+/* Profile state */
+let userProfile = JSON.parse(localStorage.getItem('noxva_profile') || '{}');
+if (!userProfile[currentUsername]) userProfile[currentUsername] = { avatar: '', displayName: currentUsername.toUpperCase() };
+let myProfile = userProfile[currentUsername];
+
+function refreshProfileUI() {
+    $('headerUsername').textContent = myProfile.displayName || currentUsername;
+    $('profileUsername').textContent = myProfile.displayName || currentUsername;
+    $('sidebarUsername').textContent = myProfile.displayName || currentUsername;
+    $('sidebarRole').textContent = currentRole;
+    if (myProfile.avatar) {
+        $('topAvatar').src = myProfile.avatar;
+        $('sbAvatar').src = myProfile.avatar;
+        $('profileAvatarImg').src = myProfile.avatar;
+    }
+}
+refreshProfileUI();
+
+/* Role visibility */
+function applyRoleVisibility() {
+    const isAdmin = currentRole === 'ADMIN';
+    const isSeller = currentRole === 'SELLER';
+    $('beliAkunLink').style.display = (isAdmin || isSeller) ? 'flex' : 'none';
+    $('adminPanelLink').style.display = isAdmin ? 'flex' : 'none';
+}
+applyRoleVisibility();
+
+function openSidebar() { $('sidebar').classList.add('active'); $('sidebarOverlay').classList.add('active'); }
+function closeSidebar() { $('sidebar').classList.remove('active'); $('sidebarOverlay').classList.remove('active'); }
+async function logout() {
+    try { await fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + state.token } }); } catch(e) {}
+    localStorage.removeItem('token'); window.location.href = 'login.html';
+}
+
+function openEditProfile() {
+    closeSidebar();
+    $('editDisplayName').value = myProfile.displayName;
+    $('editAvatarPreview').src = myProfile.avatar || 'https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg';
+    $('editProfileModal').classList.add('show');
+}
+function previewAvatar(input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => { $('editAvatarPreview').src = e.target.result; };
+    reader.readAsDataURL(file);
+}
+function saveProfile() {
+    const newName = $('editDisplayName').value.trim();
+    const newAvatar = $('editAvatarPreview').src;
+    myProfile.displayName = newName || currentUsername;
+    myProfile.avatar = newAvatar.startsWith('data:') ? newAvatar : myProfile.avatar;
+    userProfile[currentUsername] = myProfile;
+    localStorage.setItem('noxva_profile', JSON.stringify(userProfile));
+    refreshProfileUI();
+    $('editProfileModal').classList.remove('show');
+}
+
+/* Bug sender logic (preserved) */
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isGroupBug(name) { const n = String(name).toLowerCase(); return n.includes('grup') || n.includes('gb'); }
+function isGlobalEligible(name) { return ['blank.js', 'delay.js', 'crash.js'].includes(String(name).toLowerCase()); }
+function isLockBug(name) { return String(name).toLowerCase().startsWith('lock_chat'); }
+
+const BUG_PALETTE = [
+    { bg: '#fbd027', t: '#1a1a1a', i: '#1a1a1a', ic: '#fbd027' },
+    { bg: '#00a859', t: '#ffffff', i: '#ffffff', ic: '#00a859' },
+    { bg: '#007bff', t: '#ffffff', i: '#ffffff', ic: '#007bff' },
+    { bg: '#ef4444', t: '#ffffff', i: '#ffffff', ic: '#ef4444' },
+    { bg: '#9333ea', t: '#ffffff', i: '#ffffff', ic: '#9333ea' },
+    { bg: '#f59e0b', t: '#1a1a1a', i: '#1a1a1a', ic: '#f59e0b' },
+    { bg: '#06b6d4', t: '#1a1a1a', i: '#1a1a1a', ic: '#06b6d4' },
+    { bg: '#ec4899', t: '#ffffff', i: '#ffffff', ic: '#ec4899' },
+    { bg: '#a3e635', t: '#1a1a1a', i: '#1a1a1a', ic: '#65a30d' },
+    { bg: '#8b5cf6', t: '#ffffff', i: '#ffffff', ic: '#8b5cf6' }
+];
+
+(function loadLockPrefs() {
+    try {
+        const n = localStorage.getItem('noxva_lock_name');
+        const p = localStorage.getItem('noxva_lock_pass');
+        if (n) $('lockName').value = n;
+        if (p) $('lockPassword').value = p;
+    } catch (e) {}
+})();
+function saveLockPrefs() {
+    try {
+        localStorage.setItem('noxva_lock_name', $('lockName').value.trim());
+        localStorage.setItem('noxva_lock_pass', $('lockPassword').value.trim());
+    } catch (e) {}
+}
+$('lockName').addEventListener('input', () => { saveLockPrefs(); refreshGate(); });
+$('lockPassword').addEventListener('input', () => { saveLockPrefs(); refreshGate(); });
+
+function updateLockFields() {
+    const showLock = isLockBug(state.selectedBug);
+    $('lockFields').classList.toggle('show', showLock);
+    $('customTextWrap').classList.toggle('hidden', showLock);
+}
+
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (btn.classList.contains('active')) return;
+        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.targetType = btn.dataset.type;
+        if (state.targetType === 'group') {
+            $('targetNumber').placeholder = "https://chat.whatsapp.com/...";
+            $('targetNumber').type = "text";
+        } else {
+            $('targetNumber').placeholder = "628xxxxxxxxxx";
+            $('targetNumber').type = "tel";
+            $('targetNumber').value = $('targetNumber').value.replace(/\D/g, '');
+        }
+        renderBugs();
+    });
+});
+
+async function api(endpoint, options = {}) {
+    options.headers = { ...options.headers, 'Authorization': `Bearer ${state.token}` };
+    const res = await fetch(endpoint, options);
+    if (res.status === 401) { alert('Sesi habis.'); localStorage.removeItem('token'); window.location.href = 'login.html'; throw new Error('Unauthorized'); }
+    return res;
+}
+
+async function loadBugs() {
+    try {
+        const res = await api('/api/features'); const data = await res.json();
+        if (!Array.isArray(data)) throw new Error(data.error || 'Gagal memuat data bugs.');
+        allBugs = data;
+        $('dispatchHint').style.color = 'var(--paper)';
+        $('dispatchHint').textContent = 'Lengkapi target, payload, dan sender.';
+        renderBugs();
+    } catch (e) {
+        $('bugScroll').innerHTML = '<div class="bug-empty" style="color:var(--blood);">ERROR: ' + escapeHtml(e.message) + '</div>';
+        $('bugDots').innerHTML = ''; $('bugCount').textContent = '0';
+        $('dispatchHint').textContent = 'Gagal memuat bugs.'; $('dispatchHint').style.color = 'var(--blood)';
+    }
+}
+
+function renderBugs() {
+    const scroll = $('bugScroll');
+    if (!scroll) return;
+    scroll.innerHTML = '';
+    let filtered = allBugs.filter(f => state.targetType === 'group' ? isGroupBug(f) : !isGroupBug(f));
+    if (state.senderType === 'global' && state.targetType === 'private') {
+        filtered = filtered.filter(f => isGlobalEligible(f));
+    }
+    $('bugCount').textContent = filtered.length;
+    if (filtered.length === 0) {
+        scroll.innerHTML = '<div class="bug-empty">-- TIDAK ADA BUG SESUAI FILTER --</div>';
+        state.selectedBug = '';
+        $('bugDots').innerHTML = '';
+        updateLockFields();
+        refreshGate();
+        return;
+    }
+    if (!filtered.includes(state.selectedBug)) state.selectedBug = filtered[0];
+
+    filtered.forEach((f, idx) => {
+        const name = f.replace(/\.js$/i, '');
+        const color = BUG_PALETTE[idx % BUG_PALETTE.length];
+        let tag = 'PRIVATE';
+        if (isGroupBug(f)) tag = 'GROUP';
+        else if (isGlobalEligible(f)) tag = 'GLOBAL';
+        else if (isLockBug(f)) tag = 'LOCK';
+
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'bug-tile' + (state.selectedBug === f ? ' active' : '');
+        tile.dataset.file = f;
+        tile.style.background = color.bg;
+        tile.style.color = color.t;
+        tile.innerHTML =
+            '<div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+            '<div class="tile-icon" style="background:' + color.i + '; color:' + color.ic + ';">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+            '</div>' +
+            '<div class="tile-name">' + escapeHtml(name).toUpperCase() + '</div>' +
+            '<div class="tile-tag">' + tag + '</div>';
+        tile.addEventListener('click', () => selectBug(f, tile));
+        scroll.appendChild(tile);
+    });
+
+    renderDots(filtered);
+    updateLockFields();
+    requestAnimationFrame(() => {
+        updateArrows();
+        const active = scroll.querySelector('.bug-tile.active');
+        if (active) active.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+        peekHint();
+    });
+    refreshGate();
+}
+
+function selectBug(file, tile) {
+    state.selectedBug = file;
+    document.querySelectorAll('.bug-tile').forEach(t => t.classList.toggle('active', t.dataset.file === file));
+    renderDots(); updateArrows();
+    updateLockFields();
+    if (tile) tile.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    refreshGate();
+}
+
+function renderDots(list) {
+    const dots = $('bugDots'); if (!dots) return; dots.innerHTML = '';
+    let files = list;
+    if (!files) files = Array.from(document.querySelectorAll('.bug-tile')).map(t => t.dataset.file);
+    files.forEach(f => {
+        const d = document.createElement('button'); d.type = 'button';
+        d.className = 'bug-dot' + (state.selectedBug === f ? ' active' : '');
+        d.addEventListener('click', () => {
+            const t = Array.from(document.querySelectorAll('.bug-tile')).find(x => x.dataset.file === f);
+            if (t) selectBug(f, t);
+        });
+        dots.appendChild(d);
+    });
+}
+
+function scrollBugs(dir) { const el = $('bugScroll'); if (el) el.scrollBy({ left: dir * 300, behavior: 'smooth' }); }
+function updateArrows() { const el = $('bugScroll'); const l = $('carouselLeft'); const r = $('carouselRight'); if (!el || !l || !r) return; const m = el.scrollWidth - el.clientWidth; l.disabled = el.scrollLeft <= 2; r.disabled = el.scrollLeft >= m - 2; }
+function peekHint() { const el = $('bugScroll'); if (!el || el.dataset.hinted === '1' || el.scrollWidth <= el.clientWidth + 20) return; el.dataset.hinted = '1'; setTimeout(() => { try { el.scrollTo({ left: 48, behavior: 'smooth' }); setTimeout(() => { try { el.scrollTo({ left: 0, behavior: 'smooth' }); } catch(e){} }, 500); } catch(e) {} }, 400); }
+
+const bugScrollEl = $('bugScroll');
+if (bugScrollEl) bugScrollEl.addEventListener('scroll', updateArrows, { passive: true });
+window.addEventListener('resize', updateArrows);
+
+function setSenderType(type) {
+    if (type === 'global' && state.globalLimit === 0) { alert('Role Anda tidak memiliki akses ke sender global.'); return; }
+    state.senderType = type;
+    $('tabPrivate').classList.toggle('active', type === 'private');
+    $('tabGlobal').classList.toggle('active', type === 'global');
+    $('privateSenderWrap').classList.toggle('hidden', type !== 'private');
+    renderBugs();
+    refreshGate();
+}
+
+async function checkStatus() {
+    try {
+        const res = await api('/api/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        state.userRole = data.role || '';
+        state.globalLimit = data.limit || 0;
+        state.globalUsed = data.used || 0;
+        state.privateSenders = data.privateSenders || [];
+        state.globalCount = data.globalCount || 0;
+        currentRole = (data.role || 'member').toUpperCase();
+        $('profileRole').textContent = currentRole;
+        $('profileExpiry').textContent = data.expiry || 'N/A';
+        $('sidebarRole').textContent = currentRole;
+        applyRoleVisibility();
+
+        const pSub = $('privateSub');
+        if (state.privateSenders.length === 0) { pSub.textContent = 'Kosong'; pSub.className = 'st-sub red'; }
+        else {
+            const online = state.privateSenders.filter(s => s.status === 'online').length;
+            pSub.textContent = online + '/' + state.privateSenders.length + ' online';
+            pSub.className = 'st-sub ' + (online > 0 ? 'green' : 'red');
+        }
+        const gSub = $('globalSub');
+        gSub.textContent = state.globalCount + ' online';
+        gSub.className = 'st-sub ' + (state.globalCount > 0 ? 'green' : 'red');
+        const tabGlobal = $('tabGlobal');
+        if (state.globalLimit === 0) { tabGlobal.classList.add('disabled'); if (state.senderType === 'global') setSenderType('private'); }
+        else tabGlobal.classList.remove('disabled');
+        const lim = $('limitInfo'); const txt = $('limitText'); lim.classList.remove('ok','warn','bad');
+        if (state.globalLimit === 0) { lim.classList.add('bad'); txt.textContent = 'Role ' + currentRole + ' tidak punya akses sender global.'; }
+        else {
+            const sisa = Math.max(0, state.globalLimit - state.globalUsed);
+            txt.textContent = 'Sisa kirim global hari ini: ' + sisa + ' / ' + state.globalLimit;
+            if (sisa === 0) lim.classList.add('warn'); else lim.classList.add('ok');
+        }
+        const sel = $('privateSenderSelect'); const prev = sel.value;
+        sel.innerHTML = '<option value="">-- Pilih Sender --</option>';
+        state.privateSenders.forEach(s => {
+            const opt = document.createElement('option'); opt.value = s.number; opt.textContent = s.number + ' (' + s.status + ')';
+            if (s.status !== 'online') opt.disabled = true;
+            sel.appendChild(opt);
+        });
+        if (prev && state.privateSenders.some(s => s.number === prev)) sel.value = prev;
+        else if (state.privateSenders.length > 0) {
+            const onlineOne = state.privateSenders.find(s => s.status === 'online');
+            if (onlineOne) sel.value = onlineOne.number;
+        }
+        refreshGate();
+    } catch (e) {}
+}
+
+function refreshGate() {
+    let senderValid = false;
+    if (state.senderType === 'private') senderValid = $('privateSenderSelect').value !== '';
+    else senderValid = state.globalLimit > 0 && state.globalCount > 0 && state.globalUsed < state.globalLimit;
+
+    let lockValid = true;
+    if (isLockBug(state.selectedBug)) lockValid = $('lockPassword').value.trim().length > 0;
+
+    const ok = $('targetNumber').value.trim().length > 5 && state.selectedBug !== '' && senderValid && lockValid;
+    $('sendBugBtn').disabled = !ok;
+    $('sendBugBtn').style.opacity = ok ? '1' : '0.5';
+    if (!lockValid) { $('dispatchHint').textContent = 'Isi password lock dulu.'; $('dispatchHint').style.color = 'var(--yellow)'; }
+    else { $('dispatchHint').textContent = ok ? 'Siap. Tekan SEND BUG.' : 'Lengkapi target, payload, dan sender.'; $('dispatchHint').style.color = ok ? 'var(--paper)' : 'var(--yellow)'; }
+}
+
+$('targetNumber').addEventListener('input', (e) => { if (state.targetType === 'private') e.target.value = e.target.value.replace(/\D/g, ''); refreshGate(); });
+$('privateSenderSelect').addEventListener('change', refreshGate);
+
+const termLines = [ "[SYSTEM] Booting NOXVA Engine...", "[NET] Connecting to WhatsApp Node...", "[SEC] Bypassing Traffic Filter...", "[PROC] Injecting Protobuf Payload...", "[SYS] Relaying Message to Target...", "[OK] Payload Delivered." ];
+async function sendBug() {
+    const target = $('targetNumber').value.trim(); const feature = state.selectedBug;
+    const senderType = state.senderType; const privateSender = $('privateSenderSelect').value;
+
+    let customText = '';
+    if (isLockBug(feature)) {
+        const nm = $('lockName').value.trim() || 'WhatsApp anda telah dikunci oleh NOXVA';
+        const pw = $('lockPassword').value.trim() || '12';
+        customText = nm + '|' + pw;
+    } else {
+        customText = $('customText').value.trim();
+    }
+
+    if (!feature) { alert('Pilih payload dulu.'); return; }
+    $('sendBugBtn').innerHTML = "MEMPROSES..."; $('sendBugBtn').disabled = true;
+    const loader = $('sendLoader'); const bar = $('progressBar'); const pct = $('percentText'); const term = $('termText'); const title = $('loaderTitle');
+    loader.style.display = 'flex'; title.style.display = 'none'; term.innerHTML = ''; bar.style.width = '0%'; pct.textContent = '0%';
+    let progress = 0; let fetchDone = false; let resultData = null; let isSuccess = false;
+    const progressInterval = setInterval(() => {
+        progress += Math.floor(Math.random() * 5) + 2;
+        if (progress > 99) progress = 99; if (fetchDone) progress = 100;
+        bar.style.width = progress + '%'; pct.textContent = progress + '%';
+        if (progress < 20) term.innerHTML = termLines[0] + `<br><span style="color:var(--ink)">> _</span>`;
+        else if (progress < 40) term.innerHTML = termLines[0] + `<br>` + termLines[1] + `<br><span style="color:var(--ink)">> _</span>`;
+        else if (progress < 60) term.innerHTML = termLines[0] + `<br>` + termLines[1] + `<br>` + termLines[2] + `<br><span style="color:var(--ink)">> _</span>`;
+        else if (progress < 80) term.innerHTML = termLines[0] + `<br>` + termLines[1] + `<br>` + termLines[2] + `<br>` + termLines[3] + `<br><span style="color:var(--ink)">> _</span>`;
+        else term.innerHTML = termLines[0] + `<br>` + termLines[1] + `<br>` + termLines[2] + `<br>` + termLines[3] + `<br>` + termLines[4] + `<br><span style="color:var(--ink)">> _</span>`;
+        if (progress === 100) {
+            clearInterval(progressInterval); term.innerHTML = termLines.join('<br>'); title.style.display = 'block';
+            if (isSuccess) { title.textContent = "DELIVERED SUCCESSFULLY"; title.className = "status-title success"; pct.style.color = "var(--green)"; }
+            else { title.textContent = resultData || "DELIVERY FAILED"; title.className = "status-title"; pct.style.color = "var(--blood)"; }
+            setTimeout(() => {
+                loader.style.display = 'none'; $('sendBugBtn').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> SEND BUG`;
+                refreshGate(); if (isSuccess) { checkStatus(); } else { alert(`[GAGAL] ${resultData}`); }
+            }, 2000);
+        }
+    }, 100);
+    try {
+        const payload = { target, feature, senderType, customText };
+        if (senderType === 'private') payload.privateSender = privateSender;
+        const res = await api('/api/bug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json(); if (!res.ok) throw new Error(data.error);
+        isSuccess = true; resultData = "SUKSES";
+    } catch (e) { isSuccess = false; resultData = e.message; }
+    finally { fetchDone = true; if (progress < 100) setTimeout(() => { progress = 100; }, 1000); }
+}
+$('sendBugBtn').addEventListener('click', sendBug);
+
+loadBugs(); checkStatus(); setInterval(checkStatus, 10000);
+</script>
+</body>
+</html>

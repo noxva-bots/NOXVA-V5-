@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Web RAT Inject — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100vh; background: #e0e0e0; padding-bottom: 90px; overflow-x: hidden; }
+  .bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .bg-overlay { position: fixed; inset: 0; background: rgba(255, 255, 255,0.08); z-index: -1; }
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 12px; padding: 15px 16px; background: #f4f4f4; border-bottom: 3px solid #1a1a1a; }
+  .back-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: #ef4444; border: 3px solid #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a; cursor: pointer; text-decoration: none; color: #fff; }
+  .back-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 #1a1a1a; }
+  .back-btn svg { width: 22px; height: 22px; }
+  .brand h1 { font-size: 18px; font-weight: 900; color: #1a1a1a; text-transform: uppercase; }
+  .brand p { font-size: 10px; font-weight: 700; color: #666; margin-top: 2px; }
+  .tabs { display: flex; background: #f4f4f4; border-bottom: 3px solid #1a1a1a; }
+  .tab { flex: 1; padding: 15px 10px; text-align: center; font-weight: 900; font-size: 12px; text-transform: uppercase; color: #666; cursor: pointer; border-bottom: 3px solid transparent; }
+  .tab.active { color: #ef4444; border-bottom-color: #ef4444; background: #fff; }
+  .main-container { padding: 20px 16px; display: flex; flex-direction: column; gap: 20px; max-width: 600px; margin: 0 auto; }
+  .neo-card { background: #fff; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 4px 4px 0px #1a1a1a; padding: 20px; }
+  .section-header { display: flex; gap: 12px; margin-bottom: 15px; }
+  .section-num { width: 32px; height: 32px; background: #ffe0e0; color: #ef4444; border: 2px solid #1a1a1a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; flex-shrink: 0; box-shadow: 2px 2px 0 #1a1a1a; }
+  .section-text h3 { font-size: 15px; font-weight: 900; color: #1a1a1a; display: flex; align-items: center; gap: 6px; }
+  .section-text h3 svg { width: 16px; height: 16px; }
+  .section-text p { font-size: 11px; font-weight: 600; color: #666; margin-top: 2px; }
+  .input-group { margin-bottom: 15px; }
+  .input-label { display: block; font-size: 11px; font-weight: 900; color: #1a1a1a; margin-bottom: 6px; text-transform: uppercase; }
+  .input-wrap { display: flex; align-items: center; background: #f4f4f4; border: 2.5px solid #1a1a1a; border-radius: 8px; padding: 0 12px; height: 50px; box-shadow: 3px 3px 0 #1a1a1a; gap: 10px; }
+  .input-wrap svg { width: 18px; height: 18px; color: #1a1a1a; flex-shrink: 0; }
+  .input-wrap input { flex: 1; background: transparent; border: none; outline: none; color: #1a1a1a; font-size: 13px; font-weight: 700; width: 100%; }
+  .input-wrap input::placeholder { color: #888; font-weight: 500; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sub-section { margin-top: 15px; margin-bottom: 15px; }
+  .sub-title { font-size: 11px; font-weight: 900; color: #1a1a1a; margin-bottom: 8px; letter-spacing: 1px; text-transform: uppercase; }
+  
+  /* TOGGLE CARDS */
+  .sensor-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+  .sensor-card { background: #f4f4f4; border: 2px solid #1a1a1a; border-radius: 8px; padding: 10px 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 2px 2px 0 #1a1a1a; transition: 0.1s; font-size: 11px; font-weight: 800; text-align: center; }
+  .sensor-card.active { background: #e0ffe0; border-color: #00a859; color: #00a859; }
+  .sensor-card:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a; }
+  
+  /* NEO SWITCH */
+  .switch-row { display: flex; justify-content: space-between; align-items: center; background: #f4f4f4; border: 2px solid #1a1a1a; border-radius: 8px; padding: 12px 15px; margin-bottom: 15px; box-shadow: 2px 2px 0 #1a1a1a; }
+  .switch-label { font-size: 12px; font-weight: 800; color: #1a1a1a; display: flex; align-items: center; gap: 8px; }
+  .neo-switch { width: 44px; height: 24px; background: #ccc; border: 2px solid #1a1a1a; border-radius: 12px; position: relative; cursor: pointer; transition: 0.2s; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }
+  .neo-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border: 2px solid #1a1a1a; border-radius: 50%; transition: 0.2s; }
+  .neo-switch.active { background: #00a859; }
+  .neo-switch.active::after { transform: translateX(20px); }
+
+  .upload-box { border: 3px dashed #1a1a1a; background: #f4f4f4; border-radius: 8px; padding: 30px 20px; text-align: center; cursor: pointer; margin-bottom: 15px; box-shadow: 3px 3px 0 #1a1a1a; }
+  .upload-box svg { width: 36px; height: 36px; color: #ef4444; margin-bottom: 10px; }
+  .upload-box h4 { font-size: 13px; font-weight: 900; color: #1a1a1a; margin-bottom: 4px; }
+  .upload-box p { font-size: 11px; font-weight: 600; color: #666; }
+  .action-btn { width: 100%; padding: 20px; background: #ef4444; color: #fff; border: 3px solid #1a1a1a; border-radius: 12px; font-size: 16px; font-weight: 900; text-transform: uppercase; box-shadow: 4px 4px 0 #1a1a1a; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+  .action-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #1a1a1a; }
+  .action-btn svg { width: 24px; height: 24px; flex-shrink: 0; }
+  .action-btn:disabled { background: #ccc; color: #666; cursor: not-allowed; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a1a; color: #fbd027; font-weight: 900; font-size: 12px; padding: 12px 20px; border: 3px solid #fbd027; box-shadow: 4px 4px 0 #1a1a1a; z-index: 300; opacity: 0; pointer-events: none; transition: all 0.2s; text-align: center; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<div class="bg-overlay"></div>
+
+<header class="topbar">
+  <a href="RAT.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+  <div class="brand"><h1>Web RAT inject</h1><p>Stealth Payload Engine</p></div>
+</header>
+
+<div class="tabs">
+  <div class="tab active">BUAT PAYLOAD</div>
+  <div class="tab" onclick="window.location.href='controller.html'">MANAGE WEB</div>
+</div>
+
+<div class="main-container">
+  <form id="deployForm" onsubmit="event.preventDefault(); deployWeb();">
+    
+    <div class="neo-card">
+      <div class="section-header">
+        <div class="section-num">2</div>
+        <div class="section-text"><h3>Kredensial C2</h3><p>Konfigurasi target penerima</p></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Label Target (Opsional)</label>
+        <div class="input-wrap"><input type="text" name="label" id="webLabel" placeholder="Contoh: Korban Link Promo"></div>
+      </div>
+    </div>
+
+    <div class="neo-card">
+      <div class="section-header">
+        <div class="section-num">3</div>
+        <div class="section-text"><h3>Sensor Target</h3><p>Pilih data yang akan diambil</p></div>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-label">📍 Lacak Lokasi GPS</div>
+        <div class="neo-switch active" id="switchLoc" onclick="toggleSwitch(this)"></div>
+      </div>
+
+      <div class="sub-section">
+        <div class="sub-title">KAMERA (FOTO)</div>
+        <div class="sensor-grid">
+          <div class="sensor-card active" onclick="selectCam(this, 'depan')" data-group="cam"><span>Depan</span></div>
+          <div class="sensor-card" onclick="selectCam(this, 'belakang')" data-group="cam"><span>Belakang</span></div>
+          <div class="sensor-card" onclick="selectCam(this, 'both')" data-group="cam"><span>Keduanya</span></div>
+          <div class="sensor-card" onclick="selectCam(this, 'none')" data-group="cam"><span>Off</span></div>
+        </div>
+        <div class="grid-2">
+          <div class="input-group">
+            <label class="input-label">Jeda Foto (Detik)</label>
+            <div class="input-wrap"><input type="number" id="camInterval" value="1" min="1"></div>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Jumlah Foto (Kali)</label>
+            <div class="input-wrap"><input type="number" id="camCount" value="3" min="1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-section">
+        <div class="sub-title">KAMERA (VIDEO)</div>
+        <div class="sensor-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+          <div class="sensor-card active" onclick="selectCam(this, 'depan')" data-group="vid"><span>Depan</span></div>
+          <div class="sensor-card" onclick="selectCam(this, 'belakang')" data-group="vid"><span>Belakang</span></div>
+          <div class="sensor-card" onclick="selectCam(this, 'none')" data-group="vid"><span>Off</span></div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Durasi Video (Detik)</label>
+          <div class="input-wrap"><input type="number" id="vidDuration" value="8" min="2" max="30"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="neo-card">
+      <div class="section-header">
+        <div class="section-num">4</div>
+        <div class="section-text"><h3>File Web Target</h3><p>Upload HTML atau ZIP</p></div>
+      </div>
+      <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <h4 id="uploadTitle">Ketuk untuk Memilih File</h4>
+        <p id="uploadDesc">Format: .HTML atau .ZIP</p>
+        <input type="file" id="fileInput" name="file" accept=".html,.zip" style="display: none;" onchange="updateFile(this)">
+      </div>
+    </div>
+
+    <div class="neo-card">
+      <div class="section-header">
+        <div class="section-num">6</div>
+        <div class="section-text"><h3>Deploy</h3><p>Nama web untuk link Vercel</p></div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Nama Web (URL)</label>
+        <div class="input-wrap"><input type="text" name="webName" id="webName" placeholder="Contoh: event-promo" required></div>
+      </div>
+    </div>
+
+    <button type="submit" class="action-btn" id="deployBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+      INJECT & DEPLOY WEB
+    </button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const token = localStorage.getItem('token');
+  let selectedCamMode = 'depan';
+  let selectedVidMode = 'depan';
+  let useLoc = true;
+
+  function selectCam(el, mode) {
+    const group = el.dataset.group;
+    document.querySelectorAll(`.sensor-card[data-group="${group}"]`).forEach(btn => btn.classList.remove('active'));
+    el.classList.add('active');
+    if (group === 'cam') selectedCamMode = mode;
+    if (group === 'vid') selectedVidMode = mode;
+  }
+
+  function toggleSwitch(el) {
+    el.classList.toggle('active');
+    if (el.id === 'switchLoc') useLoc = el.classList.contains('active');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+  function updateFile(input) {
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      document.getElementById('uploadTitle').textContent = file.name;
+      document.getElementById('uploadTitle').style.color = '#00a859';
+      document.getElementById('uploadDesc').textContent = (file.size / 1024).toFixed(1) + ' KB';
+    }
+  }
+
+  async function deployWeb() {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files[0]) return showToast('Pilih file HTML/ZIP dulu!');
+    const webName = document.getElementById('webName').value.trim();
+    if (!webName) return showToast('Nama web wajib diisi!');
+
+    const btn = document.getElementById('deployBtn');
+    btn.disabled = true;
+    btn.innerHTML = 'DEPLOYING...';
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('webName', webName);
+    formData.append('label', document.getElementById('webLabel').value.trim());
+    
+    // Kirim Config
+    formData.append('camMode', selectedCamMode);
+    formData.append('camInterval', document.getElementById('camInterval').value);
+    formData.append('camCount', document.getElementById('camCount').value);
+    formData.append('vidMode', selectedVidMode);
+    formData.append('vidDuration', document.getElementById('vidDuration').value);
+    formData.append('useLoc', useLoc);
+
+    try {
+      const res = await fetch('/api/deploy_web', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Deploy gagal');
+      
+      showToast('Berhasil di-deploy!');
+      alert('Link Web: ' + data.url);
+      window.location.href = 'controller.html';
+    } catch (e) {
+      showToast('Gagal: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg> INJECT & DEPLOY WEB';
+    }
+  }
+</script>
+</body>
+</html>

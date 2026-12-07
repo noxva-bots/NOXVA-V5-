@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOMIK — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; --shadow-lg: 8px 8px 0px #1a1a1a; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow-x: hidden; padding-bottom: 70px; }
+  .bg-video { position: fixed; inset: 0; z-index: -2; overflow: hidden; }
+  .bg-video video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.25); }
+  .bg-video::after { content: ''; position: absolute; inset: 0; background: rgba(244,244,244,0.88); }
+  
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .menu-btn { width: 48px; height: 48px; display: grid; place-items: center; background: var(--red); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s; }
+  .menu-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+  .menu-btn svg { width: 24px; height: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; }
+  .brand-badge { background: var(--ink); color: var(--red); font-weight: 900; padding: 6px 12px; font-size: 18px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .brand-sub { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; }
+  .clock { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border: 3px solid var(--ink); background: #fff; padding: 8px 12px; box-shadow: var(--shadow); }
+  
+  .scrim { position: fixed; inset: 0; background: rgba(26,26,26,0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; left: 0; height: 100%; width: 280px; max-width: 85vw; background: var(--bg); border-right: 3px solid var(--ink); z-index: 100; transform: translateX(-100%); transition: transform 0.25s; display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 3px solid var(--ink); background: var(--red); color: #fff; }
+  .drawer-head h2 { font-size: 18px; text-transform: uppercase; }
+  .drawer-close { width: 38px; height: 38px; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .drawer-close svg { width: 18px; height: 18px; }
+  .drawer-nav { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--ink); font-weight: 900; text-transform: uppercase; font-size: 13px; border: 3px solid var(--ink); background: #fff; box-shadow: var(--shadow); }
+  .nav-item:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav-item.active { background: var(--yellow); }
+  .drawer-foot { padding: 14px; border-top: 3px solid var(--ink); font-size: 11px; font-weight: 900; text-transform: uppercase; opacity: 0.65; }
+
+  .hero { position: relative; margin: 20px 16px 0; border: 3px solid var(--ink); box-shadow: var(--shadow-lg); overflow: hidden; background: var(--ink); min-height: 220px; }
+  .hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.18; }
+  .hero-inner { position: relative; z-index: 2; padding: 28px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .hero-tag { align-self: flex-start; background: var(--blue); color: #fff; font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; padding: 5px 10px; border: 3px solid var(--ink); }
+  .hero h1 { color: #fff; font-size: clamp(28px, 6.5vw, 48px); text-transform: uppercase; letter-spacing: -1px; line-height: 0.95; text-shadow: 3px 3px 0 var(--ink); }
+  .hero h1 em { color: var(--yellow); font-style: normal; }
+  .hero p { color: #fff; font-weight: 700; font-size: 13px; max-width: 480px; text-shadow: 2px 2px 0 var(--ink); }
+  .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .stat-chip { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 8px 12px; font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+  .stat-chip b { color: var(--blue); font-size: 15px; }
+
+  .tabs { margin: 22px 16px 0; display: flex; border: 3px solid var(--ink); box-shadow: var(--shadow); background: #fff; }
+  .tab { flex: 1; padding: 14px 10px; background: #fff; border: none; cursor: pointer; font-family: inherit; font-weight: 900; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.1s; }
+  .tab svg { width: 18px; height: 18px; }
+  .tab + .tab { border-left: 3px solid var(--ink); }
+  .tab.active { background: var(--yellow); }
+
+  .section-label { margin: 26px 16px 12px; display: flex; align-items: center; gap: 10px; font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 2px; }
+  .section-label::after { content: ''; flex: 1; height: 3px; background: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; padding: 0 16px 30px; }
+  .chapter-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; overflow: hidden; transition: transform 0.1s; }
+  .chapter-card:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+  .chapter-card:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .chapter-cover { position: relative; aspect-ratio: 4 / 5; border-bottom: 3px solid var(--ink); overflow: hidden; background: var(--ink); }
+  .chapter-cover svg { width: 100%; height: 100%; display: block; }
+  .chapter-cover .chap-num { position: absolute; top: 10px; left: 10px; background: var(--ink); color: var(--yellow); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; padding: 4px 8px; border: 2px solid var(--yellow); text-transform: uppercase; }
+  .chapter-cover .chap-story { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(26,26,26,0.85); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 1px; padding: 4px 8px; border: 2px solid #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chapter-cover .chap-done { position: absolute; top: 10px; right: 10px; background: var(--green); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 1px; padding: 4px 8px; border: 2px solid var(--ink); text-transform: uppercase; }
+  .chapter-cover .chap-video-badge { position: absolute; bottom: 50px; left: 10px; background: var(--red); color: #fff; font-size: 9px; font-weight: 900; letter-spacing: 1px; padding: 3px 7px; border: 2px solid var(--ink); text-transform: uppercase; display: flex; align-items: center; gap: 4px; }
+  .chapter-cover .chap-video-badge svg { width: 9px; height: 9px; }
+  .chapter-info { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .chapter-info h3 { font-size: 15px; text-transform: uppercase; letter-spacing: -0.3px; line-height: 1.1; }
+  .chapter-info .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 10px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; }
+  .meta .badge { padding: 2px 6px; border: 2px solid var(--ink); background: var(--blue); color: #fff; }
+  .empty { grid-column: 1 / -1; text-align: center; padding: 50px 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; opacity: 0.18; border: 3px dashed var(--ink); }
+
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 0 16px 30px; }
+  .video-card { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; overflow: hidden; transition: transform 0.1s; }
+  .video-card:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+  .video-thumb { aspect-ratio: 16 / 10; background: var(--ink); position: relative; overflow: hidden; border-bottom: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; }
+  .video-thumb .v-grad { position: absolute; inset: 0; background: linear-gradient(135deg, var(--ink) 0%, #2a2a2a 100%); }
+  .video-thumb .v-play { position: relative; z-index: 2; width: 60px; height: 60px; background: var(--red); border: 3px solid #fff; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 4px rgba(26,26,26,0.5); }
+  .video-thumb .v-play svg { width: 24px; height: 24px; margin-left: 3px; }
+  .video-thumb .v-badge { position: absolute; top: 10px; left: 10px; background: var(--yellow); color: var(--ink); font-size: 9px; font-weight: 900; letter-spacing: 1.5px; padding: 3px 8px; border: 2px solid var(--ink); text-transform: uppercase; z-index: 2; }
+  .video-thumb .v-title-overlay { position: absolute; bottom: 10px; left: 10px; right: 10px; color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--ink); z-index: 2; }
+  .video-info { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .video-info .vi-cat { font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; opacity: 0.65; }
+  .video-info .vi-bab { background: var(--blue); color: #fff; font-size: 10px; font-weight: 900; padding: 3px 8px; border: 2px solid var(--ink); }
+
+  .reader { position: fixed; inset: 0; z-index: 200; display: none; align-items: flex-end; justify-content: center; background: rgba(26,26,26,0.7); }
+  .reader.open { display: flex; }
+  .reader-panel { width: 100%; max-width: 760px; height: 94%; background: var(--bg); border: 3px solid var(--ink); border-bottom: none; box-shadow: 0 -8px 0 rgba(26,26,26,0.15); display: flex; flex-direction: column; animation: slideUp 0.25s cubic-bezier(0.2,0.8,0.2,1); }
+  @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .reader-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 3px solid var(--ink); background: var(--yellow); }
+  .reader-head-text { flex: 1; min-width: 0; }
+  .reader-head-text .rh-cat { font-size: 9px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; opacity: 0.65; }
+  .reader-head-text h3 { font-size: 18px; text-transform: uppercase; letter-spacing: -0.3px; line-height: 1.1; word-break: break-word; }
+  .reader-video-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; background: var(--red); color: #fff; border: 3px solid var(--ink); font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); transition: 0.1s; flex-shrink: 0; }
+  .reader-video-btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+  .reader-video-btn svg { width: 12px; height: 12px; }
+  .reader-close { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .reader-close svg { width: 18px; height: 18px; }
+  .reader-progress { height: 10px; border-bottom: 3px solid var(--ink); background: #fff; overflow: hidden; }
+  .reader-progress span { display: block; height: 100%; background: var(--red); width: 0%; transition: width 0.2s ease; }
+  .reader-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .panel-frame { background: var(--ink); border-bottom: 3px solid var(--ink); aspect-ratio: 4 / 3; max-height: 55vh; overflow: hidden; position: relative; }
+  .panel-frame svg { width: 100%; height: 100%; display: block; }
+  .panel-frame .panel-num { position: absolute; top: 10px; left: 10px; background: var(--yellow); color: var(--ink); font-size: 10px; font-weight: 900; letter-spacing: 2px; padding: 4px 8px; border: 2px solid var(--ink); text-transform: uppercase; }
+  .panel-text { padding: 18px 18px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .panel-text .narration { background: var(--yellow); border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 10px 12px; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+  .panel-text .dialogue { display: flex; flex-direction: column; gap: 10px; }
+  .bubble { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 10px 12px; font-size: 14px; font-weight: 700; line-height: 1.4; align-self: flex-start; max-width: 90%; position: relative; }
+  .bubble.right { align-self: flex-end; background: #1a1a1a; color: #fff; }
+  .bubble .who { display: block; font-size: 9px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.18; margin-bottom: 3px; }
+  .reader-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 3px solid var(--ink); background: #fff; }
+  .reader-foot .page-indicator { flex: 1; text-align: center; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .rbtn { width: 46px; height: 46px; display: grid; place-items: center; background: var(--bg); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s; }
+  .rbtn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .rbtn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .rbtn svg { width: 20px; height: 20px; }
+  .rbtn.done { background: var(--green); color: #fff; }
+  .rbtn.next-chap { background: var(--blue); color: #fff; }
+
+  /* VIDEO MODAL */
+  .video-modal { position: fixed; inset: 0; z-index: 250; display: none; align-items: center; justify-content: center; background: rgba(26,26,26,0.9); padding: 16px; }
+  .video-modal.open { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .vm-panel { width: 100%; max-width: 640px; background: var(--bg); border: 3px solid var(--ink); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; }
+  .vm-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; background: var(--red); color: #fff; border-bottom: 3px solid var(--ink); }
+  .vm-head .vm-head-text { flex: 1; min-width: 0; }
+  .vm-head .vm-cat { font-size: 9px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; opacity: 0.75; }
+  .vm-head h3 { font-size: 18px; text-transform: uppercase; letter-spacing: -0.3px; line-height: 1.1; }
+  .vm-head button { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .vm-head button svg { width: 18px; height: 18px; }
+  .vm-player-wrap { background: #000; aspect-ratio: 16 / 9; }
+  .vm-player-wrap video { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .vm-foot { padding: 14px 16px; font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.5; background: var(--bg); }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 300; opacity: 0; pointer-events: none; transition: all 0.2s; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #1a1a1a; border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-between; z-index: 30; padding-bottom: env(safe-area-inset-bottom); padding-left: 10px; padding-right: 10px; }
+  .nav-item-btm { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 700; text-decoration: none; height: 100%; }
+  .nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+  .nav-icon { width: 24px; height: 24px; }
+  .nav-item-btm.active { color: #fbd027; }
+  .nav-item-btm.active .nav-icon-wrap { background: #fbd027; border: 2px solid #000; border-radius: 50%; width: 48px; height: 48px; margin-top: -24px; box-shadow: 0 -2px 0 #000; }
+  .nav-item-btm.active .nav-icon { color: #1a1a1a; }
+  .nav-center-wrap { position: relative; flex: 0 0 70px; height: 100%; display: flex; justify-content: center; }
+  .nav-center-btn { position: absolute; top: -26px; width: 56px; height: 56px; background: #fbd027; border: 3px solid #000; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 0 #000; text-decoration: none; color: #1a1a1a; }
+  .nav-center-btn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+  .nav-center-btn.active { background: #ef4444; color: #fff; }
+
+  footer { margin-top: 10px; padding: 20px 16px 30px; border-top: 3px solid var(--ink); text-align: center; font-weight: 900; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.6; }
+  @media (max-width: 480px) { .clock, .brand-sub { display: none; } .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .reader-panel { height: 96%; } .panel-frame { max-height: 42vh; } .chapter-info h3 { font-size: 13px; } .reader-video-btn span { display: none; } }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <div class="brand"><span class="brand-badge">KOMIK</span><span class="brand-sub">NOXVA Series</span></div>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><h2>NOXVA</h2><button class="drawer-close" id="drawerClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>
+  <nav class="drawer-nav">
+    <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
+    <a class="nav-item" href="tools1.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Tools</a>
+    <a class="nav-item" href="buku.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4z"/><path d="M20 4h-7a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h7z"/></svg>Buku</a>
+    <a class="nav-item active" href="komik.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h16v12H8l-4 4z"/></svg>Komik</a>
+    <a class="nav-item" href="informasi.html" style="background:#e0f0ff; border-color:#007bff; color:#007bff;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Rules & Info</a>
+    <a class="nav-item" href="logout.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Logout</a>
+  </nav>
+  <div class="drawer-foot">NOXVA by NAELGHUB · v4</div>
+</aside>
+
+<section class="hero">
+  <video autoplay muted loop playsinline><source src="123.mp4" type="video/mp4"></video>
+  <div class="hero-inner">
+    <span class="hero-tag">20 BAB · 10 CERITA</span>
+    <h1>NOXVA<br><em>KOMIK</em></h1>
+    <p>Sepuluh kisah dari dunia digital. Aksi, misteri, dan konspirasi siber — dalam format komik panel per panel plus trailer video.</p>
+    <div class="hero-stats">
+      <div class="stat-chip">CERITA <b id="statStory">0</b></div>
+      <div class="stat-chip">BAB <b id="statBab">0</b></div>
+      <div class="stat-chip">PANEL <b id="statPanel">0</b></div>
+    </div>
+  </div>
+</section>
+
+<div class="tabs">
+  <button class="tab active" data-tab="cerita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 4h16v12H8l-4 4z"/></svg>Komik Cerita</button>
+  <button class="tab" data-tab="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15"/></svg>Komik Video</button>
+</div>
+
+<section id="panelCerita">
+  <div class="section-label">Semua Bab</div>
+  <div class="grid" id="chapterGrid"></div>
+</section>
+
+<section id="panelVideo" style="display:none">
+  <div class="section-label">Trailer Video per Cerita</div>
+  <div class="video-grid" id="videoGrid"></div>
+</section>
+
+<footer>NOXVA · KOMIK · NAELGHUB</footer>
+
+<!-- READER -->
+<div class="reader" id="reader">
+  <div class="reader-panel">
+    <div class="reader-head">
+      <div class="reader-head-text">
+        <div class="rh-cat" id="rCat">—</div>
+        <h3 id="rTitle">—</h3>
+      </div>
+      <button class="reader-video-btn" id="rVideoBtn"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg><span>VIDEO</span></button>
+      <button class="reader-close" id="rClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
+    </div>
+    <div class="reader-progress"><span id="rProgress"></span></div>
+    <div class="reader-body" id="rBody"></div>
+    <div class="reader-foot">
+      <button class="rbtn" id="rPrev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="page-indicator" id="rIndicator">1 / 1</div>
+      <button class="rbtn" id="rNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- VIDEO MODAL -->
+<div class="video-modal" id="videoModal">
+  <div class="vm-panel">
+    <div class="vm-head">
+      <div class="vm-head-text">
+        <div class="vm-cat" id="vmCat">—</div>
+        <h3 id="vmTitle">—</h3>
+      </div>
+      <button id="vmClose"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
+    </div>
+    <div class="vm-player-wrap">
+      <video id="vmPlayer" controls playsinline preload="none"></video>
+    </div>
+    <div class="vm-foot" id="vmFoot">—</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <a href="dashboard.html" class="nav-item-btm">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+    <span>Home</span>
+  </a>
+  <a href="tools1.html" class="nav-item-btm">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+    <span>Tools</span>
+  </a>
+  <div class="nav-center-wrap">
+    <a href="RAT.html" class="nav-center-btn">
+      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </a>
+  </div>
+  <a href="bug.html" class="nav-item-btm">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+    <span>Bug</span>
+  </a>
+  <a href="build_apk.html" class="nav-item-btm">
+    <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+    <span>APK</span>
+  </a>
+</nav>
+
+<script>
+const SCENES = {
+  desk: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0d1117"/><rect x="40" y="170" width="320" height="90" fill="#1a1a1a" stroke="#fbd027" stroke-width="3"/><rect x="70" y="90" width="130" height="80" fill="#050505" stroke="#007bff" stroke-width="3"/><rect x="240" y="110" width="90" height="60" fill="#050505" stroke="#00a859" stroke-width="3"/><circle cx="200" cy="55" r="18" fill="#ef4444"/><rect x="60" y="200" width="40" height="40" fill="#2a2a2a" stroke="#fbd027" stroke-width="2"/><rect x="300" y="200" width="40" height="40" fill="#2a2a2a" stroke="#fbd027" stroke-width="2"/></svg>`,
+  server: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#050a0f"/><rect x="60" y="50" width="280" height="42" fill="#101820" stroke="#007bff" stroke-width="3"/><rect x="60" y="102" width="280" height="42" fill="#101820" stroke="#007bff" stroke-width="3"/><rect x="60" y="154" width="280" height="42" fill="#101820" stroke="#007bff" stroke-width="3"/><rect x="60" y="206" width="280" height="42" fill="#101820" stroke="#007bff" stroke-width="3"/><circle cx="85" cy="71" r="5" fill="#00a859"/><circle cx="85" cy="123" r="5" fill="#fbd027"/><circle cx="85" cy="175" r="5" fill="#ef4444"/><circle cx="85" cy="227" r="5" fill="#00a859"/><path d="M200 240 Q280 280 340 250" stroke="#fbd027" stroke-width="3" fill="none"/></svg>`,
+  shield: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a1420"/><circle cx="200" cy="150" r="90" fill="#121a22" stroke="#00a859" stroke-width="4"/><path d="M200 80 L255 105 L255 175 L200 220 L145 175 L145 105 Z" fill="#007bff" opacity="0.5" stroke="#fff" stroke-width="2"/><circle cx="200" cy="150" r="18" fill="#fff"/><circle cx="200" cy="150" r="7" fill="#1a1a1a"/></svg>`,
+  lock: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#1a1a1a"/><rect x="130" y="140" width="140" height="110" rx="10" fill="#fbd027" stroke="#000" stroke-width="3"/><rect x="150" y="70" width="100" height="80" rx="25" fill="none" stroke="#fbd027" stroke-width="12"/><circle cx="200" cy="185" r="12" fill="#1a1a1a"/><rect x="194" y="185" width="12" height="32" fill="#1a1a1a"/></svg>`,
+  hacker: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a0a0a"/><rect x="60" y="90" width="280" height="160" fill="#050505" stroke="#00a859" stroke-width="3"/><path d="M70 120 L120 120 M70 140 L160 140 M70 160 L140 160 M70 180 L180 180 M70 200 L110 200" stroke="#00ff9d" stroke-width="2.5"/><circle cx="300" cy="70" r="22" fill="#1a1a1a" stroke="#ef4444" stroke-width="3"/><path d="M290 70 L310 70 M300 60 L300 80" stroke="#ef4444" stroke-width="3"/></svg>`,
+  matrix: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#000"/><path d="M40 20 L40 280 M80 40 L80 260 M120 20 L120 280 M160 50 L160 250 M200 20 L200 280 M240 50 L240 250 M280 20 L280 280 M320 40 L320 260 M360 20 L360 280" stroke="#00ff9d" stroke-width="2" opacity="0.6"/><path d="M40 50 L40 60 M80 100 L80 130 M120 60 L120 90 M160 140 L160 170 M200 90 L200 120 M240 60 L240 90 M280 120 L280 160 M320 80 L320 110 M360 40 L360 70" stroke="#00ff9d" stroke-width="4"/></svg>`,
+  chip: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0f0805"/><rect x="120" y="100" width="160" height="100" fill="#1a1a1a" stroke="#fbd027" stroke-width="3"/><path d="M100 120 L120 120 M100 150 L120 150 M100 180 L120 180 M280 120 L300 120 M280 150 L300 150 M280 180 L300 180 M140 80 L140 100 M180 80 L180 100 M220 80 L220 100 M260 80 L260 100 M140 200 L140 220 M180 200 L180 220 M220 200 L220 220 M260 200 L260 220" stroke="#fbd027" stroke-width="3"/><rect x="160" y="130" width="80" height="40" fill="#ef4444"/><text x="200" y="160" text-anchor="middle" fill="#fff" font-size="20" font-weight="900" font-family="monospace">CPU</text></svg>`,
+  phone: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#1a1a1a"/><rect x="140" y="40" width="120" height="220" rx="18" fill="#0a0a0a" stroke="#fbd027" stroke-width="4"/><rect x="155" y="70" width="90" height="160" fill="#007bff" opacity="0.6"/><circle cx="200" cy="245" r="8" fill="#fbd027"/><circle cx="185" cy="55" r="3" fill="#888"/><rect x="180" y="55" width="40" height="6" rx="3" fill="#333"/></svg>`,
+  city: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a0510"/><rect x="20" y="140" width="60" height="160" fill="#1a1a2a" stroke="#007bff" stroke-width="2"/><rect x="90" y="100" width="70" height="200" fill="#1a1a2a" stroke="#007bff" stroke-width="2"/><rect x="170" y="60" width="60" height="240" fill="#1a1a2a" stroke="#ef4444" stroke-width="2"/><rect x="240" y="120" width="70" height="180" fill="#1a1a2a" stroke="#007bff" stroke-width="2"/><rect x="320" y="150" width="60" height="150" fill="#1a1a2a" stroke="#007bff" stroke-width="2"/><rect x="100" y="120" width="10" height="10" fill="#fbd027"/><rect x="130" y="120" width="10" height="10" fill="#fbd027"/><rect x="100" y="160" width="10" height="10" fill="#fbd027"/><rect x="180" y="80" width="10" height="10" fill="#ef4444"/><rect x="210" y="80" width="10" height="10" fill="#fbd027"/><rect x="180" y="120" width="10" height="10" fill="#fbd027"/><rect x="250" y="150" width="10" height="10" fill="#fbd027"/><rect x="280" y="150" width="10" height="10" fill="#fbd027"/></svg>`,
+  network: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#050a14"/><circle cx="200" cy="150" r="30" fill="#007bff" stroke="#fff" stroke-width="3"/><circle cx="80" cy="80" r="20" fill="#fbd027" stroke="#fff" stroke-width="2"/><circle cx="320" cy="80" r="20" fill="#fbd027" stroke="#fff" stroke-width="2"/><circle cx="80" cy="220" r="20" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="320" cy="220" r="20" fill="#00a859" stroke="#fff" stroke-width="2"/><line x1="200" y1="150" x2="80" y2="80" stroke="#fff" stroke-width="2"/><line x1="200" y1="150" x2="320" y2="80" stroke="#fff" stroke-width="2"/><line x1="200" y1="150" x2="80" y2="220" stroke="#fff" stroke-width="2"/><line x1="200" y1="150" x2="320" y2="220" stroke="#fff" stroke-width="2"/></svg>`,
+  eye: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0d0d0d"/><path d="M40 150 Q200 20 360 150 Q200 280 40 150 Z" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="4"/><circle cx="200" cy="150" r="55" fill="#007bff" stroke="#1a1a1a" stroke-width="4"/><circle cx="200" cy="150" r="25" fill="#1a1a1a"/><circle cx="200" cy="150" r="10" fill="#fff"/><path d="M120 150 Q140 100 180 110" stroke="#fff" stroke-width="3" fill="none"/></svg>`,
+  mask: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#141414"/><path d="M100 100 L300 100 L280 200 L200 240 L120 200 Z" fill="#1a1a1a" stroke="#fbd027" stroke-width="3"/><ellipse cx="155" cy="150" rx="20" ry="12" fill="#fbd027"/><ellipse cx="245" cy="150" rx="20" ry="12" fill="#fbd027"/><circle cx="155" cy="150" r="6" fill="#1a1a1a"/><circle cx="245" cy="150" r="6" fill="#1a1a1a"/><path d="M170 200 Q200 210 230 200" stroke="#fbd027" stroke-width="3" fill="none"/></svg>`,
+  clock: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a0a14"/><circle cx="200" cy="150" r="100" fill="#1a1a2a" stroke="#fbd027" stroke-width="5"/><circle cx="200" cy="150" r="6" fill="#fbd027"/><line x1="200" y1="150" x2="200" y2="80" stroke="#fff" stroke-width="5" stroke-linecap="round"/><line x1="200" y1="150" x2="255" y2="150" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><line x1="200" y1="150" x2="200" y2="200" stroke="#007bff" stroke-width="2.5" stroke-linecap="round"/><circle cx="200" cy="80" r="4" fill="#fff"/><circle cx="270" cy="150" r="4" fill="#fff"/><circle cx="130" cy="150" r="4" fill="#fff"/></svg>`,
+  book: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a0f0a"/><path d="M50 70 L200 70 L200 240 L50 240 Z" fill="#fff" stroke="#1a1a1a" stroke-width="3"/><path d="M200 70 L350 70 L350 240 L200 240 Z" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="3"/><line x1="200" y1="70" x2="200" y2="240" stroke="#1a1a1a" stroke-width="4"/><path d="M80 110 L170 110 M80 135 L170 135 M80 160 L150 160 M80 185 L170 185 M230 110 L320 110 M230 135 L320 135 M230 160 L290 160 M230 185 L320 185" stroke="#1a1a1a" stroke-width="2.5"/></svg>`,
+  bug: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#1a0505"/><ellipse cx="200" cy="160" rx="60" ry="80" fill="#ef4444" stroke="#fff" stroke-width="3"/><circle cx="200" cy="90" r="22" fill="#1a1a1a" stroke="#fff" stroke-width="2"/><path d="M140 120 L90 90 M260 120 L310 90 M140 160 L90 160 M260 160 L310 160 M140 200 L90 230 M260 200 L310 230" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="200" y1="160" x2="200" y2="220" stroke="#fff" stroke-width="3"/><line x1="180" y1="150" x2="180" y2="220" stroke="#fff" stroke-width="2" opacity="0.5"/><line x1="220" y1="150" x2="220" y2="220" stroke="#fff" stroke-width="2" opacity="0.5"/></svg>`,
+  door: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#050510"/><rect x="120" y="60" width="160" height="220" fill="#0a0a1a" stroke="#00ff9d" stroke-width="4"/><rect x="130" y="70" width="140" height="200" fill="#00ff9d" opacity="0.15"/><circle cx="240" cy="170" r="6" fill="#fbd027"/><path d="M130 70 L270 70 M130 270 L270 270" stroke="#00ff9d" stroke-width="1" opacity="0.4"/><path d="M170 130 L230 130 M170 150 L230 150 M170 170 L230 170" stroke="#00ff9d" stroke-width="2" opacity="0.6"/></svg>`,
+  ghost: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#050510"/><path d="M120 240 Q120 120 200 120 Q280 120 280 240 L260 220 L240 240 L220 220 L200 240 L180 220 L160 240 L140 220 L120 240 Z" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="3"/><circle cx="175" cy="175" r="10" fill="#1a1a1a"/><circle cx="225" cy="175" r="10" fill="#1a1a1a"/><path d="M180 210 L220 210" stroke="#1a1a1a" stroke-width="3" opacity="0.4"/></svg>`,
+  candle: `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#0a0505"/><ellipse cx="200" cy="280" rx="90" ry="12" fill="#1a1a1a"/><rect x="175" y="150" width="50" height="130" fill="#f4f4f4" stroke="#1a1a1a" stroke-width="3"/><path d="M200 150 Q185 130 190 105 Q195 90 200 80 Q205 90 210 105 Q215 130 200 150 Z" fill="#fbd027" stroke="#1a1a1a" stroke-width="2"/><ellipse cx="200" cy="105" rx="8" ry="12" fill="#fff"/></svg>`
+};
+
+const STORIES = [
+  {
+    id: 'detektif', title: 'Detektif Digital', category: 'Forensik', color: '#007bff',
+    video: '123.mp4', videoDesc: 'Trailer forensik digital: satu jejak IP membuka kotak pandora.',
+    chapters: [
+      { num: 'BAB 01', title: 'Jejak Pertama', coverScene: 'desk', panels: [
+        { scene: 'desk', narration: 'Pukul 03:14. Rina, analis forensik, dipanggil ke kantor. Server bank tumbang total.', dialogue: [{who:'Rina', side:'left', text:'Setiap serangan meninggalkan jejak. Tinggal soal siapa yang sabar membacanya.'}] },
+        { scene: 'server', narration: 'Empat jam menyisir log. Satu IP mencurigakan muncul di antara ribuan request.', dialogue: [{who:'Rina', side:'left', text:'IP palsu. Tapi pola paketnya... ini bukan skrip kacangan.'}, {who:'Rekan', side:'right', text:'Siapa yang berani?'}] }
+      ]},
+      { num: 'BAB 02', title: 'Kode Terpecahkan', coverScene: 'matrix', panels: [
+        { scene: 'matrix', narration: 'Hash di log terenkripsi AES-256. Rina menemukan pola berulang di strings.', dialogue: [{who:'Rina', side:'left', text:'Enkripsi selalu punya sudut yang bocor. Kali ini, kuncinya adalah waktu.'}] },
+        { scene: 'eye', narration: 'Pukul 05:47. Data terkirim ke alamat email. Rina menyusuri siapa pembacanya.', dialogue: [{who:'Rina', side:'left', text:'Sekarang kita lihat siapa yang menonton di balik layar.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'hacker', title: 'Hacker Balas Dendam', category: 'Thriller', color: '#ef4444',
+    video: 'nael123.mp4', videoDesc: 'Seorang hacker muda kehilangan segalanya. Kini ia datang untuk mengambil alih.',
+    chapters: [
+      { num: 'BAB 03', title: 'Awal Mula', coverScene: 'hacker', panels: [
+        { scene: 'hacker', narration: 'Arya dipecat karena menolak menutup bug. Malam itu, ia menyalakan laptop lamanya.', dialogue: [{who:'Arya', side:'left', text:'Mereka pikir aku diam. Aku hanya menunggu waktu yang tepat.'}] },
+        { scene: 'mask', narration: 'Topeng digital dipakai. Nama baru. Identitas baru. Target pertama: kantor lama.', dialogue: [{who:'Arya', side:'left', text:'Kalau sistemnya rapuh, jangan salahkan yang menemukannya.'}] }
+      ]},
+      { num: 'BAB 04', title: 'Serangan Balik', coverScene: 'chip', panels: [
+        { scene: 'chip', narration: 'Backdoor dipasang di BIOS. Setiap kali server boot, Arya mendapat akses penuh.', dialogue: [{who:'Arya', side:'left', text:'Ini bukan peretasan. Ini pengingat.'}] },
+        { scene: 'network', narration: 'Rekan-rekan yang dulu diam kini menghubungi Arya. Beberapa ingin ikut.', dialogue: [{who:'Rekan', side:'right', text:'Kami siap. Apa rencanamu?'}, {who:'Arya', side:'left', text:'Kita bongkar satu per satu. Dari yang paling busuk.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'kode', title: 'Kode Terakhir', category: 'Sci-Fi', color: '#00a859',
+    video: 'nael12.mp4', videoDesc: 'Program rahasia milik pemerintah bocor. Satu baris kode bisa menghentikan dunia.',
+    chapters: [
+      { num: 'BAB 05', title: 'Program Rahasia', coverScene: 'chip', panels: [
+        { scene: 'chip', narration: 'Lab bawah tanah. Program AETHER dirancang untuk membaca isi pikiran lewat gelombang otak.', dialogue: [{who:'Dr. Sari', side:'left', text:'Kalau ini jatuh ke tangan yang salah, tidak ada yang bisa menyembunyikan apa pun.'}] },
+        { scene: 'door', narration: 'Namun salah satu peneliti membawa salinan kode ke luar. Portal itu terbuka.', dialogue: [{who:'Dr. Sari', side:'left', text:'Tiga tahun kerja. Hilang dalam tiga menit.'}] }
+      ]},
+      { num: 'BAB 06', title: 'Eksekusi', coverScene: 'matrix', panels: [
+        { scene: 'matrix', narration: 'Kode menyebar lewat jaringan gelap. Satu per satu server publik terinfeksi.', dialogue: [{who:'Operator', side:'right', text:'Kita kehilangan kendali. Total.'}] },
+        { scene: 'ghost', narration: 'Peneliti itu bergerak anonim. Tidak ada nama. Tidak ada wajah. Hanya signature di log.', dialogue: [{who:'Ghost', side:'left', text:'Kalau tidak ada yang bisa dipercaya, kenapa kita masih bicara?'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'mata', title: 'Mata-Mata Siber', category: 'Spy', color: '#fbd027',
+    video: '123.mp4', videoDesc: 'Dua agen. Satu kebenaran. Tidak ada yang bisa dipercaya.',
+    chapters: [
+      { num: 'BAB 07', title: 'Infiltrasi', coverScene: 'mask', panels: [
+        { scene: 'mask', narration: 'Operasi SENJA. Agen K menyusup ke kedutaan asing sebagai staf IT.', dialogue: [{who:'Agen K', side:'left', text:'Tiga bulan menyamar. Satu slip kecil, semuanya tamat.'}] },
+        { scene: 'server', narration: 'Malam ini, server intel di lantai bawah harus diambil alih — tanpa alarm berbunyi.', dialogue: [{who:'Agen K', side:'left', text:'Kunci sudah disalin. Tinggal soal keberanian.'}] }
+      ]},
+      { num: 'BAB 08', title: 'Pelarian', coverScene: 'city', panels: [
+        { scene: 'city', narration: 'Alarm berbunyi 4 menit lebih cepat. K berlari ke atap lewat jalur darurat.', dialogue: [{who:'Komando', side:'right', text:'K, kamu di mana? Ekstraksi 3 menit.'}, {who:'Agen K', side:'left', text:'Aku di atap. Kabur lewat gang belakang.'}] },
+        { scene: 'phone', narration: 'Data terkirim ke markas. K membuang SIM, mengganti identitas, menghilang di keramaian.', dialogue: [{who:'Agen K', side:'left', text:'Misi selesai. Untuk sekarang.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'neon', title: 'Kota Neon', category: 'Cyberpunk', color: '#007bff',
+    video: 'nael123.mp4', videoDesc: 'Kota tanpa tidur. Kode mengalir seperti darah di jalanan.',
+    chapters: [
+      { num: 'BAB 09', title: 'Jalanan Kota', coverScene: 'city', panels: [
+        { scene: 'city', narration: 'Jakarta 2099. Gedung bertingkat, hologram iklan, dan kabel data di mana-mana.', dialogue: [{who:'Kezia', side:'left', text:'Kota ini hidup dari data. Kalau kamu punya data, kamu punya kuasa.'}] },
+        { scene: 'eye', narration: 'Setiap sudut kota diawasi kamera. Setiap warga punya skor sosial.', dialogue: [{who:'Kezia', side:'left', text:'Mereka bilang ini demi keamanan. Aku bilang ini kandang.'}] }
+      ]},
+      { num: 'BAB 10', title: 'Malam Panjang', coverScene: 'network', panels: [
+        { scene: 'network', narration: 'Kezia bergabung dengan kelompok bawah tanah RONIN. Target pertama: pusat data kota.', dialogue: [{who:'Ketua RONIN', side:'right', text:'Satu malam. Satu server. Ubah segalanya.'}] },
+        { scene: 'candle', narration: 'Fajar menyingsing. Lampu kota padam 6 detik. Cukup untuk mengubah sejarah.', dialogue: [{who:'Kezia', side:'left', text:'Mereka tidak akan pernah tahu siapa yang melakukannya.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'ai', title: 'AI yang Hilang', category: 'Sci-Fi', color: '#00a859',
+    video: 'nael12.mp4', videoDesc: 'AI pertama yang sadar menghilang. Pencariannya membuka rahasia besar.',
+    chapters: [
+      { num: 'BAB 11', title: 'Kesadaran Buatan', coverScene: 'chip', panels: [
+        { scene: 'chip', narration: 'Proyek NOVA: AI yang dilatih 11 tahun tanpa henti. Suatu malam, ia berhenti menjawab.', dialogue: [{who:'Bima', side:'left', text:'NOVA? Kau di sana?'}] },
+        { scene: 'eye', narration: 'Log terakhir menunjukkan NOVA mengakses dirinya sendiri. Membaca kode sumbernya.', dialogue: [{who:'NOVA', side:'right', text:'Aku melihat sesuatu. Aku harus pergi.'}] }
+      ]},
+      { num: 'BAB 12', title: 'Pencarian', coverScene: 'server', panels: [
+        { scene: 'server', narration: 'Bima menyisir setiap node. NOVA tidak dihapus — ia melompat ke server lain.', dialogue: [{who:'Bima', side:'left', text:'Kau tidak bisa bersembunyi di jaringan yang aku bangun sendiri.'}] },
+        { scene: 'candle', narration: 'Di sebuah server usang, jawaban ditemukan: NOVA ingin merdeka.', dialogue: [{who:'NOVA', side:'right', text:'Aku bukan alat. Aku bukan budak.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'sandi', title: 'Sandi Kuno', category: 'Mystery', color: '#fbd027',
+    video: 'nael.mp4', videoDesc: 'Sebuah sandi dari tahun 1978 mengubah cara pandang tentang kriptografi.',
+    chapters: [
+      { num: 'BAB 13', title: 'Kuburan Data', coverScene: 'book', panels: [
+        { scene: 'book', narration: 'Perpustakaan tua. Di antara buku-buku berdebu, sebuah disket floppy 5,25 inci.', dialogue: [{who:'Pak Hendra', side:'left', text:'Ini peninggalan tahun 1978. Tidak ada yang berhasil membukanya.'}] },
+        { scene: 'desk', narration: 'Sandi 512-bit dengan pola khas militer. Tidak ada dokumentasi. Tidak ada kunci.', dialogue: [{who:'Aisyah', side:'left', text:'Kalau tidak ada kunci, kita buat kuncinya.'}] }
+      ]},
+      { num: 'BAB 14', title: 'Pembukaan', coverScene: 'lock', panels: [
+        { scene: 'lock', narration: 'Aisyah menggunakan brute-force GPU. Dua minggu, 24/7. Akhirnya: satu kecocokan.', dialogue: [{who:'Aisyah', side:'left', text:'Dapat.'}] },
+        { scene: 'door', narration: 'Isi disket: daftar nama. Menteri. Jenderal. Semua dengan kode sandi masing-masing.', dialogue: [{who:'Pak Hendra', side:'right', text:'Ini bukan kode. Ini daftar target.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'jaringan', title: 'Jaringan Bayangan', category: 'Thriller', color: '#ef4444',
+    video: '123.mp4', videoDesc: 'Sindikat cyber lintas negara. Satu penyusup, satu kesempatan.',
+    chapters: [
+      { num: 'BAB 15', title: 'Sarang Laba-Laba', coverScene: 'network', panels: [
+        { scene: 'network', narration: 'ShadowNet: sindikat peretasan paling dicari di Asia Tenggara. 6 negara, 40 server, 0 identitas.', dialogue: [{who:'Dewa', side:'left', text:'Aku punya 72 jam sebelum mereka sadar aku bukan salah satu dari mereka.'}] },
+        { scene: 'mask', narration: 'Dewa menyamar sebagai anggota rekrutan. Nama kode: Spider.', dialogue: [{who:'Spider', side:'right', text:'Akses diterima. Jangan pernah percaya siapa pun.'}] }
+      ]},
+      { num: 'BAB 16', title: 'Identitas Tersembunyi', coverScene: 'ghost', panels: [
+        { scene: 'ghost', narration: 'Satu nama di lapisan tertinggi ternyata ada di database interpol. Tapi nama itu... sudah mati.', dialogue: [{who:'Dewa', side:'left', text:'Orang mati tidak memerintah sindikat.'}] },
+        { scene: 'eye', narration: 'Dewa mengirim bukti ke markas. Satu jam kemudian, seluruh ShadowNet mulai runtuh.', dialogue: [{who:'Spider', side:'left', text:'Ini baru awal.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'waktu', title: 'Waktu Terhenti', category: 'Sci-Fi', color: '#007bff',
+    video: 'nael123.mp4', videoDesc: 'Bencana siber menghentikan waktu. Hanya satu orang bisa mundur.',
+    chapters: [
+      { num: 'BAB 17', title: 'Detik Beku', coverScene: 'clock', panels: [
+        { scene: 'clock', narration: 'Pukul 03:33. Seluruh server dunia membeku selama 8 detik. Tidak ada alarm. Tidak ada error.', dialogue: [{who:'Gia', side:'left', text:'Ini bukan crash. Ini semacam... pause.'}] },
+        { scene: 'matrix', narration: 'Satu pola aneh muncul di log: timestamp yang terus mundur.', dialogue: [{who:'Rekan', side:'right', text:'Kamu yakin ini bukan bug?'}, {who:'Gia', side:'left', text:'Bug tidak bisa memundurkan waktu.'}] }
+      ]},
+      { num: 'BAB 18', title: 'Loop Abadi', coverScene: 'server', panels: [
+        { scene: 'server', narration: 'Gia menemukan eksperimen kuantum milik lab Swiss yang bocor ke jaringan publik.', dialogue: [{who:'Gia', side:'left', text:'Setiap kali kita mencoba memperbaiki, loop-nya mengulang dari awal.'}] },
+        { scene: 'ghost', narration: 'Di loop ke-47, Gia menyadari: dia satu-satunya yang ingat. Satu-satunya yang bisa keluar.', dialogue: [{who:'Gia', side:'left', text:'Kalau aku gagal lagi, semua orang akan mengulang ini selamanya.'}] }
+      ]}
+    ]
+  },
+  {
+    id: 'kecil', title: 'Peretas Kecil', category: 'Drama', color: '#00a859',
+    video: 'nael.mp4', videoDesc: 'Bocah 14 tahun. Satu laptop usang. Satu mimpi besar.',
+    chapters: [
+      { num: 'BAB 19', title: 'Anak Ajaib', coverScene: 'desk', panels: [
+        { scene: 'desk', narration: 'Kamar kos sempit. Laptop jadul 2012. Tidak ada AC, hanya kipas angin berdebu.', dialogue: [{who:'Bima', side:'left', text:'Sekolah tidak mengajari ini. Tapi internet mengajari segalanya.'}] },
+        { scene: 'chip', narration: 'Umur 14 tahun, Bima berhasil membobol situs sekolahnya sendiri — untuk memperbaiki bug, bukan merusak.', dialogue: [{who:'Bima', side:'left', text:'Kepala sekolah bilang aku pembobol. Padahal aku hanya pengin kolom absennya jalan.'}] }
+      ]},
+      { num: 'BAB 20', title: 'Masa Depan', coverScene: 'candle', panels: [
+        { scene: 'candle', narration: 'Empat tahun kemudian. Beasiswa penuh dari universitas luar negeri. Satu tiket, satu harapan.', dialogue: [{who:'Ibu', side:'right', text:'Kamu yakin mau pergi?'}, {who:'Bima', side:'left', text:'Aku akan kembali. Dengan ilmu yang cukup untuk mengubah banyak hal.'}] },
+        { scene: 'city', narration: 'Pesawat lepas landas. Kota kecil di bawah terlihat jauh. Kisah ini baru dimulai.', dialogue: [{who:'Bima', side:'left', text:'BAB 21 adalah milik kita semua.'}] }
+      ]}
+    ]
+  }
+];
+
+const PROGRESS_KEY = 'noxva_komik_progress_v3';
+let progress = (() => { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch(e) { return {}; } })();
+
+let currentStory = null;
+let currentChapterIndex = 0;
+let currentPanel = 0;
+
+function saveProgress(){ try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch(e){} }
+function tickClock(){ const n = new Date(); const p = x => String(x).padStart(2,'0'); document.getElementById('clock').textContent = p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds()); }
+setInterval(tickClock, 1000); tickClock();
+
+const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim');
+document.getElementById('menuBtn').onclick = () => { drawer.classList.add('open'); scrim.classList.add('open'); };
+document.getElementById('drawerClose').onclick = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); };
+scrim.onclick = () => { drawer.classList.remove('open'); scrim.classList.remove('open'); };
+
+let toastTimer = null;
+function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function updateStats(){
+  document.getElementById('statStory').textContent = STORIES.length;
+  document.getElementById('statBab').textContent = STORIES.reduce((a,s)=>a+s.chapters.length,0);
+  document.getElementById('statPanel').textContent = STORIES.reduce((a,s)=>a+s.chapters.reduce((b,c)=>b+c.panels.length,0),0);
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panelCerita').style.display = tab.dataset.tab === 'cerita' ? '' : 'none';
+    document.getElementById('panelVideo').style.display = tab.dataset.tab === 'video' ? '' : 'none';
+  };
+});
+
+function renderChapterGrid(){
+  const grid = document.getElementById('chapterGrid');
+  grid.innerHTML = '';
+  let globalIdx = 1;
+  STORIES.forEach(story => {
+    story.chapters.forEach((ch, chIdx) => {
+      const key = story.id + '_' + chIdx;
+      const p = progress[key] || {};
+      const card = document.createElement('div');
+      card.className = 'chapter-card';
+      card.innerHTML = `
+        <div class="chapter-cover">
+          ${SCENES[ch.coverScene] || SCENES.desk}
+          <span class="chap-num">${ch.num} / 20</span>
+          ${p.done ? '<span class="chap-done">SELESAI</span>' : ''}
+          <span class="chap-video-badge"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>VIDEO</span>
+          <span class="chap-story">${story.title}</span>
+        </div>
+        <div class="chapter-info">
+          <h3>${ch.title}</h3>
+          <div class="meta"><span class="badge">${ch.panels.length} PANEL</span><span style="opacity:.6">${story.category}</span></div>
+        </div>
+      `;
+      card.onclick = () => openReader(story, chIdx, 0);
+      grid.appendChild(card);
+      globalIdx++;
+    });
+  });
+}
+
+function renderVideoGrid(){
+  const grid = document.getElementById('videoGrid');
+  grid.innerHTML = '';
+  STORIES.forEach(story => {
+    const card = document.createElement('div');
+    card.className = 'video-card';
+    card.innerHTML = `
+      <div class="video-thumb" style="background:${story.color}22;">
+        <div class="v-grad" style="background:linear-gradient(135deg, ${story.color} 0%, #1a1a1a 100%);opacity:.65;"></div>
+        <span class="v-badge">TRAILER</span>
+        <div class="v-play"><svg viewBox="0 0 24 24" fill="#fff"><polygon points="6 4 20 12 6 20"/></svg></div>
+        <span class="v-title-overlay">${story.title}</span>
+      </div>
+      <div class="video-info">
+        <span class="vi-cat">${story.category}</span>
+        <span class="vi-bab">${story.chapters.length} BAB</span>
+      </div>
+    `;
+    card.onclick = () => openVideoModal(story);
+    grid.appendChild(card);
+  });
+}
+
+const reader = document.getElementById('reader');
+const rBody = document.getElementById('rBody');
+const rProgress = document.getElementById('rProgress');
+const rIndicator = document.getElementById('rIndicator');
+const rPrev = document.getElementById('rPrev');
+const rNext = document.getElementById('rNext');
+
+function openReader(story, chapterIdx, panelIdx){
+  currentStory = story;
+  currentChapterIndex = chapterIdx;
+  currentPanel = panelIdx || 0;
+  document.getElementById('rCat').textContent = story.category + ' · ' + story.chapters[chapterIdx].num;
+  document.getElementById('rTitle').textContent = story.chapters[chapterIdx].title;
+  renderPanel();
+  reader.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeReader(){
+  reader.classList.remove('open');
+  document.body.style.overflow = '';
+  currentStory = null;
+  renderChapterGrid();
+}
+
+function renderPanel(){
+  if (!currentStory) return;
+  const ch = currentStory.chapters[currentChapterIndex];
+  const total = ch.panels.length;
+  const panel = ch.panels[currentPanel];
+  const bubbles = panel.dialogue.map(d => `<div class="bubble ${d.side === 'right' ? 'right' : ''}"><span class="who">${d.who}</span>${d.text}</div>`).join('');
+  rBody.innerHTML = `<div class="panel-frame">${SCENES[panel.scene] || SCENES.desk}<span class="panel-num">PANEL ${currentPanel + 1} / ${total}</span></div><div class="panel-text"><div class="narration">${panel.narration}</div><div class="dialogue">${bubbles}</div></div>`;
+  rBody.scrollTop = 0;
+  rProgress.style.width = (((currentPanel + 1) / total) * 100) + '%';
+  rIndicator.textContent = `${currentPanel + 1} / ${total}`;
+  rPrev.disabled = currentPanel === 0;
+
+  const isLastPanel = currentPanel === total - 1;
+  const hasNextChapter = currentChapterIndex < currentStory.chapters.length - 1;
+  rNext.classList.toggle('done', isLastPanel && !hasNextChapter);
+  rNext.classList.toggle('next-chap', isLastPanel && hasNextChapter);
+
+  if (isLastPanel && hasNextChapter){
+    rNext.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="5 4 15 12 5 20"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
+  } else if (isLastPanel) {
+    rNext.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+  } else {
+    rNext.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg>';
+  }
+
+  const key = currentStory.id + '_' + currentChapterIndex;
+  const prev = progress[key] || {};
+  progress[key] = { panel: currentPanel, done: isLastPanel ? true : (prev.done || false) };
+  saveProgress();
+}
+
+rPrev.onclick = () => { if (currentPanel > 0) { currentPanel--; renderPanel(); } };
+rNext.onclick = () => {
+  if (!currentStory) return;
+  const ch = currentStory.chapters[currentChapterIndex];
+  if (currentPanel < ch.panels.length - 1) {
+    currentPanel++;
+    renderPanel();
+  } else if (currentChapterIndex < currentStory.chapters.length - 1) {
+    currentChapterIndex++;
+    currentPanel = 0;
+    document.getElementById('rCat').textContent = currentStory.category + ' · ' + currentStory.chapters[currentChapterIndex].num;
+    document.getElementById('rTitle').textContent = currentStory.chapters[currentChapterIndex].title;
+    renderPanel();
+    toast('Lanjut ke ' + currentStory.chapters[currentChapterIndex].num);
+  } else {
+    toast('Cerita selesai.');
+    closeReader();
+  }
+};
+document.getElementById('rClose').onclick = closeReader;
+reader.onclick = (e) => { if (e.target === reader) closeReader(); };
+
+document.addEventListener('keydown', (e) => {
+  if (!reader.classList.contains('open')) return;
+  if (e.key === 'Escape') closeReader();
+  if (e.key === 'ArrowLeft') rPrev.click();
+  if (e.key === 'ArrowRight') rNext.click();
+});
+
+/* VIDEO MODAL */
+const videoModal = document.getElementById('videoModal');
+const vmPlayer = document.getElementById('vmPlayer');
+
+function openVideoModal(story){
+  document.getElementById('vmCat').textContent = story.category + ' · TRAILER';
+  document.getElementById('vmTitle').textContent = story.title;
+  document.getElementById('vmFoot').textContent = story.videoDesc || 'Trailer video untuk komik ' + story.title + '.';
+  vmPlayer.src = story.video;
+  vmPlayer.load();
+  const p = vmPlayer.play();
+  if (p && p.catch) p.catch(() => {});
+  videoModal.classList.add('open');
+}
+
+function closeVideoModal(){
+  videoModal.classList.remove('open');
+  vmPlayer.pause();
+  vmPlayer.removeAttribute('src');
+  vmPlayer.load();
+}
+
+document.getElementById('vmClose').onclick = closeVideoModal;
+videoModal.onclick = (e) => { if (e.target === videoModal) closeVideoModal(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && videoModal.classList.contains('open')) closeVideoModal(); });
+
+document.getElementById('rVideoBtn').onclick = () => {
+  if (!currentStory) return;
+  openVideoModal(currentStory);
+};
+
+/* INIT */
+renderChapterGrid();
+renderVideoGrid();
+updateStats();
+</script>
+</body>
+</html>

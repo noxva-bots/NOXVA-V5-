@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVAGRAM</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { min-height: 100vh; background: #f4f4f4; padding-bottom: 70px; overflow-x: hidden; }
+    svg { display: inline-block; vertical-align: middle; }
+    .neo-card { background: #fff; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 4px 4px 0px #1a1a1a; }
+
+    /* TOP BAR */
+    .top-bar { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 15px 16px; background: #f4f4f4; border-bottom: 3px solid #1a1a1a; }
+    .logo { font-size: 20px; font-weight: 900; color: #1a1a1a; letter-spacing: -0.5px; flex-shrink: 0; }
+    .search-wrap { display: flex; align-items: center; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 20px; padding: 6px 12px; gap: 6px; flex: 1; max-width: 200px; min-width: 0; }
+    .search-wrap input { border: none; outline: none; font-weight: 700; font-size: 12px; width: 100%; background: transparent; min-width: 0; }
+    .reels-btn { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 10px; box-shadow: 3px 3px 0 #1a1a1a; cursor: pointer; }
+    .reels-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #1a1a1a; }
+    .reels-btn svg { width: 20px; height: 20px; }
+
+    /* STORIES */
+    .stories-wrap { display: flex; gap: 12px; padding: 15px; overflow-x: auto; border-bottom: 3px solid #1a1a1a; background: #fff; scrollbar-width: none; }
+    .stories-wrap::-webkit-scrollbar { display: none; }
+    .story { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+    .story-ring { width: 65px; height: 65px; border-radius: 50%; border: 3px solid #fbd027; padding: 3px; background: #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a; }
+    .story-img { width: 100%; height: 100%; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; border: 2px solid #fff; overflow: hidden; color: #1a1a1a; }
+    .story-img img { width: 100%; height: 100%; object-fit: cover; }
+    .story-name { font-size: 11px; font-weight: 900; color: #1a1a1a; width: 65px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* FEED */
+    .feed { padding: 20px 0; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+    .post { width: 95%; max-width: 450px; background: #fff; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 5px 5px 0px #1a1a1a; overflow: hidden; }
+    .post-header { display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 3px solid #1a1a1a; }
+    .post-avatar { width: 36px; height: 36px; border-radius: 50%; background: #fbd027; border: 2px solid #1a1a1a; display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #1a1a1a; overflow: hidden; cursor: pointer; flex-shrink: 0; }
+    .post-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .post-user { font-size: 14px; font-weight: 900; color: #1a1a1a; cursor: pointer; }
+    .post-loc { font-size: 11px; color: #666; font-weight: 700; }
+    .post-media img, .post-media video { width: 100%; display: block; max-height: 500px; object-fit: cover; border-bottom: 3px solid #1a1a1a; cursor: pointer; }
+    .post-actions { display: flex; gap: 15px; padding: 12px; border-top: 3px solid #1a1a1a; }
+    .action-btn { cursor: pointer; color: #1a1a1a; display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900; }
+    .action-btn svg { width: 22px; height: 22px; }
+    .action-btn.liked { color: #ff3b5c; }
+    .action-btn.liked svg { fill: #ff3b5c; stroke: #1a1a1a; }
+    .post-likes { padding: 0 12px; font-size: 13px; font-weight: 900; margin-bottom: 5px; cursor: pointer; }
+    .post-caption { padding: 0 12px 15px; font-size: 13px; line-height: 1.4; font-weight: 600; }
+    .view-comments { padding: 0 12px 12px; font-size: 12px; color: #666; font-weight: 700; cursor: pointer; }
+
+    /* NAV — Instagram style + NOXVA */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: #fff; border-top: 2.5px solid #1a1a1a; display: flex; align-items: center; justify-content: space-around; z-index: 30; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 0 rgba(0,0,0,0.08); }
+    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; flex: 1; height: 100%; position: relative; color: #1a1a1a; transition: color 0.12s; -webkit-tap-highlight-color: transparent; }
+    .nav-icon-box { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+    .nav-svg { width: 26px; height: 26px; transition: transform 0.12s; }
+    .nav-item.active .nav-svg { stroke-width: 3; }
+    .nav-item:active .nav-svg { transform: scale(0.88); }
+    /* Active indicator — bold underline dot like IG */
+    .nav-item.active::after { content:''; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:4px; height:4px; background:#1a1a1a; border-radius:50%; }
+    /* POST button center */
+    .nav-post { flex: 1.2; }
+    .nav-post-btn { width: 44px; height: 44px; background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 #1a1a1a; transition: transform 0.1s, box-shadow 0.1s; }
+    .nav-post:active .nav-post-btn { transform: translate(2px,2px); box-shadow: 1px 1px 0 #1a1a1a; }
+    /* PROFILE avatar */
+    .nav-avatar-wrap { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid #1a1a1a; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fbd027; transition: border-color 0.12s; }
+    .nav-item.active .nav-avatar-wrap { border-color: #fbd027; box-shadow: 0 0 0 2px #1a1a1a; }
+    .nav-avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .nav-badge { position: absolute; top: 0; right: -2px; background: #ef4444; color: #fff; font-size: 9px; font-weight: 900; padding: 2px 5px; border: 1.5px solid #fff; border-radius: 8px; min-width: 16px; text-align: center; line-height: 1.2; }
+
+    /* DRAWERS */
+    .drawer { position: fixed; inset: 0; background: #f4f4f4; z-index: 100; display: none; flex-direction: column; }
+    .drawer.show { display: flex; }
+    .drawer-header { display: flex; align-items: center; padding: 15px; border-bottom: 3px solid #1a1a1a; background: #fff; }
+    .drawer-header svg { width: 24px; height: 24px; cursor: pointer; margin-right: 15px; }
+    .drawer-header h2 { font-size: 18px; font-weight: 900; }
+    .drawer-header .header-actions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: #f4f4f4; border: 3px solid #1a1a1a; border-top-left-radius: 16px; border-top-right-radius: 16px; width: 100%; max-width: 500px; padding: 20px; display: flex; flex-direction: column; max-height: 88vh; overflow-y: auto; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: 900; font-size: 16px; }
+    .input-field { width: 100%; padding: 12px; border: 2.5px solid #1a1a1a; border-radius: 8px; font-weight: 700; margin-bottom: 15px; outline: none; font-family: inherit; }
+    .btn-save { width: 100%; padding: 14px; background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 8px; font-weight: 900; cursor: pointer; font-family: inherit; letter-spacing: 0.5px; }
+    .btn-save:active { transform: translate(2px,2px); }
+
+    /* SETTINGS */
+    .settings-section { margin-bottom: 18px; }
+    .settings-label { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #666; margin-bottom: 8px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; margin-bottom: 8px; }
+    .settings-row .label { font-weight: 900; font-size: 13px; color: #1a1a1a; }
+    .settings-row .sub { font-size: 11px; color: #666; font-weight: 600; margin-top: 2px; max-width: 220px; line-height: 1.3; }
+    .switch { position: relative; width: 50px; height: 28px; background: #ccc; border: 2.5px solid #1a1a1a; border-radius: 14px; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+    .switch.on { background: #00a859; }
+    .switch::after { content: ''; position: absolute; top: 1px; left: 1px; width: 22px; height: 22px; background: #fff; border: 2px solid #1a1a1a; border-radius: 50%; transition: transform 0.2s; }
+    .switch.on::after { transform: translateX(22px); }
+    .settings-select { padding: 8px 10px; border: 2.5px solid #1a1a1a; border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 12px; background: #fff; cursor: pointer; outline: none; }
+
+    /* PROFILE */
+    .prof-stats { display: flex; gap: 20px; flex: 1; justify-content: space-around; text-align: center; }
+    .prof-stat-num { font-size: 18px; font-weight: 900; }
+    .prof-stat-lbl { font-size: 11px; color: #666; font-weight: 700; }
+    .prof-private-lock { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
+    .prof-private-lock svg { width: 56px; height: 56px; margin-bottom: 14px; opacity: 0.6; }
+    .prof-private-lock h3 { font-size: 16px; font-weight: 900; margin-bottom: 6px; }
+    .prof-private-lock p { font-size: 12px; color: #666; font-weight: 600; }
+    .request-badge-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: #ef4444; color: #fff; border: 2.5px solid #1a1a1a; border-radius: 6px; font-weight: 900; font-size: 11px; letter-spacing: 0.5px; cursor: pointer; margin-bottom: 10px; font-family: inherit; }
+
+    /* FOLLOW REQUESTS */
+    .req-item { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 2px solid #1a1a1a; background: #fff; }
+    .req-item .info { flex: 1; min-width: 0; }
+    .req-item .name { font-weight: 900; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .req-item .handle { font-size: 11px; color: #666; font-weight: 700; }
+    .req-item .actions { display: flex; gap: 6px; }
+    .req-btn { padding: 8px 12px; border: 2.5px solid #1a1a1a; border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 0.5px; cursor: pointer; }
+    .req-btn.acc { background: #00a859; color: #fff; }
+    .req-btn.rej { background: #ef4444; color: #fff; }
+
+    /* CHAT */
+    .chat-tabs { display: flex; border-bottom: 3px solid #1a1a1a; background: #f4f4f4; }
+    .chat-tab { flex: 1; padding: 14px; text-align: center; font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: #666; border-bottom: 3px solid transparent; margin-bottom: -3px; }
+    .chat-tab.active { color: #1a1a1a; border-bottom-color: #fbd027; background: #fff; }
+    .chat-tab .badge { display: inline-block; background: #ef4444; color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 8px; margin-left: 6px; }
+    .chat-list-item { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border-bottom: 2px solid #1a1a1a; background: #fff; cursor: pointer; }
+    .chat-list-item:active { background: #f4f4f4; }
+    .chat-list-item .avatar-holder { position: relative; flex-shrink: 0; }
+    .chat-list-item .unread-dot { position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; background: #ef4444; border: 2px solid #fff; border-radius: 50%; }
+    .chat-list-item .info { flex: 1; min-width: 0; }
+    .chat-list-item .row1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .chat-list-item .name { font-weight: 900; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-list-item .time { font-size: 10px; color: #888; font-weight: 700; flex-shrink: 0; }
+    .chat-list-item .preview { font-size: 12px; color: #666; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .chat-list-item .preview.unread { color: #1a1a1a; font-weight: 900; }
+    .chat-box { flex: 1; display: flex; flex-direction: column; background: #e5e5e5; overflow: hidden; }
+    .chat-header-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .chat-header-info .name { font-weight: 900; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-header-info .sub { font-size: 10px; color: #666; font-weight: 700; }
+    .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .msg-wrap { display: flex; flex-direction: column; max-width: 75%; }
+    .msg-wrap.me { align-self: flex-end; align-items: flex-end; }
+    .msg-wrap.them { align-self: flex-start; align-items: flex-start; }
+    .msg { padding: 10px 14px; border: 2px solid #1a1a1a; border-radius: 14px; font-size: 13px; font-weight: 600; line-height: 1.4; word-break: break-word; }
+    .msg.me { background: #fbd027; border-bottom-right-radius: 3px; }
+    .msg.them { background: #fff; border-bottom-left-radius: 3px; }
+    .msg.img-bubble { padding: 4px; background: #fff; overflow: hidden; }
+    .msg.img-bubble img { max-width: 220px; max-height: 260px; display: block; border-radius: 8px; }
+    .msg-meta { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 700; color: #888; margin-top: 3px; padding: 0 4px; letter-spacing: 0.3px; }
+    .msg-meta .seen-label { color: #007bff; font-weight: 900; }
+    .chat-input-area { display: flex; gap: 8px; padding: 10px; background: #f4f4f4; border-top: 3px solid #1a1a1a; align-items: center; }
+    .chat-input-area input[type="text"] { flex: 1; padding: 12px; border: 2.5px solid #1a1a1a; border-radius: 8px; outline: none; font-weight: 700; font-family: inherit; min-width: 0; }
+    .chat-input-btn { width: 44px; height: 44px; border: 2.5px solid #1a1a1a; border-radius: 8px; background: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+    .chat-input-btn.send { background: #fbd027; }
+    .chat-input-btn:active { transform: translate(2px,2px); }
+    .chat-accept-bar { padding: 10px 14px; background: #fff3cd; border-bottom: 3px solid #1a1a1a; display: flex; gap: 8px; align-items: center; }
+    .chat-accept-bar .txt { flex: 1; font-size: 11px; font-weight: 700; line-height: 1.3; }
+    .chat-accept-bar .txt b { font-weight: 900; }
+    .chat-accept-bar button { padding: 8px 12px; border: 2.5px solid #1a1a1a; border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 11px; cursor: pointer; }
+
+    /* COMMENTS */
+    .comment-list { flex: 1; overflow-y: auto; margin-bottom: 10px; max-height: 55vh; }
+    .comment-item { display: flex; gap: 10px; margin-bottom: 12px; font-size: 13px; }
+    .comment-avatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #1a1a1a; display: grid; place-items: center; font-weight: 900; flex-shrink: 0; background: #ddd; overflow: hidden; }
+    .comment-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .comment-body { flex: 1; }
+    .comment-user { font-weight: 900; cursor: pointer; }
+    .comment-text { font-weight: 600; color: #333; margin-top: 2px; }
+    .comment-time { font-size: 10px; color: #888; margin-top: 4px; font-weight: 700; }
+
+    /* VIEWERS */
+    #mediaViewer { position: fixed; inset: 0; background: #000; z-index: 500; display: none; align-items: center; justify-content: center; }
+    #mediaViewer.show { display: flex; }
+    #mediaViewer img, #mediaViewer video { max-width: 100%; max-height: 100%; object-fit: contain; }
+    #mediaViewer .close-viewer { position: absolute; top: 20px; right: 20px; color: #fff; cursor: pointer; background: rgba(255,255,255,0.2); border-radius: 50%; padding: 8px; }
+    #storyViewer { position: fixed; inset: 0; background: #111; z-index: 400; display: none; flex-direction: column; }
+    #storyViewer.show { display: flex; }
+    .story-progress { display: flex; gap: 4px; padding: 10px; }
+    .story-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; overflow: hidden; }
+    .story-bar-fill { height: 100%; background: #fff; width: 0%; transition: width 0.1s linear; }
+    .story-content { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+    .story-content img, .story-content video { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .story-user { position: absolute; top: 20px; left: 15px; color: #fff; font-weight: 900; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .story-close { position: absolute; top: 20px; right: 15px; color: #fff; cursor: pointer; padding: 6px; }
+    .empty-hint { text-align: center; padding: 40px 20px; font-size: 12px; font-weight: 900; color: #888; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ============================================================
+       REELS VIEW
+       ============================================================ */
+    #reelsView {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        z-index: 150;
+        display: none;
+        overflow-y: scroll;
+        overflow-x: hidden;
+        scroll-snap-type: y mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    #reelsView::-webkit-scrollbar { display: none; }
+    #reelsView.show { display: block; }
+
+    .reel-item {
+        position: relative;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        overflow: hidden;
+        background: #000;
+    }
+    .reel-media {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
+        background: #000;
+    }
+    .reel-gradient {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.75) 100%);
+        z-index: 1;
+        pointer-events: none;
+    }
+    .reel-paused-badge {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 76px; height: 76px;
+        display: grid; place-items: center;
+        background: rgba(0,0,0,0.55);
+        border: 3px solid rgba(255,255,255,0.85);
+        border-radius: 50%;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .reel-item.paused .reel-paused-badge { opacity: 1; }
+    .reel-paused-badge svg { width: 34px; height: 34px; stroke: #fff; fill: #fff; }
+
+    .reel-actions {
+        position: absolute;
+        right: 10px;
+        bottom: 96px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        z-index: 3;
+    }
+    .reel-action {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: #fff;
+        font-weight: 900;
+        font-size: 11px;
+        cursor: pointer;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+        user-select: none;
+    }
+    .reel-action:active { transform: scale(0.94); }
+    .reel-action-icon-wrap {
+        width: 46px; height: 46px;
+        display: grid; place-items: center;
+        background: rgba(0,0,0,0.35);
+        border: 2.5px solid rgba(255,255,255,0.85);
+        border-radius: 50%;
+        backdrop-filter: blur(4px);
+    }
+    .reel-action-icon-wrap svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2.5; }
+    .reel-action.liked .reel-action-icon-wrap svg { fill: #ff3b5c; stroke: #ff3b5c; }
+    .reel-action.avatar-action .reel-action-icon-wrap {
+        padding: 0;
+        overflow: hidden;
+        width: 46px; height: 46px;
+        background: #fff;
+    }
+    .reel-action.avatar-action .reel-action-icon-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .reel-action.avatar-action .reel-action-icon-wrap .fallback {
+        font-size: 16px; font-weight: 900; color: #1a1a1a;
+    }
+    .reel-action-label { font-size: 11px; font-weight: 900; letter-spacing: 0.3px; }
+
+    .reel-meta {
+        position: absolute;
+        left: 14px;
+        right: 82px;
+        bottom: 96px;
+        z-index: 3;
+        color: #fff;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    }
+    .reel-user-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .reel-user-row .post-avatar {
+        width: 34px; height: 34px;
+        border: 2.5px solid #fff;
+        background: #fff;
+        color: #1a1a1a;
+        font-size: 13px;
+    }
+    .reel-user-row .name {
+        font-size: 14px;
+        font-weight: 900;
+        cursor: pointer;
+    }
+    .reel-user-row .name:hover { text-decoration: underline; }
+    .reel-caption {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        margin-bottom: 8px;
+        max-height: 3.9em;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+    .reel-caption b { font-weight: 900; }
+    .reel-audio {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        background: rgba(0,0,0,0.4);
+        border: 1.5px solid rgba(255,255,255,0.5);
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        backdrop-filter: blur(4px);
+    }
+    .reel-audio svg { width: 12px; height: 12px; stroke: #fff; }
+
+    .reels-close {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: 14px;
+        width: 42px; height: 42px;
+        display: grid; place-items: center;
+        background: rgba(0,0,0,0.55);
+        border: 2.5px solid rgba(255,255,255,0.85);
+        border-radius: 50%;
+        cursor: pointer;
+        z-index: 160;
+        backdrop-filter: blur(6px);
+    }
+    .reels-close svg { width: 20px; height: 20px; stroke: #fff; }
+    .reels-close:active { transform: scale(0.94); }
+
+    .reels-title {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 160;
+        color: #fff;
+        font-weight: 900;
+        font-size: 16px;
+        letter-spacing: 1px;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+        pointer-events: none;
+    }
+
+    .reels-empty {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        color: #fff;
+        text-align: center;
+        padding: 30px;
+    }
+    .reels-empty svg { width: 64px; height: 64px; stroke: #fbd027; fill: none; stroke-width: 2; opacity: 0.85; }
+    .reels-empty h3 { font-size: 16px; font-weight: 900; letter-spacing: 1px; }
+    .reels-empty p { font-size: 12px; font-weight: 600; opacity: 0.7; line-height: 1.5; max-width: 260px; }
+</style>
+
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo">NOXVAGRAM</div>
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <input type="text" id="searchUser" placeholder="Cari..." oninput="searchUsers(this.value)">
+  </div>
+  <div class="reels-btn" onclick="openReels()" title="Reels">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="2" width="20" height="20" rx="4"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="7" x2="22" y2="7"/><line x1="2" y1="17" x2="22" y2="17"/></svg>
+  </div>
+</div>
+
+<div class="stories-wrap" id="storiesWrap"></div>
+<div class="feed" id="feedContainer"></div>
+
+<div class="bottom-nav" id="bottomNav">
+    <!-- HOME -->
+    <div class="nav-item active" id="nav-home" onclick="navTab('home')">
+        <div class="nav-icon-box">
+            <svg class="nav-svg" id="ico-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+        </div>
+    </div>
+    <!-- EXPLORE -->
+    <div class="nav-item" id="nav-explore" onclick="navTab('explore')">
+        <div class="nav-icon-box">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+        </div>
+    </div>
+    <!-- POST (tengah, besar) -->
+    <div class="nav-item nav-post" id="nav-post" onclick="openCreateModal()">
+        <div class="nav-post-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" width="24" height="24">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+        </div>
+    </div>
+    <!-- NOTIF -->
+    <div class="nav-item" id="nav-notif" onclick="navTab('notif')" style="position:relative;">
+        <div class="nav-icon-box">
+            <svg class="nav-svg" id="ico-notif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="nav-badge" id="notifBadge" style="display:none;">0</span>
+        </div>
+    </div>
+    <!-- PROFILE (avatar) -->
+    <div class="nav-item" id="nav-profile" onclick="navTab('profile')">
+        <div class="nav-avatar-wrap" id="navAvatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+    </div>
+    <!-- Chat badge (tersembunyi, tetap fungsional) -->
+    <span class="nav-badge" id="chatNavBadge" style="display:none;position:fixed;bottom:60px;right:14px;">0</span>
+</div>
+
+<!-- PROFILE VIEW -->
+<div class="drawer" id="profileView">
+    <div class="drawer-header">
+        <svg onclick="closeDrawer('profileView')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <h2 id="profTitle">Profil</h2>
+        <div class="header-actions" id="profHeaderActions"></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:20px; padding:20px;">
+        <div class="post-avatar" style="width:85px; height:85px; font-size:32px;" id="profAvatar">N</div>
+        <div class="prof-stats">
+            <div><div class="prof-stat-num" id="profPosts">0</div><div class="prof-stat-lbl">Post</div></div>
+            <div><div class="prof-stat-num" id="profFollowers">0</div><div class="prof-stat-lbl">Follower</div></div>
+            <div><div class="prof-stat-num" id="profFollowing">0</div><div class="prof-stat-lbl">Following</div></div>
+        </div>
+    </div>
+    <div style="padding:0 20px 15px;">
+        <div style="font-size:16px; font-weight:900; display:flex; align-items:center; gap:6px;" id="profDisplayName">Admin</div>
+        <div style="font-size:13px; color:#555; font-weight:600; margin-top:2px;" id="profBio">Bio pengguna.</div>
+        <div id="profPrivBadge" style="display:none; margin-top:8px;">
+            <span style="display:inline-flex; align-items:center; gap:4px; background:#f4f4f4; border:2px solid #1a1a1a; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:900; letter-spacing:0.5px;">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                AKUN PRIVAT
+            </span>
+        </div>
+    </div>
+    <div style="padding:0 20px 20px; display:flex; gap:10px; flex-wrap:wrap;" id="profActionBtns">
+        <button class="btn-save" onclick="openEditProfile()">Edit Profil</button>
+    </div>
+    <div id="profPrivateBody" style="display:none;" class="prof-private-lock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
+        <h3>Akun Ini Privat</h3>
+        <p>Ikuti akun ini untuk melihat foto dan video.</p>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px; padding:3px;" id="profGrid"></div>
+</div>
+
+<!-- FOLLOW REQUESTS -->
+<div class="drawer" id="followReqView">
+    <div class="drawer-header">
+        <svg onclick="closeDrawer('followReqView')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <h2>Permintaan Follow</h2>
+    </div>
+    <div id="followReqContainer" style="flex:1; overflow-y:auto;"></div>
+</div>
+
+<!-- CHAT LIST -->
+<div class="drawer" id="chatListView">
+    <div class="drawer-header">
+        <svg onclick="closeDrawer('chatListView')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <h2>Chat</h2>
+    </div>
+    <div class="chat-tabs">
+        <div class="chat-tab active" id="tabChats" onclick="switchChatTab('chats')">Chats</div>
+        <div class="chat-tab" id="tabRequests" onclick="switchChatTab('requests')">Requests <span class="badge" id="reqBadge" style="display:none;">0</span></div>
+    </div>
+    <div id="chatListContainer" style="flex:1; overflow-y:auto;"></div>
+</div>
+
+<!-- CHAT ROOM -->
+<div class="drawer" id="chatRoomView">
+    <div class="drawer-header">
+        <svg onclick="backToChatList()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <div class="chat-header-info">
+            <div class="post-avatar" id="chatHeaderAvatar" style="width:34px; height:34px; font-size:13px;">U</div>
+            <div style="min-width:0;">
+                <div class="name" id="chatRoomName">Nama</div>
+                <div class="sub" id="chatRoomSub">NOXVAGRAM</div>
+            </div>
+        </div>
+    </div>
+    <div class="chat-box">
+        <div id="chatAcceptBarHolder"></div>
+        <div class="chat-messages" id="chatMessagesContainer"></div>
+        <div class="chat-input-area">
+            <button class="chat-input-btn" onclick="document.getElementById('chatImageInput').click()" title="Kirim gambar">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <input type="file" id="chatImageInput" accept="image/*" style="display:none;" onchange="sendChatImage(this)">
+            <input type="text" id="chatInput" placeholder="Ketik pesan..." onkeypress="if(event.key==='Enter')sendChatText()">
+            <button class="chat-input-btn send" onclick="sendChatText()">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- CREATE POST MODAL -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal-box">
+    <div class="modal-head"><span>Post Baru</span><svg onclick="closeModal('createModal')" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    <div id="uploadBox" onclick="document.getElementById('fileInput').click()" style="width:100%;height:160px;border:3px dashed #1a1a1a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666;font-weight:700;margin-bottom:12px;cursor:pointer;overflow:hidden;background:#fff;">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-bottom:8px;color:#1a1a1a;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span>Pilih Foto / Video / Audio</span>
+      <span style="font-size:10px;color:#aaa;margin-top:4px;">Maks. 15MB · Base64</span>
+      <input type="file" id="fileInput" accept="image/*,video/*,audio/*" style="display:none;" onchange="previewFile(this)">
+    </div>
+    <textarea class="input-field" id="postCaption" placeholder="Tulis caption..." style="height:70px;resize:none;"></textarea>
+    <input class="input-field" id="postLocation" placeholder="Tambah lokasi (opsional)" style="margin-top:8px;">
+    <button class="btn-save" onclick="submitPost()">BAGIKAN</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-head"><span>Pengaturan</span><svg onclick="closeModal('settingsModal')" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    <div class="settings-section">
+      <div class="settings-label">Privasi Akun</div>
+      <div class="settings-row">
+        <div>
+          <div class="label">Akun Privat</div>
+          <div class="sub">Hanya follower yang bisa lihat post & story.</div>
+        </div>
+        <div class="switch" id="swPrivacy" onclick="toggleSetting('privacy')"></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-label">Story</div>
+      <div class="settings-row">
+        <div><div class="label">Siapa Bisa Lihat Story</div></div>
+        <select class="settings-select" id="selStoryPrivacy" onchange="saveSettingsFromUI()">
+          <option value="everyone">Semua</option>
+          <option value="followers">Follower</option>
+          <option value="close">Close Friends</option>
+        </select>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-label">Pesan</div>
+      <div class="settings-row">
+        <div><div class="label">Siapa Bisa Kirim Pesan</div></div>
+        <select class="settings-select" id="selMessagePrivacy" onchange="saveSettingsFromUI()">
+          <option value="everyone">Semua</option>
+          <option value="followers">Orang yang Saya Follow</option>
+        </select>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-label">Komentar</div>
+      <div class="settings-row">
+        <div>
+          <div class="label">Izinkan Komentar</div>
+          <div class="sub">Kalau dimatikan, komentar baru tidak bisa masuk.</div>
+        </div>
+        <div class="switch" id="swComments" onclick="toggleSetting('comments')"></div>
+      </div>
+    </div>
+    <button class="btn-save" onclick="closeModal('settingsModal')">SELESAI</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="editProfileModal">
+  <div class="modal-box">
+    <div class="modal-head"><span>Edit Profil</span><svg onclick="closeModal('editProfileModal')" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    <div id="avatarUploadBox" onclick="document.getElementById('avatarInput').click()" style="width:100px; height:100px; border-radius:50%; border:3px solid #1a1a1a; margin:0 auto 15px; display:grid; place-items:center; overflow:hidden; background:#fff; cursor:pointer;">
+      <span style="font-size:10px; text-align:center; font-weight:900;">Ganti Foto</span>
+      <input type="file" id="avatarInput" accept="image/*" style="display: none;" onchange="previewAvatar(this)">
+    </div>
+    <input type="text" class="input-field" id="editName" placeholder="Nama Tampilan">
+    <input type="text" class="input-field" id="editBio" placeholder="Bio (maks 100 karakter)">
+    <button class="btn-save" onclick="saveProfile()">SIMPAN PERUBAHAN</button>
+  </div>
+</div>
+
+<!-- COMMENT MODAL -->
+<div class="modal-overlay" id="commentModal">
+  <div class="modal-box">
+    <div class="modal-head"><span>Komentar</span><svg onclick="closeModal('commentModal')" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+    <div class="comment-list" id="commentListContainer"></div>
+    <div style="display:flex; gap:8px;">
+        <input type="text" class="input-field" id="commentInput" placeholder="Tulis komentar..." style="margin-bottom:0;">
+        <button class="btn-save" style="width:70px;" onclick="submitComment()">KIRIM</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEDIA VIEWER -->
+<div id="mediaViewer">
+    <div class="close-viewer" onclick="closeViewer()">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </div>
+    <div id="viewerContent" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
+</div>
+
+<!-- STORY VIEWER -->
+<div id="storyViewer">
+    <div class="story-progress" id="storyProgress"></div>
+    <div class="story-content" id="storyContent">
+        <div class="story-user" id="storyUser"></div>
+        <div class="story-close" onclick="closeStory()">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+    </div>
+</div>
+
+<!-- REELS VIEW -->
+<div id="reelsView">
+    <div class="reels-title">REELS</div>
+    <div class="reels-close" onclick="closeReels()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </div>
+    <div id="reelsContainer" style="width:100%;"></div>
+</div>
+
+<script>
+/* ============================================================
+   DATA LAYER
+   ============================================================ */
+const dbName = 'noxvagram_db_v5'; // key konsisten dengan dashboard.html
+let db = JSON.parse(localStorage.getItem(dbName)) || { users: {}, posts: [], stories: [], chats: {}, bookmarks: {}, notifications: {} };
+
+let currentUser = 'user';
+const token = localStorage.getItem('token');
+if (token) {
+    try {
+        // NOXVA token: base64({"u":"username","t":ts}).signature — index [0]
+        const b64 = token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = b64 + '='.repeat((4 - b64.length % 4) % 4);
+        const payload = JSON.parse(atob(padded));
+        if (payload.u) currentUser = payload.u;
+    } catch(e) {
+        currentUser = localStorage.getItem('noxva_username') || 'user';
+    }
+} else {
+    currentUser = localStorage.getItem('noxva_username') || 'user';
+}
+
+(function migrateDB() {
+    if (!db.users) db.users = {};
+    if (!db.posts) db.posts = [];
+    if (!db.stories) db.stories = [];
+    if (!db.chats) db.chats = {};
+    Object.keys(db.users).forEach(u => {
+        const usr = db.users[u];
+        if (!usr.followers) usr.followers = [];
+        if (!usr.following) usr.following = [];
+        if (!usr.followRequests) usr.followRequests = [];
+        if (!usr.privacy) usr.privacy = 'public';
+        if (!usr.settings) usr.settings = { storyPrivacy: 'everyone', messagePrivacy: 'everyone', commentsEnabled: true };
+    });
+    Object.keys(db.chats).forEach(k => {
+        if (Array.isArray(db.chats[k])) db.chats[k] = { messages: db.chats[k], status: 'accepted' };
+        else if (!db.chats[k].messages) db.chats[k] = { messages: [], status: 'accepted' };
+    });
+})();
+
+if (!db.users[currentUser]) {
+    db.users[currentUser] = {
+        username: currentUser,
+        displayName: currentUser.toUpperCase(),
+        bio: 'Halo, saya pengguna NOXVA.',
+        avatar: '',
+        followers: [], following: [],
+        followRequests: [],
+        privacy: 'public',
+        settings: { storyPrivacy: 'everyone', messagePrivacy: 'everyone', commentsEnabled: true }
+    };
+    saveDB();
+}
+
+let activeChatWith = null;
+let activeCommentPostId = null;
+let currentStoryIndex = 0;
+let storyTimer = null;
+let currentChatTab = 'chats';
+let reelsObserver = null;
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function saveDB() { localStorage.setItem(dbName, JSON.stringify(db)); }
+
+/* STORY EXPIRY — hapus story > 24 jam */
+function pruneExpiredStories() {
+    const TTL = 24 * 60 * 60 * 1000;
+    const before = db.stories.length;
+    db.stories = db.stories.filter(s => (Date.now() - s.ts) < TTL);
+    if (db.stories.length !== before) saveDB();
+}
+
+/* BOOKMARK */
+function isBookmarked(postId) {
+    if (!db.bookmarks) db.bookmarks = {};
+    return !!(db.bookmarks[currentUser] && db.bookmarks[currentUser].includes(postId));
+}
+function toggleBookmark(postId) {
+    if (!db.bookmarks) db.bookmarks = {};
+    if (!db.bookmarks[currentUser]) db.bookmarks[currentUser] = [];
+    const idx = db.bookmarks[currentUser].indexOf(postId);
+    if (idx > -1) db.bookmarks[currentUser].splice(idx, 1);
+    else db.bookmarks[currentUser].unshift(postId);
+    saveDB(); renderFeed();
+    showToast(idx > -1 ? 'Disimpan dihapus' : 'Disimpan');
+}
+
+/* SHARE POST */
+function sharePost(postId) {
+    const post = db.posts.find(p => p.id === postId);
+    if (!post) return;
+    const text = '[NOXVAGRAM] @' + post.user + ': ' + (post.caption || '') + ' — via NOXVA';
+    if (navigator.share) {
+        navigator.share({ title: 'NOXVAGRAM', text }).catch(() => {});
+    } else {
+        navigator.clipboard.writeText(text).then(() => showToast('Link disalin')).catch(() => showToast('Tidak bisa share'));
+    }
+}
+
+/* TOAST */
+function showToast(msg) {
+    let t = document.getElementById('nxgToast');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = 'nxgToast';
+        t.style.cssText = 'position:fixed;bottom:85px;left:50%;transform:translateX(-50%) translateY(10px);background:#1a1a1a;color:#fff;padding:9px 18px;border:2px solid #fbd027;border-radius:4px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;z-index:9999;opacity:0;transition:opacity 0.2s,transform 0.2s;white-space:nowrap;pointer-events:none;';
+        document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(10px)'; }, 2000);
+}
+
+/* PUSH NOTIF ke db */
+function pushNotif(toUser, type, fromUser, postId) {
+    if (toUser === fromUser) return;
+    if (!db.notifications) db.notifications = {};
+    if (!db.notifications[toUser]) db.notifications[toUser] = [];
+    db.notifications[toUser].unshift({ type, from: fromUser, postId, ts: Date.now(), read: false });
+    if (db.notifications[toUser].length > 50) db.notifications[toUser] = db.notifications[toUser].slice(0, 50);
+    saveDB();
+    updateNotifBadge();
+}
+
+/* UPDATE NOTIF BADGE */
+function updateNotifBadge() {
+    const badge = document.getElementById('notifBadge');
+    if (!badge) return;
+    const notifs = (db.notifications && db.notifications[currentUser]) || [];
+    const unread = notifs.filter(n => !n.read).length;
+    badge.textContent = unread > 9 ? '9+' : unread;
+    badge.style.display = unread > 0 ? 'block' : 'none';
+}
+
+/* DEEPLINK STORY dari dashboard (#story_username) */
+function checkStoryDeeplink() {
+    const hash = location.hash;
+    if (hash && hash.startsWith('#story_')) {
+        const targetUser = hash.slice(7);
+        location.hash = '';
+        if (db.stories.some(s => s.user === targetUser)) {
+            setTimeout(() => openStoryViewer(targetUser), 300);
+        }
+    }
+}
+function getAvatar(username) {
+    const u = db.users[username];
+    if (u && u.avatar) return '<img src="' + u.avatar + '">';
+    return username ? username.charAt(0).toUpperCase() : '?';
+}
+function colorFor(str) {
+    const p = ['#fbd027', '#007bff', '#00a859', '#ef4444', '#9333ea', '#06b6d4'];
+    let h = 0; for (let i = 0; i < String(str).length; i++) h = (h * 31 + String(str).charCodeAt(i)) >>> 0;
+    return p[h % p.length];
+}
+function isFollowerOf(viewer, owner) {
+    const u = db.users[owner];
+    return u && u.followers && u.followers.includes(viewer);
+}
+function canViewContent(viewer, owner) {
+    if (viewer === owner) return true;
+    const u = db.users[owner];
+    if (!u) return true;
+    if (u.privacy === 'public') return true;
+    return isFollowerOf(viewer, owner);
+}
+function canSeeStory(viewer, owner) {
+    if (viewer === owner) return true;
+    const u = db.users[owner];
+    if (!u) return false;
+    const sp = (u.settings && u.settings.storyPrivacy) || 'everyone';
+    if (sp === 'followers' || sp === 'close') return isFollowerOf(viewer, owner);
+    if (u.privacy === 'private') return isFollowerOf(viewer, owner);
+    return true;
+}
+function timeAgo(ts) {
+    const s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return 'Baru saja';
+    const m = Math.floor(s / 60); if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60); if (h < 24) return h + 'j';
+    const d = Math.floor(h / 24); if (d < 7) return d + 'h';
+    return new Date(ts).toLocaleDateString('id-ID');
+}
+function msgTime(ts) {
+    const d = new Date(ts);
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function formatCount(n) {
+    n = n || 0;
+    if (n < 1000) return String(n);
+    if (n < 1000000) return (n / 1000).toFixed(n < 10000 ? 1 : 0).replace('.0','') + 'rb';
+    return (n / 1000000).toFixed(1).replace('.0','') + 'jt';
+}
+
+/* ============================================================
+   STORIES
+   ============================================================ */
+function renderStories() {
+    const wrap = document.getElementById('storiesWrap');
+    wrap.innerHTML = '';
+
+    const addStory = document.createElement('div');
+    addStory.className = 'story';
+    addStory.onclick = openCreateStory;
+    addStory.innerHTML =
+        '<div class="story-ring" style="border-color:#00a859;">' +
+            '<div class="story-img" style="background:#e0ffe0; color:#00a859;">' +
+                '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+            '</div>' +
+        '</div>' +
+        '<span class="story-name">Buat Story</span>';
+    wrap.appendChild(addStory);
+
+    const uniqueUsers = [...new Set(db.stories.map(s => s.user))];
+    uniqueUsers.forEach(u => {
+        if (!canSeeStory(currentUser, u)) return;
+        const el = document.createElement('div');
+        el.className = 'story';
+        el.onclick = () => openStoryViewer(u);
+        el.innerHTML =
+            '<div class="story-ring"><div class="story-img">' + getAvatar(u) + '</div></div>' +
+            '<span class="story-name">' + escHtml(u) + '</span>';
+        wrap.appendChild(el);
+    });
+}
+
+/* ============================================================
+   FEED
+   ============================================================ */
+function renderFeed() {
+    const feed = document.getElementById('feedContainer');
+    feed.innerHTML = '';
+    const visible = db.posts.filter(p => canViewContent(currentUser, p.user));
+    if (visible.length === 0) {
+        feed.innerHTML = '<div style="text-align:center; font-weight:900; color:#666; padding:40px; letter-spacing:1px;">Belum ada postingan.</div>';
+        return;
+    }
+    visible.slice().reverse().forEach(post => {
+        const user = db.users[post.user] || { displayName: post.user };
+        const hasLiked = post.likes.includes(currentUser);
+        let mediaHtml = '';
+        if (post.media) {
+            if (post.type === 'video') mediaHtml = '<video src="' + post.media + '" controls muted loop style="width:100%;max-height:500px;object-fit:cover;"></video>';
+            else if (post.type === 'audio') mediaHtml =
+                '<div style="padding:16px;background:#f4f4f4;border-bottom:3px solid #1a1a1a;display:flex;flex-direction:column;align-items:center;gap:10px;">' +
+                '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#1a1a1a" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+                (post.fileName ? '<div style="font-size:11px;font-weight:700;color:#666;">' + escHtml(post.fileName) + '</div>' : '') +
+                '<audio src="' + post.media + '" controls style="width:100%;"></audio>' +
+                '</div>';
+            else mediaHtml = '<img src="' + post.media + '" onclick="openViewer(\'' + post.media + '\',\'image\')">';
+        }
+        const card = document.createElement('div');
+        card.className = 'post';
+        card.innerHTML =
+            '<div class="post-header">' +
+                '<div class="post-avatar" style="background:' + colorFor(post.user) + '" onclick="openProfile(\'' + post.user + '\')">' + getAvatar(post.user) + '</div>' +
+                '<div><div class="post-user" onclick="openProfile(\'' + post.user + '\')">' + escHtml(user.displayName || post.user) + '</div><div class="post-loc">NOXVA City</div></div>' +
+            '</div>' +
+            '<div class="post-media">' + mediaHtml + '</div>' +
+            '<div class="post-actions">' +
+                '<div class="action-btn ' + (hasLiked ? 'liked' : '') + '" onclick="toggleLike(' + post.id + ')">' +
+                    '<svg viewBox="0 0 24 24" fill="' + (hasLiked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+                    '<span>' + formatCount(post.likes.length) + '</span>' +
+                '</div>' +
+                '<div class="action-btn" onclick="openComments(' + post.id + ')">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+                    '<span>' + formatCount(post.comments.length) + '</span>' +
+                '</div>' +
+                '<div class="action-btn" onclick="sharePost(' + post.id + ')" title="Share">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>' +
+                '</div>' +
+                '<div class="action-btn" style="margin-left:auto;" onclick="toggleBookmark(' + post.id + ')" title="Simpan">' +
+                    '<svg viewBox="0 0 24 24" fill="' + (isBookmarked(post.id) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' +
+                '</div>' +
+            '</div>' +
+            '<div class="post-likes" onclick="openComments(' + post.id + ')">' + formatCount(post.likes.length) + ' suka</div>' +
+            '<div class="post-caption"><b>' + escHtml(user.displayName || post.user) + '</b> ' + escHtml(post.caption) + '</div>' +
+            (post.comments.length > 0 ? '<div class="view-comments" onclick="openComments(' + post.id + ')">Lihat semua ' + formatCount(post.comments.length) + ' komentar</div>' : '');
+        feed.appendChild(card);
+    });
+}
+
+/* ============================================================
+   INTERACTIONS
+   ============================================================ */
+function toggleLike(id) {
+    const post = db.posts.find(p => p.id === id);
+    if (!post) return;
+    const idx = post.likes.indexOf(currentUser);
+    if (idx > -1) {
+        post.likes.splice(idx, 1);
+    } else {
+        post.likes.push(currentUser);
+        pushNotif(post.user, 'like', currentUser, id);
+    }
+    saveDB(); renderFeed();
+}
+
+function openComments(id) {
+    activeCommentPostId = id;
+    const post = db.posts.find(p => p.id === id);
+    if (!post) return;
+    const container = document.getElementById('commentListContainer');
+    if (!post.comments.length) {
+        container.innerHTML = '<div style="text-align:center;color:#888;font-size:12px;padding:10px;">Belum ada komentar.</div>';
+    } else {
+        container.innerHTML = post.comments.map(c =>
+            '<div class="comment-item">' +
+                '<div class="comment-avatar" style="background:' + colorFor(c.user) + '">' + getAvatar(c.user) + '</div>' +
+                '<div class="comment-body">' +
+                    '<div class="comment-user" onclick="closeModal(\'commentModal\'); openProfile(\'' + c.user + '\')">' + escHtml(c.user) + '</div>' +
+                    '<div class="comment-text">' + escHtml(c.text) + '</div>' +
+                    '<div class="comment-time">' + new Date(c.time).toLocaleTimeString('id-ID') + '</div>' +
+                '</div>' +
+            '</div>'
+        ).join('');
+    }
+    document.getElementById('commentModal').classList.add('show');
+}
+
+function submitComment() {
+    const input = document.getElementById('commentInput');
+    const txt = input.value.trim(); if (!txt) return;
+    const post = db.posts.find(p => p.id === activeCommentPostId);
+    if (!post) return;
+    const owner = db.users[post.user];
+    if (owner && owner.settings && owner.settings.commentsEnabled === false && post.user !== currentUser) {
+        alert('Pemilik akun menonaktifkan komentar.');
+        return;
+    }
+    post.comments.push({ user: currentUser, text: txt, time: Date.now() });
+    input.value = ''; saveDB();
+    pushNotif(post.user, 'comment', currentUser, activeCommentPostId);
+    openComments(activeCommentPostId);
+    renderFeed();
+    // update reel counter if present
+    const reelComment = document.querySelector('[data-reel-id="' + activeCommentPostId + '"] .reel-comment-count');
+    if (reelComment) reelComment.textContent = formatCount(post.comments.length);
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+function openProfile(username) {
+    const user = db.users[username];
+    if (!user) return alert('User tidak ditemukan');
+    const posts = db.posts.filter(p => p.user === username);
+    const isSelf = username === currentUser;
+    const canView = canViewContent(currentUser, username);
+
+    document.getElementById('profTitle').textContent = '@' + username;
+    document.getElementById('profAvatar').innerHTML = getAvatar(username);
+    document.getElementById('profAvatar').style.background = colorFor(username);
+    document.getElementById('profDisplayName').textContent = user.displayName || username;
+    document.getElementById('profBio').textContent = user.bio || '-';
+    document.getElementById('profPosts').textContent = posts.length;
+    document.getElementById('profFollowers').textContent = user.followers.length;
+    document.getElementById('profFollowing').textContent = user.following.length;
+    document.getElementById('profPrivBadge').style.display = (user.privacy === 'private') ? 'block' : 'none';
+
+    const hdr = document.getElementById('profHeaderActions');
+    hdr.innerHTML = '';
+    if (isSelf) {
+        const gear = document.createElement('button');
+        gear.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+        gear.style.cssText = 'background:#fff; border:2.5px solid #1a1a1a; border-radius:6px; width:36px; height:36px; display:grid; place-items:center; cursor:pointer;';
+        gear.onclick = openSettings;
+        hdr.appendChild(gear);
+    }
+
+    const btn = document.getElementById('profActionBtns');
+    btn.innerHTML = '';
+    if (isSelf) {
+        const pending = (user.followRequests || []).length;
+        if (pending > 0) {
+            const b = document.createElement('button');
+            b.className = 'request-badge-btn';
+            b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>' + pending + ' Permintaan Follow';
+            b.onclick = openFollowRequests;
+            btn.appendChild(b);
+        }
+        const ed = document.createElement('button');
+        ed.className = 'btn-save';
+        ed.style.flex = '1';
+        ed.textContent = 'Edit Profil';
+        ed.onclick = openEditProfile;
+        btn.appendChild(ed);
+    } else {
+        const isFollowing = (user.followers || []).includes(currentUser);
+        const isRequested = (user.followRequests || []).includes(currentUser);
+        const b = document.createElement('button');
+        b.className = 'btn-save';
+        b.style.flex = '1';
+        if (isFollowing) { b.textContent = 'Unfollow'; b.style.background = '#ddd'; }
+        else if (isRequested) { b.textContent = 'Diminta'; b.style.background = '#ddd'; }
+        else { b.textContent = 'Follow'; b.style.background = '#fbd027'; }
+        b.onclick = () => toggleFollow(username);
+        btn.appendChild(b);
+
+        const msg = document.createElement('button');
+        msg.className = 'btn-save';
+        msg.style.flex = '1';
+        msg.style.background = '#007bff';
+        msg.style.color = '#fff';
+        msg.textContent = 'Kirim Pesan';
+        msg.onclick = () => { closeDrawer('profileView'); openChatRoom(username); };
+        btn.appendChild(msg);
+    }
+
+    const grid = document.getElementById('profGrid');
+    const privateBody = document.getElementById('profPrivateBody');
+    if (!canView) {
+        grid.innerHTML = '';
+        privateBody.style.display = 'flex';
+        grid.style.display = 'none';
+    } else {
+        privateBody.style.display = 'none';
+        grid.style.display = 'grid';
+        grid.innerHTML = posts.map(p => {
+            const media = p.type === 'video'
+                ? '<video src="' + p.media + '" muted style="width:100%;height:100%;object-fit:cover;"></video>'
+                : '<img src="' + p.media + '" style="width:100%;height:100%;object-fit:cover;">';
+            return '<div style="aspect-ratio:1; overflow:hidden; border:1px solid #fff; cursor:pointer;" onclick="openViewer(\'' + p.media + '\',\'' + p.type + '\')">' + media + '</div>';
+        }).join('');
+    }
+
+    document.getElementById('profileView').classList.add('show');
+    closeDrawer('chatListView');
+    closeDrawer('followReqView');
+}
+
+function toggleFollow(target) {
+    const me = db.users[currentUser];
+    const them = db.users[target];
+    const idxF = (them.followers || []).indexOf(currentUser);
+    const idxR = (them.followRequests || []).indexOf(currentUser);
+    if (idxF > -1) {
+        them.followers.splice(idxF, 1);
+        me.following = me.following.filter(u => u !== target);
+    } else if (idxR > -1) {
+        them.followRequests.splice(idxR, 1);
+    } else {
+        if (them.privacy === 'private') them.followRequests.push(currentUser);
+        else {
+            them.followers.push(currentUser);
+            if (!me.following.includes(target)) me.following.push(target);
+        }
+    }
+    saveDB(); openProfile(target); refreshNavBadges();
+}
+
+/* ============================================================
+   FOLLOW REQUESTS
+   ============================================================ */
+function openFollowRequests() {
+    const container = document.getElementById('followReqContainer');
+    const reqs = db.users[currentUser].followRequests || [];
+    if (!reqs.length) {
+        container.innerHTML = '<div class="empty-hint">Tidak ada permintaan.</div>';
+    } else {
+        container.innerHTML = reqs.map(u => {
+            const usr = db.users[u] || { displayName: u };
+            return '<div class="req-item">' +
+                '<div class="post-avatar" style="background:' + colorFor(u) + '">' + getAvatar(u) + '</div>' +
+                '<div class="info"><div class="name">' + escHtml(usr.displayName || u) + '</div><div class="handle">@' + escHtml(u) + '</div></div>' +
+                '<div class="actions">' +
+                    '<button class="req-btn acc" onclick="acceptFollowRequest(\'' + u + '\')">ACC</button>' +
+                    '<button class="req-btn rej" onclick="declineFollowRequest(\'' + u + '\')">TOLAK</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+    document.getElementById('followReqView').classList.add('show');
+    closeDrawer('profileView');
+}
+function acceptFollowRequest(username) {
+    const me = db.users[currentUser];
+    const them = db.users[username];
+    me.followRequests = me.followRequests.filter(u => u !== username);
+    if (them && !them.followers.includes(currentUser)) {
+        them.followers.push(currentUser);
+        if (!them.following.includes(currentUser)) them.following.push(currentUser);
+    }
+    if (them && !me.following.includes(username)) me.following.push(username);
+    saveDB(); openFollowRequests(); refreshNavBadges();
+}
+function declineFollowRequest(username) {
+    const me = db.users[currentUser];
+    me.followRequests = me.followRequests.filter(u => u !== username);
+    saveDB(); openFollowRequests(); refreshNavBadges();
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function openSettings() {
+    const u = db.users[currentUser];
+    document.getElementById('swPrivacy').classList.toggle('on', u.privacy === 'private');
+    document.getElementById('swComments').classList.toggle('on', !!(u.settings && u.settings.commentsEnabled !== false));
+    document.getElementById('selStoryPrivacy').value = (u.settings && u.settings.storyPrivacy) || 'everyone';
+    document.getElementById('selMessagePrivacy').value = (u.settings && u.settings.messagePrivacy) || 'everyone';
+    document.getElementById('settingsModal').classList.add('show');
+}
+function toggleSetting(key) {
+    const u = db.users[currentUser];
+    if (key === 'privacy') {
+        u.privacy = u.privacy === 'private' ? 'public' : 'private';
+        document.getElementById('swPrivacy').classList.toggle('on', u.privacy === 'private');
+    } else if (key === 'comments') {
+        if (!u.settings) u.settings = {};
+        u.settings.commentsEnabled = u.settings.commentsEnabled === false ? true : false;
+        document.getElementById('swComments').classList.toggle('on', u.settings.commentsEnabled !== false);
+    }
+    saveDB();
+}
+function saveSettingsFromUI() {
+    const u = db.users[currentUser];
+    if (!u.settings) u.settings = {};
+    u.settings.storyPrivacy = document.getElementById('selStoryPrivacy').value;
+    u.settings.messagePrivacy = document.getElementById('selMessagePrivacy').value;
+    saveDB();
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+function searchUsers(q) {
+    const feed = document.getElementById('feedContainer');
+    q = (q || '').trim().toLowerCase();
+    if (!q) return renderFeed();
+    const matchedUsers = Object.keys(db.users).filter(u =>
+        u.toLowerCase().includes(q) || (db.users[u].displayName || '').toLowerCase().includes(q)
+    );
+    const matchedPosts = db.posts.filter(p =>
+        canViewContent(currentUser, p.user) && (p.caption.toLowerCase().includes(q) || p.user.toLowerCase().includes(q))
+    );
+    if (!matchedUsers.length && !matchedPosts.length) {
+        feed.innerHTML = '<div style="text-align:center; padding:30px; font-weight:900; letter-spacing:1px;">Tidak ditemukan.</div>';
+        return;
+    }
+    feed.innerHTML = '';
+    if (matchedUsers.length) {
+        const h = document.createElement('div');
+        h.style.cssText = 'width:95%; max-width:450px; font-size:11px; font-weight:900; letter-spacing:2px; color:#666; text-transform:uppercase;';
+        h.textContent = 'User';
+        feed.appendChild(h);
+        matchedUsers.forEach(u => {
+            const usr = db.users[u];
+            const el = document.createElement('div');
+            el.style.cssText = 'width:95%; max-width:450px; display:flex; align-items:center; gap:12px; padding:12px; background:#fff; border:3px solid #1a1a1a; border-radius:12px; box-shadow:4px 4px 0 #1a1a1a; cursor:pointer;';
+            el.innerHTML = '<div class="post-avatar" style="background:' + colorFor(u) + '">' + getAvatar(u) + '</div>' +
+                '<div style="flex:1;"><div style="font-weight:900; font-size:14px;">' + escHtml(usr.displayName || u) + '</div><div style="font-size:11px; color:#666; font-weight:700;">@' + escHtml(u) + '</div></div>';
+            el.onclick = () => { openProfile(u); document.getElementById('searchUser').value = ''; };
+            feed.appendChild(el);
+        });
+    }
+    if (matchedPosts.length) {
+        const h = document.createElement('div');
+        h.style.cssText = 'width:95%; max-width:450px; font-size:11px; font-weight:900; letter-spacing:2px; color:#666; text-transform:uppercase; margin-top:10px;';
+        h.textContent = 'Post';
+        feed.appendChild(h);
+        matchedPosts.slice().reverse().forEach(post => {
+            const user = db.users[post.user] || { displayName: post.user };
+            const card = document.createElement('div');
+            card.className = 'post';
+            card.innerHTML = '<div class="post-header">' +
+                '<div class="post-avatar" style="background:' + colorFor(post.user) + '" onclick="openProfile(\'' + post.user + '\')">' + getAvatar(post.user) + '</div>' +
+                '<div><div class="post-user">' + escHtml(user.displayName || post.user) + '</div><div class="post-loc">NOXVA City</div></div></div>' +
+                '<div class="post-caption"><b>' + escHtml(user.displayName || post.user) + '</b> ' + escHtml(post.caption) + '</div>';
+            feed.appendChild(card);
+        });
+    }
+}
+
+/* ============================================================
+   MEDIA VIEWER
+   ============================================================ */
+function openViewer(src, type) {
+    const content = document.getElementById('viewerContent');
+    content.innerHTML = type === 'video'
+        ? '<video src="' + src + '" controls autoplay style="max-width:100%;max-height:100%"></video>'
+        : '<img src="' + src + '" style="max-width:100%;max-height:100%;object-fit:contain;">';
+    document.getElementById('mediaViewer').classList.add('show');
+}
+function closeViewer() {
+    document.getElementById('mediaViewer').classList.remove('show');
+    document.getElementById('viewerContent').innerHTML = '';
+}
+
+/* ============================================================
+   STORY VIEWER
+   ============================================================ */
+function openStoryViewer(username) {
+    const stories = db.stories.filter(s => s.user === username && canSeeStory(currentUser, s.user));
+    if (!stories.length) return;
+    currentStoryIndex = 0;
+    document.getElementById('storyUser').innerHTML = '<div class="post-avatar" style="width:32px;height:32px;border-color:#fff;">' + getAvatar(username) + '</div> ' + escHtml(username);
+    document.getElementById('storyViewer').classList.add('show');
+    playStory(stories);
+}
+function playStory(stories) {
+    clearInterval(storyTimer);
+    const story = stories[currentStoryIndex];
+    const progress = document.getElementById('storyProgress');
+    progress.innerHTML = stories.map((_, i) => '<div class="story-bar"><div class="story-bar-fill" id="bar-' + i + '"></div></div>').join('');
+    const content = document.getElementById('storyContent');
+    content.querySelectorAll('img, video').forEach(el => el.remove());
+    const media = story.type === 'video'
+        ? '<video src="' + story.media + '" autoplay muted loop style="max-width:100%;max-height:100%"></video>'
+        : '<img src="' + story.media + '" style="max-width:100%;max-height:100%;object-fit:contain;">';
+    content.insertAdjacentHTML('beforeend', media);
+    let width = 0;
+    const bar = document.getElementById('bar-' + currentStoryIndex);
+    storyTimer = setInterval(() => {
+        width += 2;
+        if (bar) bar.style.width = width + '%';
+        if (width >= 100) {
+            clearInterval(storyTimer);
+            currentStoryIndex++;
+            if (currentStoryIndex < stories.length) playStory(stories);
+            else closeStory();
+        }
+    }, 100);
+}
+function closeStory() {
+    clearInterval(storyTimer);
+    document.getElementById('storyViewer').classList.remove('show');
+    document.getElementById('storyProgress').innerHTML = '';
+    document.getElementById('storyContent').querySelectorAll('img, video').forEach(el => el.remove());
+}
+
+/* ============================================================
+   CREATE STORY / POST
+   ============================================================ */
+function openCreateStory() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*,video/*';
+    input.onchange = e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+            db.stories.push({ id: Date.now(), user: currentUser, media: ev.target.result, type: file.type.startsWith('video') ? 'video' : 'image', time: Date.now() });
+            saveDB(); renderStories();
+        };
+        reader.readAsDataURL(file);
+    };
+    input.click();
+}
+
+function openCreateModal() { document.getElementById('createModal').classList.add('show'); }
+function previewFile(input) {
+    const file = input.files[0]; if (!file) return;
+    // Limit ukuran: 15MB
+    if (file.size > 15 * 1024 * 1024) {
+        alert('File terlalu besar. Maksimal 15MB.'); input.value = ''; return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+        const box = document.getElementById('uploadBox');
+        const data = e.target.result;
+        if (file.type.startsWith('video')) {
+            box.innerHTML = '<video src="' + data + '" controls muted style="width:100%;height:100%;object-fit:cover;border-radius:4px;"></video>';
+            window.currentFileType = 'video';
+        } else if (file.type.startsWith('audio')) {
+            box.innerHTML =
+                '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;width:100%;">' +
+                '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#1a1a1a" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+                '<span style="font-size:12px;font-weight:700;color:#1a1a1a;">' + file.name + '</span>' +
+                '<audio src="' + data + '" controls style="width:100%;margin-top:4px;"></audio>' +
+                '</div>';
+            window.currentFileType = 'audio';
+        } else {
+            box.innerHTML = '<img src="' + data + '" style="width:100%;height:100%;object-fit:cover;">';
+            window.currentFileType = 'image';
+        }
+        window.currentFileData = data;
+        window.currentFileName = file.name;
+    };
+    reader.readAsDataURL(file);
+}
+
+function submitPost() {
+    const cap = document.getElementById('postCaption').value.trim();
+    const loc = document.getElementById('postLocation') ? document.getElementById('postLocation').value.trim() : '';
+    if (!window.currentFileData && !cap) { alert('Pilih media atau isi caption!'); return; }
+    const post = {
+        id: Date.now(),
+        user: currentUser,
+        media: window.currentFileData || '',
+        type: window.currentFileType || 'image',
+        fileName: window.currentFileName || '',
+        caption: cap,
+        location: loc,
+        likes: [],
+        comments: [],
+        ts: Date.now()
+    };
+    if (!db.posts) db.posts = [];
+    db.posts.unshift(post);
+    saveDB(); renderFeed(); closeModal('createModal');
+    window.currentFileData = null;
+    window.currentFileType = null;
+    window.currentFileName = null;
+    document.getElementById('postCaption').value = '';
+    if (document.getElementById('postLocation')) document.getElementById('postLocation').value = '';
+    document.getElementById('uploadBox').innerHTML =
+        '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-bottom:10px;color:#1a1a1a;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>' +
+        '<span>Pilih Foto / Video / Audio</span>' +
+        '<input type="file" id="fileInput" accept="image/*,video/*,audio/*" style="display:none;" onchange="previewFile(this)">';
+}
+
+/* ============================================================
+   EDIT PROFILE
+   ============================================================ */
+function openEditProfile() {
+    const user = db.users[currentUser];
+    document.getElementById('editName').value = user.displayName;
+    document.getElementById('editBio').value = user.bio;
+    document.getElementById('editProfileModal').classList.add('show');
+}
+function previewAvatar(input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('avatarUploadBox').innerHTML = '<img src="' + e.target.result + '" style="width:100%;height:100%;object-fit:cover;">';
+        window.newAvatar = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+function saveProfile() {
+    const user = db.users[currentUser];
+    user.displayName = document.getElementById('editName').value || currentUser;
+    user.bio = document.getElementById('editBio').value;
+    if (window.newAvatar) user.avatar = window.newAvatar;
+    saveDB(); closeModal('editProfileModal'); openProfile(currentUser);
+    window.newAvatar = null;
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+function navTab(tab) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navMap = { home:'nav-home', explore:'nav-explore', notif:'nav-notif', profile:'nav-profile' };
+    if (navMap[tab]) document.getElementById(navMap[tab]).classList.add('active');
+
+    if (tab === 'home') {
+        renderFeed();
+        ['chatListView','profileView','chatRoomView','followReqView','notifView','exploreView'].forEach(d => closeDrawer(d));
+    }
+    if (tab === 'chat') { openChatList(); }
+    if (tab === 'explore') { openExplore(); }
+    if (tab === 'notif') { openNotifView(); }
+    if (tab === 'profile') { openProfile(currentUser); }
+}
+
+function openExplore() {
+    let d = document.getElementById('exploreView');
+    if (!d) { d = document.createElement('div'); d.id = 'exploreView'; d.className = 'drawer'; document.body.appendChild(d); }
+    const esc = s => String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const allPosts = (db.posts||[]).slice().reverse();
+    d.innerHTML =
+        '<div class="drawer-header" style="background:#f4f4f4;border-bottom:2.5px solid #1a1a1a;">' +
+            '<svg onclick="closeDrawer(\'exploreView\');navTab(\'home\');" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' +
+            '<h2 style="font-size:16px;font-weight:900;letter-spacing:1px;">EXPLORE</h2>' +
+        '</div>' +
+        '<div style="overflow-y:auto;flex:1;">' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;padding:2px;">' +
+                (allPosts.length === 0
+                    ? '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;font-weight:900;color:#888;font-size:13px;">Belum ada postingan untuk dieksplorasi.</div>'
+                    : allPosts.map(p =>
+                        '<div onclick="closeDrawer(\'exploreView\')" style="aspect-ratio:1;background:#e8e8e8;overflow:hidden;cursor:pointer;border:1px solid #1a1a1a;">' +
+                            (p.media ? '<img src="' + esc(p.media) + '" style="width:100%;height:100%;object-fit:cover;">' :
+                             '<div style="width:100%;height:100%;display:grid;place-items:center;font-size:10px;font-weight:900;padding:6px;text-align:center;color:#1a1a1a;">' + esc((p.caption||'').substring(0,25)) + '</div>') +
+                        '</div>'
+                    ).join('')
+                ) +
+            '</div>' +
+        '</div>';
+    d.classList.add('show');
+}
+
+function updateNavAvatar() {
+    const wrap = document.getElementById('navAvatar');
+    if (!wrap) return;
+    const user = db.users && db.users[currentUser];
+    if (user && user.avatar) {
+        wrap.innerHTML = '<img src="' + user.avatar + '" style="width:100%;height:100%;object-fit:cover;" onerror="this.remove();">';
+    }
+}
+
+/* ============================================================
+   CHAT
+   ============================================================ */
+function roomKeyFor(a, b) { return [a, b].sort().join('_'); }
+function otherParty(roomKey) { return roomKey.split('_').find(u => u !== currentUser) || ''; }
+function getChat(roomKey) {
+    if (!db.chats[roomKey]) db.chats[roomKey] = { messages: [], status: 'accepted' };
+    return db.chats[roomKey];
+}
+function hasUnread(room) { return room.messages.some(m => m.from !== currentUser && !m.seen); }
+function shouldRequestDM(from, to) {
+    const recipient = db.users[to];
+    if (!recipient) return false;
+    if (recipient.followers && recipient.followers.includes(from)) return false;
+    if (recipient.privacy === 'private') return true;
+    const mp = (recipient.settings && recipient.settings.messagePrivacy) || 'everyone';
+    if (mp === 'followers') return true;
+    return false;
+}
+
+function openChatList() {
+    currentChatTab = 'chats';
+    renderChatList();
+    document.getElementById('chatListView').classList.add('show');
+    closeDrawer('profileView');
+    closeDrawer('chatRoomView');
+}
+function switchChatTab(tab) {
+    currentChatTab = tab;
+    document.getElementById('tabChats').classList.toggle('active', tab === 'chats');
+    document.getElementById('tabRequests').classList.toggle('active', tab === 'requests');
+    renderChatList();
+}
+function renderChatList() {
+    const container = document.getElementById('chatListContainer');
+    container.innerHTML = '';
+    const allKeys = Object.keys(db.chats).filter(k => k.split('_').includes(currentUser));
+    const regular = [];
+    const requests = [];
+    allKeys.forEach(k => {
+        const room = db.chats[k];
+        const other = otherParty(k);
+        if (!other) return;
+        if (room.status === 'request') {
+            const firstMsg = room.messages[0];
+            if (firstMsg && firstMsg.from === currentUser) regular.push(k);
+            else requests.push(k);
+        } else regular.push(k);
+    });
+    const reqBadge = document.getElementById('reqBadge');
+    if (requests.length) { reqBadge.style.display = 'inline-block'; reqBadge.textContent = requests.length; }
+    else reqBadge.style.display = 'none';
+
+    const list = currentChatTab === 'requests' ? requests : regular;
+    if (!list.length) {
+        container.innerHTML = '<div class="empty-hint">' + (currentChatTab === 'requests' ? 'Tidak ada permintaan pesan.' : 'Belum ada chat.') + '</div>';
+        return;
+    }
+    list.sort((a, b) => {
+        const ta = (db.chats[a].messages.slice(-1)[0] || {}).time || 0;
+        const tb = (db.chats[b].messages.slice(-1)[0] || {}).time || 0;
+        return tb - ta;
+    });
+    list.forEach(k => {
+        const room = db.chats[k];
+        const other = otherParty(k);
+        const usr = db.users[other] || { displayName: other };
+        const last = room.messages[room.messages.length - 1];
+        const preview = last ? (last.from === currentUser ? 'Anda: ' : '') + (last.type === 'image' ? 'Gambar' : last.text) : 'Mulai chat...';
+        const unread = hasUnread(room);
+        const el = document.createElement('div');
+        el.className = 'chat-list-item';
+        el.onclick = () => openChatRoom(other);
+        el.innerHTML =
+            '<div class="avatar-holder">' +
+                '<div class="post-avatar" style="background:' + colorFor(other) + '">' + getAvatar(other) + '</div>' +
+                (unread ? '<div class="unread-dot"></div>' : '') +
+            '</div>' +
+            '<div class="info">' +
+                '<div class="row1"><div class="name">' + escHtml(usr.displayName || other) + '</div><div class="time">' + (last ? timeAgo(last.time) : '') + '</div></div>' +
+                '<div class="preview ' + (unread ? 'unread' : '') + '">' + escHtml(preview) + '</div>' +
+            '</div>';
+        container.appendChild(el);
+    });
+    refreshNavBadges();
+}
+function refreshNavBadges() {
+    let unreadCount = 0;
+    Object.keys(db.chats).forEach(k => {
+        if (!k.split('_').includes(currentUser)) return;
+        const room = db.chats[k];
+        const other = otherParty(k);
+        if (!other) return;
+        if (room.status === 'request') {
+            const first = room.messages[0];
+            if (first && first.from !== currentUser) unreadCount++;
+            return;
+        }
+        if (hasUnread(room)) unreadCount++;
+    });
+    const badge = document.getElementById('chatNavBadge');
+    if (unreadCount > 0) { badge.style.display = 'inline-block'; badge.textContent = unreadCount > 99 ? '99+' : unreadCount; }
+    else badge.style.display = 'none';
+    const reqBadge = document.getElementById('reqBadge');
+    if (reqBadge) {
+        let reqCount = 0;
+        Object.keys(db.chats).forEach(k => {
+            if (!k.split('_').includes(currentUser)) return;
+            const room = db.chats[k];
+            if (room.status !== 'request') return;
+            const first = room.messages[0];
+            if (first && first.from !== currentUser) reqCount++;
+        });
+        if (reqCount > 0) { reqBadge.style.display = 'inline-block'; reqBadge.textContent = reqCount; }
+        else reqBadge.style.display = 'none';
+    }
+}
+function openChatRoom(username) {
+    if (!username) return;
+    closeDrawer('chatListView');
+    activeChatWith = username;
+    const other = db.users[username] || { displayName: username };
+    document.getElementById('chatRoomName').textContent = other.displayName || username;
+    document.getElementById('chatRoomSub').textContent = '@' + username;
+    document.getElementById('chatHeaderAvatar').innerHTML = getAvatar(username);
+    document.getElementById('chatHeaderAvatar').style.background = colorFor(username);
+    const key = roomKeyFor(currentUser, username);
+    const room = getChat(key);
+    let changed = false;
+    room.messages.forEach(m => { if (m.from !== currentUser && !m.seen) { m.seen = true; changed = true; } });
+    if (changed) saveDB();
+    renderChatAcceptBar(key, room);
+    renderChatMessages();
+    document.getElementById('chatRoomView').classList.add('show');
+}
+function backToChatList() { closeDrawer('chatRoomView'); openChatList(); }
+function renderChatAcceptBar(key, room) {
+    const holder = document.getElementById('chatAcceptBarHolder');
+    holder.innerHTML = '';
+    if (room.status === 'request') {
+        const first = room.messages[0];
+        if (first && first.from !== currentUser) {
+            const sender = db.users[first.from] || { displayName: first.from };
+            const bar = document.createElement('div');
+            bar.className = 'chat-accept-bar';
+            bar.innerHTML = '<div class="txt"><b>' + escHtml(sender.displayName || first.from) + '</b> ingin mengirim pesan. Terima untuk masuk ke inbox.</div>' +
+                '<button style="background:#00a859;color:#fff;" onclick="acceptMessageRequest(\'' + key + '\')">TERIMA</button>' +
+                '<button style="background:#ef4444;color:#fff;" onclick="declineMessageRequest(\'' + key + '\')">HAPUS</button>';
+            holder.appendChild(bar);
+        }
+    }
+}
+function acceptMessageRequest(key) {
+    const room = db.chats[key];
+    if (!room) return;
+    room.status = 'accepted';
+    saveDB();
+    renderChatAcceptBar(key, room);
+    renderChatMessages();
+    refreshNavBadges();
+}
+function declineMessageRequest(key) {
+    delete db.chats[key];
+    saveDB();
+    closeDrawer('chatRoomView');
+    openChatList();
+    refreshNavBadges();
+}
+function renderChatMessages() {
+    if (!activeChatWith) return;
+    const key = roomKeyFor(currentUser, activeChatWith);
+    const room = getChat(key);
+    const container = document.getElementById('chatMessagesContainer');
+    container.innerHTML = '';
+    if (!room.messages.length) {
+        container.innerHTML = '<div style="text-align:center; padding:20px; font-size:11px; font-weight:900; color:#888; letter-spacing:1px;">BELUM ADA PESAN</div>';
+        return;
+    }
+    let lastOutIdx = -1;
+    room.messages.forEach((m, i) => { if (m.from === currentUser) lastOutIdx = i; });
+    const lastMsgIdx = room.messages.length - 1;
+    room.messages.forEach((m, i) => {
+        const mine = m.from === currentUser;
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-wrap ' + (mine ? 'me' : 'them');
+        const bubble = document.createElement('div');
+        bubble.className = 'msg ' + (mine ? 'me' : 'them') + (m.type === 'image' ? ' img-bubble' : '');
+        if (m.type === 'image') bubble.innerHTML = '<img src="' + m.media + '" onclick="openViewer(\'' + m.media + '\',\'image\')">';
+        else bubble.textContent = m.text;
+        wrap.appendChild(bubble);
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        let metaTxt = msgTime(m.time);
+        if (mine && i === lastOutIdx && i === lastMsgIdx) metaTxt += m.seen ? ' · <span class="seen-label">Dilihat</span>' : ' · Terkirim';
+        meta.innerHTML = metaTxt;
+        wrap.appendChild(meta);
+        container.appendChild(wrap);
+    });
+    container.scrollTop = container.scrollHeight;
+    refreshNavBadges();
+}
+function sendChatText() {
+    const input = document.getElementById('chatInput');
+    const txt = input.value.trim(); if (!txt || !activeChatWith) return;
+    const key = roomKeyFor(currentUser, activeChatWith);
+    const room = getChat(key);
+    const isFirst = room.messages.length === 0;
+    if (isFirst && room.status !== 'request' && shouldRequestDM(currentUser, activeChatWith)) room.status = 'request';
+    room.messages.push({ from: currentUser, text: txt, time: Date.now(), type: 'text', seen: false });
+    const idx = room.messages.length - 1;
+    saveDB();
+    input.value = '';
+    renderChatAcceptBar(key, room);
+    renderChatMessages();
+    simulateRecipientRead(key, idx);
+}
+function sendChatImage(inputEl) {
+    const file = inputEl.files[0]; if (!file || !activeChatWith) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        const key = roomKeyFor(currentUser, activeChatWith);
+        const room = getChat(key);
+        const isFirst = room.messages.length === 0;
+        if (isFirst && room.status !== 'request' && shouldRequestDM(currentUser, activeChatWith)) room.status = 'request';
+        room.messages.push({ from: currentUser, text: '', media: e.target.result, type: 'image', time: Date.now(), seen: false });
+        const idx = room.messages.length - 1;
+        saveDB();
+        renderChatAcceptBar(key, room);
+        renderChatMessages();
+        simulateRecipientRead(key, idx);
+        inputEl.value = '';
+    };
+    reader.readAsDataURL(file);
+}
+function simulateRecipientRead(roomKey, msgIdx) {
+    setTimeout(() => {
+        const room = db.chats[roomKey];
+        if (!room || !room.messages[msgIdx]) return;
+        if (room.messages[msgIdx].from === currentUser && !room.messages[msgIdx].seen) {
+            room.messages[msgIdx].seen = true;
+            saveDB();
+            if (activeChatWith && roomKey === roomKeyFor(currentUser, activeChatWith)) renderChatMessages();
+        }
+    }, 1600);
+}
+
+/* ============================================================
+   REELS
+   ============================================================ */
+function openReels() {
+    const view = document.getElementById('reelsView');
+    const container = document.getElementById('reelsContainer');
+    view.classList.add('show');
+    view.scrollTop = 0;
+
+    // teardown old observer
+    if (reelsObserver) { reelsObserver.disconnect(); reelsObserver = null; }
+
+    const visible = db.posts
+        .filter(p => p.media && p.media.length > 0 && canViewContent(currentUser, p.user))
+        .slice()
+        .sort((a, b) => b.id - a.id);
+
+    container.innerHTML = '';
+
+    if (!visible.length) {
+        container.innerHTML =
+            '<div class="reel-item" style="display:flex;">' +
+                '<div class="reels-empty">' +
+                    '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="7" x2="22" y2="7"/><line x1="2" y1="17" x2="22" y2="17"/></svg>' +
+                    '<h3>BELUM ADA REELS</h3>' +
+                    '<p>Post video atau foto dari menu Post untuk muncul di sini.</p>' +
+                '</div>' +
+            '</div>';
+        return;
+    }
+
+    visible.forEach((post, idx) => {
+        const user = db.users[post.user] || { displayName: post.user };
+        const hasLiked = post.likes.includes(currentUser);
+        const mediaTag = post.type === 'video'
+            ? '<video class="reel-media" src="' + post.media + '" muted loop playsinline preload="metadata"></video>'
+            : '<img class="reel-media" src="' + post.media + '" alt="">';
+
+        const item = document.createElement('div');
+        item.className = 'reel-item';
+        item.dataset.reelId = post.id;
+        item.dataset.idx = idx;
+        item.innerHTML =
+            mediaTag +
+            '<div class="reel-gradient"></div>' +
+            '<div class="reel-paused-badge"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>' +
+
+            '<div class="reel-actions">' +
+                '<div class="reel-action avatar-action" title="Lihat profil">' +
+                    '<div class="reel-action-icon-wrap" onclick="event.stopPropagation(); closeReels(); openProfile(\'' + post.user + '\')">' +
+                        (db.users[post.user] && db.users[post.user].avatar
+                            ? '<img src="' + db.users[post.user].avatar + '">'
+                            : '<span class="fallback">' + escHtml(post.user.charAt(0).toUpperCase()) + '</span>') +
+                    '</div>' +
+                '</div>' +
+                '<div class="reel-action ' + (hasLiked ? 'liked' : '') + '" data-action="like" onclick="toggleReelLike(' + post.id + ', this)">' +
+                    '<div class="reel-action-icon-wrap">' +
+                        '<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>' +
+                    '</div>' +
+                    '<span class="reel-action-label reel-like-count">' + formatCount(post.likes.length) + '</span>' +
+                '</div>' +
+                '<div class="reel-action" data-action="comment" onclick="openReelComments(' + post.id + ')">' +
+                    '<div class="reel-action-icon-wrap">' +
+                        '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+                    '</div>' +
+                    '<span class="reel-action-label reel-comment-count">' + formatCount(post.comments.length) + '</span>' +
+                '</div>' +
+            '</div>' +
+
+            '<div class="reel-meta">' +
+                '<div class="reel-user-row">' +
+                    '<div class="post-avatar" onclick="closeReels(); openProfile(\'' + post.user + '\')">' + getAvatar(post.user) + '</div>' +
+                    '<div class="name" onclick="closeReels(); openProfile(\'' + post.user + '\')">@' + escHtml(post.user) + '</div>' +
+                '</div>' +
+                (post.caption ? '<div class="reel-caption"><b>' + escHtml(user.displayName || post.user) + '</b> ' + escHtml(post.caption) + '</div>' : '') +
+                '<div class="reel-audio">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' +
+                    'Original audio · ' + escHtml(user.displayName || post.user) +
+                '</div>' +
+            '</div>';
+
+        // tap media to pause/play video
+        const mediaEl = item.querySelector('.reel-media');
+        if (post.type === 'video' && mediaEl) {
+            mediaEl.addEventListener('click', () => toggleReelPlayback(item));
+        } else if (mediaEl) {
+            mediaEl.addEventListener('dblclick', () => toggleReelLike(post.id, item.querySelector('[data-action="like"]')));
+        }
+
+        container.appendChild(item);
+    });
+
+    // observer for autoplay
+    reelsObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            const item = entry.target;
+            const video = item.querySelector('video.reel-media');
+            if (!video) return;
+            if (entry.isIntersecting && entry.intersectionRatio > 0.55) {
+                item.classList.remove('paused');
+                const p = video.play();
+                if (p && p.catch) p.catch(() => {});
+            } else {
+                video.pause();
+            }
+        });
+    }, { root: view, threshold: [0, 0.55, 1] });
+
+    container.querySelectorAll('.reel-item').forEach(el => reelsObserver.observe(el));
+
+    // play first video if any
+    const firstVideo = container.querySelector('video.reel-media');
+    if (firstVideo) { const p = firstVideo.play(); if (p && p.catch) p.catch(() => {}); }
+}
+
+function closeReels() {
+    const view = document.getElementById('reelsView');
+    view.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} });
+    view.classList.remove('show');
+    if (reelsObserver) { reelsObserver.disconnect(); reelsObserver = null; }
+}
+
+function toggleReelPlayback(item) {
+    const video = item.querySelector('video.reel-media');
+    if (!video) return;
+    if (video.paused) { video.play().catch(()=>{}); item.classList.remove('paused'); }
+    else { video.pause(); item.classList.add('paused'); }
+}
+
+function toggleReelLike(postId, actionEl) {
+    const post = db.posts.find(p => p.id === postId);
+    if (!post) return;
+    const idx = post.likes.indexOf(currentUser);
+    if (idx > -1) post.likes.splice(idx, 1);
+    else post.likes.push(currentUser);
+    saveDB();
+
+    // update this reel's UI
+    const action = actionEl || document.querySelector('[data-reel-id="' + postId + '"] [data-action="like"]');
+    if (action) {
+        const liked = post.likes.includes(currentUser);
+        action.classList.toggle('liked', liked);
+        const countEl = action.querySelector('.reel-like-count');
+        if (countEl) countEl.textContent = formatCount(post.likes.length);
+    }
+
+    // sync feed like state in background
+    renderFeed();
+}
+
+function openReelComments(postId) {
+    openComments(postId);
+}
+
+/* ============================================================
+   STORAGE SYNC
+   ============================================================ */
+window.addEventListener('storage', (e) => {
+    if (e.key === dbName) {
+        db = JSON.parse(e.newValue);
+        renderFeed(); renderStories();
+        if (document.getElementById('chatRoomView').classList.contains('show')) renderChatMessages();
+        if (document.getElementById('chatListView').classList.contains('show')) renderChatList();
+        refreshNavBadges();
+        // reels refresh if open
+        if (document.getElementById('reelsView').classList.contains('show')) {
+            const current = document.getElementById('reelsView').scrollTop;
+            openReels();
+            document.getElementById('reelsView').scrollTop = current;
+        }
+    }
+});
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function openDrawer(id) { document.getElementById(id).classList.add('show'); }
+function closeDrawer(id) { document.getElementById(id).classList.remove('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function openNotifView() {
+    let drawer = document.getElementById('notifView');
+    if (!drawer) {
+        drawer = document.createElement('div');
+        drawer.id = 'notifView';
+        drawer.className = 'drawer';
+        document.body.appendChild(drawer);
+    }
+    const notifs = (db.notifications && db.notifications[currentUser]) || [];
+    // mark all read
+    notifs.forEach(n => n.read = true);
+    saveDB(); updateNotifBadge();
+
+    const typeLabel = { like: 'menyukai postinganmu', comment: 'berkomentar di postinganmu', follow: 'mengikutimu', follow_req: 'meminta follow' };
+    drawer.innerHTML =
+        '<div class="drawer-header">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" onclick="closeDrawer(\'notifView\')"><polyline points="15 18 9 12 15 6"/></svg>' +
+            '<h2>Notifikasi</h2>' +
+        '</div>' +
+        '<div style="overflow-y:auto;flex:1;padding:0;">' +
+            (notifs.length === 0 ?
+                '<div style="text-align:center;padding:40px;color:#888;font-weight:900;">Belum ada notifikasi.</div>' :
+                notifs.slice(0, 50).map(n =>
+                    '<div class="req-item">' +
+                        '<div class="post-avatar" style="background:' + colorFor(n.from) + ';width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:16px;border:2px solid #1a1a1a;flex-shrink:0;">' + getAvatar(n.from) + '</div>' +
+                        '<div class="info"><div style="font-weight:900;font-size:13px;">@' + escHtml(n.from) + '</div><div style="font-size:11px;color:#666;">' + (typeLabel[n.type] || n.type) + '</div><div style="font-size:10px;color:#aaa;">' + timeAgo(n.ts) + '</div></div>' +
+                    '</div>'
+                ).join('')
+            ) +
+        '</div>';
+    drawer.classList.add('show');
+}
+
+// Tidak ada seed demo — user harus buat postingan sendiri
+pruneExpiredStories();
+renderStories();
+renderFeed();
+updateNotifBadge();
+updateNavAvatar();
+checkStoryDeeplink();
+// Set active state awal
+document.getElementById('nav-home').classList.add('active');
+refreshNavBadges();
+</script>
+</body>
+</html>

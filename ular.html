@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ULAR — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444;
+    --blue: #007bff; --green: #00a859;
+    --shadow: 4px 4px 0 #1a1a1a; --shadow-lg: 8px 8px 0 #1a1a1a;
+    --topbar-h: 78px;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: Arial, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--ink);
+    overflow: hidden;
+  }
+  .bg-video { position: fixed; inset: 0; z-index: -2; }
+  .bg-video video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.06); }
+  .bg-video::after { content: ''; position: absolute; inset: 0; background: rgba(244,244,244,0.94); }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: var(--topbar-h);
+    display: flex; align-items: center; gap: 10px; padding: 14px;
+    background: var(--bg); border-bottom: 3px solid var(--ink);
+  }
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #fff; border: 3px solid var(--ink); padding: 10px 14px;
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--ink); text-decoration: none;
+    box-shadow: var(--shadow); cursor: pointer;
+  }
+  .btn-back:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .btn-back svg { width: 14px; height: 14px; }
+  .brand-badge {
+    margin-left: auto;
+    background: var(--green); color: #fff;
+    font-weight: 900; letter-spacing: 2px; padding: 6px 10px;
+    font-size: 13px; text-transform: uppercase;
+    border: 3px solid var(--ink); box-shadow: var(--shadow);
+  }
+  .stage {
+    position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px; gap: 16px;
+  }
+  .canvas-wrap {
+    background: #fff;
+    border: 3px solid var(--ink);
+    box-shadow: var(--shadow-lg);
+    max-width: 100%; max-height: 100%;
+  }
+  canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+  .controls {
+    display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px);
+    gap: 6px;
+  }
+  .ctrl {
+    display: grid; place-items: center;
+    background: #fff; border: 3px solid var(--ink);
+    box-shadow: var(--shadow); cursor: pointer;
+    font-family: inherit; font-weight: 900; font-size: 22px;
+    color: var(--ink);
+    user-select: none; -webkit-user-select: none;
+  }
+  .ctrl:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); background: var(--yellow); }
+  .ctrl.empty { visibility: hidden; }
+  .ctrl.up { grid-column: 2; grid-row: 1; }
+  .ctrl.left { grid-column: 1; grid-row: 2; }
+  .ctrl.right { grid-column: 3; grid-row: 2; }
+  .ctrl.down { grid-column: 2; grid-row: 3; }
+  .hint {
+    font-size: 11px; font-weight: 900; letter-spacing: 1.5px;
+    text-transform: uppercase; opacity: 0.6; text-align: center;
+  }
+  @media (min-width: 900px) {
+    .controls { display: none; }
+  }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+
+<header class="topbar">
+  <a class="btn-back" href="geme.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M15 4 L7 12 L15 20"/></svg>
+    Back
+  </a>
+  <span class="brand-badge">ULAR</span>
+</header>
+
+<main class="stage">
+  <div class="canvas-wrap"><canvas id="game"></canvas></div>
+  <div class="controls">
+    <button class="ctrl up" data-dir="up">▲</button>
+    <button class="ctrl left" data-dir="left">◀</button>
+    <button class="ctrl right" data-dir="right">▶</button>
+    <button class="ctrl down" data-dir="down">▼</button>
+  </div>
+  <div class="hint">Panah / WASD · atau tombol di atas</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var CELL = 22;
+  var COLS = 25;
+  var ROWS = 25;
+  canvas.width = COLS * CELL;
+  canvas.height = ROWS * CELL;
+
+  var snake, dir, nextDir, food, score, best, gameOver, timer, speed;
+
+  try { best = parseInt(localStorage.getItem('noxva_snake_best') || '0', 10) || 0; }
+  catch (_) { best = 0; }
+
+  function spawnFood() {
+    var free = [];
+    var occupied = {};
+    for (var i = 0; i < snake.length; i++) {
+      occupied[snake[i].x + ',' + snake[i].y] = true;
+    }
+    for (var x = 0; x < COLS; x++) {
+      for (var y = 0; y < ROWS; y++) {
+        if (!occupied[x + ',' + y]) free.push({ x: x, y: y });
+      }
+    }
+    if (!free.length) return;
+    food = free[Math.floor(Math.random() * free.length)];
+  }
+
+  function init() {
+    snake = [
+      { x: 12, y: 12 },
+      { x: 11, y: 12 },
+      { x: 10, y: 12 }
+    ];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    gameOver = false;
+    speed = 140;
+    spawnFood();
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, speed);
+    draw();
+  }
+
+  function restartInterval() {
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, speed);
+  }
+
+  function setDir(x, y) {
+    if (gameOver) return;
+    if (snake.length > 1) {
+      var head = snake[0];
+      var neck = snake[1];
+      if (head.x + x === neck.x && head.y + y === neck.y) return;
+    }
+    if (dir.x === x && dir.y === y) return;
+    nextDir = { x: x, y: y };
+  }
+
+  function tick() {
+    if (gameOver) return;
+    dir = nextDir;
+    var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+      return endGame();
+    }
+    for (var i = 0; i < snake.length; i++) {
+      if (snake[i].x === head.x && snake[i].y === head.y) return endGame();
+    }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      if (score > best) {
+        best = score;
+        try { localStorage.setItem('noxva_snake_best', String(best)); } catch (_) {}
+      }
+      spawnFood();
+      if (speed > 60) {
+        speed -= 5;
+        restartInterval();
+      }
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function endGame() {
+    gameOver = true;
+    draw();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#f4f4f4';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(26,26,26,0.07)';
+    ctx.lineWidth = 1;
+    for (var i = 0; i <= COLS; i++) {
+      ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height); ctx.stroke();
+    }
+    for (var j = 0; j <= ROWS; j++) {
+      ctx.beginPath(); ctx.moveTo(0, j * CELL); ctx.lineTo(canvas.width, j * CELL); ctx.stroke();
+    }
+
+    if (food) {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(food.x * CELL + 2, food.y * CELL + 2, CELL - 4, CELL - 4);
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(food.x * CELL + 2, food.y * CELL + 2, CELL - 4, CELL - 4);
+    }
+
+    for (var k = 0; k < snake.length; k++) {
+      var s = snake[k];
+      ctx.fillStyle = k === 0 ? '#00a859' : '#007bff';
+      ctx.fillRect(s.x * CELL + 1, s.y * CELL + 1, CELL - 2, CELL - 2);
+      ctx.strokeStyle = '#1a1a1a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(s.x * CELL + 1, s.y * CELL + 1, CELL - 2, CELL - 2);
+    }
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.font = 'bold 16px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText('SCORE ' + score, 10, 22);
+    ctx.textAlign = 'right';
+    ctx.fillText('BEST ' + best, canvas.width - 10, 22);
+
+    if (gameOver) {
+      ctx.fillStyle = 'rgba(26,26,26,0.85)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fbd027';
+      ctx.font = 'bold 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('SCORE: ' + score, canvas.width / 2, canvas.height / 2 + 12);
+      ctx.font = 'bold 12px Arial';
+      ctx.fillText('Tekan ARROW / tombol untuk main lagi', canvas.width / 2, canvas.height / 2 + 46);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  function handleDir(d) {
+    if (gameOver) { init(); return; }
+    if (d === 'up') setDir(0, -1);
+    else if (d === 'down') setDir(0, 1);
+    else if (d === 'left') setDir(-1, 0);
+    else if (d === 'right') setDir(1, 0);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    var isArrow = k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight';
+    if (isArrow || k === ' ') e.preventDefault();
+
+    if (gameOver) {
+      if (isArrow || k === ' ' || k === 'Enter') init();
+      return;
+    }
+
+    if (k === 'ArrowUp' || k === 'w' || k === 'W') setDir(0, -1);
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') setDir(0, 1);
+    else if (k === 'ArrowLeft' || k === 'a' || k === 'A') setDir(-1, 0);
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') setDir(1, 0);
+  });
+
+  document.querySelectorAll('.ctrl').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      handleDir(btn.dataset.dir);
+    });
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

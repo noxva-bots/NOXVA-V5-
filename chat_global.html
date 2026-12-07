@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>CHAT — NOXVA</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --bg: #f4f4f4; --ink: #1a1a1a; --yellow: #fbd027; --red: #ef4444; --blue: #007bff; --green: #00a859; --shadow: 4px 4px 0px #1a1a1a; --shadow-lg: 8px 8px 0px #1a1a1a; --topbar-h: 78px; }
+  html, body { height: 100%; }
+  body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; }
+  .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+  
+  
+  .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: var(--topbar-h); display: flex; align-items: center; gap: 10px; padding: 14px 14px; background: var(--bg); border-bottom: 3px solid var(--ink); }
+  .menu-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--green); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .menu-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .menu-btn svg { width: 22px; height: 22px; }
+  .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .brand-badge { background: var(--ink); color: var(--green); font-weight: 900; letter-spacing: 1px; padding: 6px 10px; font-size: 15px; text-transform: uppercase; border: 3px solid var(--ink); box-shadow: var(--shadow); }
+  .brand-role { font-size: 9px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; padding: 5px 8px; border: 2.5px solid var(--ink); box-shadow: var(--shadow); }
+  .brand-sub { display: none; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; }
+  .role-badge { padding: 2px 6px; border: 2px solid var(--ink); font-size: 8px; letter-spacing: 1px; font-weight: 900; text-transform: uppercase; }
+  .role-admin { background: var(--red); color: #fff; }
+  .role-seller { background: var(--blue); color: #fff; }
+  .role-fullup { background: var(--green); color: #fff; }
+  .role-harian { background: var(--yellow); color: var(--ink); }
+  .role-member, .role-guest { background: #ddd; color: var(--ink); }
+  .spacer { flex: 1; }
+  .clock { display: none; font-weight: 900; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; border: 3px solid var(--ink); background: #fff; padding: 8px 10px; box-shadow: var(--shadow); white-space: nowrap; }
+  .online-box { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--yellow); border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; user-select: none; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .online-box:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
+  .online-dot { width: 9px; height: 9px; background: var(--green); border: 2px solid var(--ink); flex-shrink: 0; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.18; transform: scale(0.85); } }
+  .online-count { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .online-count b { font-size: 13px; }
+  .online-box.open .online-box-arrow { transform: rotate(180deg); }
+  .online-box-arrow { width: 10px; height: 10px; transition: transform 0.15s ease; }
+  .online-dropdown { position: absolute; top: calc(100% + 10px); right: 0; min-width: 220px; max-width: 280px; max-height: 340px; overflow-y: auto; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow-lg); padding: 8px; display: none; z-index: 60; cursor: default; animation: dropIn 0.15s ease; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .online-box.open .online-dropdown { display: block; }
+  .online-item { display: flex; align-items: center; gap: 8px; padding: 8px 6px; font-weight: 900; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: 2px dashed rgba(26,26,26,0.15); }
+  .online-item:last-child { border-bottom: none; }
+  .online-item .av-mini { width: 22px; height: 22px; display: grid; place-items: center; background: var(--blue); color: #fff; border: 2px solid var(--ink); font-size: 10px; font-weight: 900; flex-shrink: 0; }
+  .online-item .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .online-item .you-tag { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); padding: 1px 5px; font-size: 8px; letter-spacing: 0.5px; }
+  .scrim { position: fixed; inset: 0; background: rgba(26,26,26,0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; left: 0; height: 100%; width: 280px; max-width: 85vw; background: var(--bg); border-right: 3px solid var(--ink); z-index: 100; transform: translateX(-100%); transition: transform 0.25s cubic-bezier(0.2,0.8,0.2,1); display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 3px solid var(--ink); background: var(--green); color: #fff; }
+  .drawer-head h2 { font-size: 18px; text-transform: uppercase; letter-spacing: 1px; }
+  .drawer-close { width: 38px; height: 38px; display: grid; place-items: center; background: var(--ink); color: #fff; border: 3px solid var(--ink); cursor: pointer; }
+  .drawer-close svg { width: 18px; height: 18px; }
+  .drawer-nav { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--ink); font-weight: 900; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px; border: 3px solid var(--ink); background: #fff; box-shadow: var(--shadow); transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .nav-item:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .nav-item.active { background: var(--yellow); }
+  .drawer-foot { padding: 14px; border-top: 3px solid var(--ink); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; opacity: 0.65; }
+  .chat-shell { position: fixed; top: var(--topbar-h); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
+  .messages { flex: 1; overflow-y: auto; padding: 18px 14px 8px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+  .msg { display: flex; gap: 10px; max-width: 100%; animation: rise 0.18s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.self { flex-direction: row-reverse; }
+  .msg-avatar { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; border: 3px solid var(--ink); box-shadow: var(--shadow); font-weight: 900; font-size: 14px; text-transform: uppercase; background: var(--blue); color: #fff; }
+  .msg.self .msg-avatar { background: var(--yellow); color: var(--ink); }
+  .msg-body { display: flex; flex-direction: column; gap: 4px; max-width: calc(100% - 60px); min-width: 0; }
+  .msg.self .msg-body { align-items: flex-end; }
+  .msg-meta { display: flex; gap: 6px; align-items: center; font-size: 9px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; flex-wrap: wrap; }
+  .msg-name { color: var(--ink); }
+  .msg-time { opacity: 0.65; }
+  .msg-bubble { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 10px 14px; font-size: 14px; line-height: 1.55; font-weight: 500; color: var(--ink); word-wrap: break-word; overflow-wrap: break-word; white-space: pre-wrap; min-width: 40px; }
+  .msg.self .msg-bubble { background: var(--yellow); font-weight: 600; }
+  .msg-bubble img, .msg-bubble video { max-width: 100%; border: 2px solid var(--ink); margin-top: 5px; display: block; }
+  .msg-bubble audio { width: 100%; margin-top: 5px; }
+  .sys-msg { align-self: center; background: var(--ink); color: var(--yellow); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; padding: 5px 12px; border: 2px solid var(--ink); text-align: center; max-width: 80%; }
+  .conn-banner { display: none; padding: 8px 14px; background: var(--red); color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; border-bottom: 3px solid var(--ink); }
+  .conn-banner.show { display: block; }
+  .media-preview { display: none; border-top: 3px solid var(--ink); background: var(--bg); padding: 10px 14px; }
+  .media-preview.show { display: block; }
+  .media-preview-inner { display: flex; align-items: center; gap: 10px; padding: 8px; background: #fff; border: 2.5px solid var(--ink); box-shadow: var(--shadow); }
+  .media-thumb { width: 48px; height: 48px; border: 2px solid var(--ink); background: var(--ink); display: grid; place-items: center; flex-shrink: 0; overflow: hidden; color: var(--yellow); }
+  .media-thumb img, .media-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media-thumb svg { width: 22px; height: 22px; }
+  .media-info { flex: 1; min-width: 0; }
+  .media-name { font-size: 11px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-type { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: 0.6; margin-top: 2px; }
+  .media-cancel { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; background: var(--red); color: #fff; border: 2.5px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+  .media-cancel:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
+  .media-cancel svg { width: 16px; height: 16px; }
+  .input-bar { border-top: 3px solid var(--ink); background: var(--bg); padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; align-items: flex-end; }
+  .clip-btn { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; }
+  .clip-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .clip-btn svg { width: 22px; height: 22px; }
+  .input-wrap { flex: 1; display: flex; background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 4px 8px; align-items: flex-end; min-height: 52px; }
+  .input-wrap textarea { flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1.5; padding: 10px 4px; resize: none; max-height: 140px; color: var(--ink); min-height: 30px; }
+  .input-wrap textarea::placeholder { opacity: 0.45; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; font-size: 11px; }
+  .send-btn { width: 52px; height: 52px; flex-shrink: 0; display: grid; place-items: center; background: var(--green); color: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease; }
+  .send-btn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
+  .send-btn:disabled { background: #ddd; color: var(--ink); cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+  .send-btn svg { width: 22px; height: 22px; }
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--yellow); font-weight: 900; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; padding: 12px 20px; border: 3px solid var(--yellow); box-shadow: var(--shadow); z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (min-width: 560px) { .brand-sub { display: inline; } .clock { display: block; } .topbar { gap: 14px; } }
+  @media (min-width: 768px) { .messages { padding: 24px 20px 8px; } .input-bar { padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px)); } .msg-body { max-width: 70%; } .msg-bubble { font-size: 15px; } }
+  @media (max-width: 380px) { .online-box { padding: 8px 9px; font-size: 10px; } .online-count b { font-size: 11px; } .brand-badge { font-size: 13px; padding: 5px 8px; } .brand-role { font-size: 8px; padding: 4px 6px; } }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<img class="bg-img" src="background.jpg" alt="" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;filter:grayscale(0.06)brightness(1.08);">
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+  <div class="brand">
+    <span class="brand-badge">CHAT</span>
+    <span class="brand-role role-badge role-member" id="brandRole">MEMBER</span>
+    <span class="brand-sub">NOXVA Global</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="online-box" id="onlineBox" aria-label="User online">
+    <span class="online-dot"></span><span class="online-count"><b id="onlineCount">0</b> ONLINE</span>
+    <svg class="online-box-arrow" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="square"><polyline points="6 9 12 15 18 9"/></svg>
+    <div class="online-dropdown" id="onlineDropdown"><div class="online-item" style="opacity:.5;justify-content:center;font-size:10px;">MEMUAT...</div></div>
+  </div>
+</header>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head"><h2>NOXVA</h2><button class="drawer-close" id="drawerClose" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button></div>
+  <nav class="drawer-nav">
+    <a class="nav-item" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</a>
+    <a class="nav-item" href="tools1.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2-2z"/></svg>Tools</a>
+    <a class="nav-item active" href="chat_global.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat Global</a>
+    <a class="nav-item" href="ai.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>AI Chat</a>
+    <a class="nav-item" href="lagu.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Lagu</a>
+    <a class="nav-item" href="download_tampa_watermarks.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</a>
+    <a class="nav-item" href="bug.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="7" y="7" width="10" height="13"/><path d="M9 7V4M15 7V4M4 11h3M17 11h3M4 16h3M17 16h3"/></svg>Bug Dispatcher</a>
+    <a class="nav-item" href="spam_otp.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>Spam OTP</a>
+    <a class="nav-item" href="noxvagram.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>NOXVAGRAM</a>
+    <a class="nav-item" href="komik.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h16v12H8l-4 4z"/></svg>Komik</a>
+    <a class="nav-item" href="buku.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4z"/><path d="M20 4h-7a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h7z"/></svg>Buku</a>
+    <a class="nav-item" href="pairing.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>Pairing WA</a>
+    <a class="nav-item" href="logout.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Logout</a>
+  </nav>
+  <div class="drawer-foot">NOXVA by NAELGHUB · v4</div>
+</aside>
+<div class="chat-shell">
+  <div class="conn-banner" id="connBanner">Terputus — menyambung ulang...</div>
+  <div class="messages" id="messages"></div>
+  <div class="media-preview" id="mediaPreview">
+    <div class="media-preview-inner">
+      <div class="media-thumb" id="mediaThumbWrap">
+        <img id="mediaThumb" style="display:none;">
+        <img class="bg-img" src="background.jpg" alt="">
+        <svg id="mediaThumbAudio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <div class="media-info">
+        <div class="media-name" id="mediaFileName">file</div>
+        <div class="media-type" id="mediaFileType">IMAGE</div>
+      </div>
+      <button class="media-cancel" onclick="cancelMedia()" aria-label="Batalkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
+    </div>
+  </div>
+  <div class="input-bar">
+    <button class="clip-btn" id="clipBtn" aria-label="Lampiran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+    <input type="file" id="fileInput" accept="image/*,video/*,audio/*" style="display:none;">
+    <div class="input-wrap"><textarea id="input" rows="1" placeholder="Tulis pesan..." autocomplete="off"></textarea></div>
+    <button class="send-btn" id="sendBtn" aria-label="Kirim" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg></button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     IDENTITY FROM JWT (login.html) - FIXED
+     ============================================================ */
+  let username = '';
+  let role = 'member';
+  const token = localStorage.getItem('token');
+  if (!token) { window.location.href = 'login.html'; return; }
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) throw new Error('bad token');
+    
+    // PERBAIKAN FATAL: parts[0] adalah payload, parts[1] adalah signature
+    let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+    b64 += '='.repeat((4 - b64.length % 4) % 4);
+    const bin = atob(b64);
+    const json = decodeURIComponent(Array.prototype.map.call(bin, c =>
+      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+    ).join(''));
+    const payload = JSON.parse(json);
+    username = String(payload.u || payload.username || '').trim();
+    role = String(payload.r || payload.role || 'member').toLowerCase();
+    if (!username) throw new Error('no username in token');
+  } catch (e) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
+  function roleClass(r) {
+    r = String(r || 'member').toLowerCase();
+    return (r === 'admin' || r === 'seller' || r === 'fullup' || r === 'harian') ? 'role-' + r : 'role-member';
+  }
+  function roleLabel(r) { return String(r || 'member').toUpperCase(); }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+      ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function fmtTime(ms) {
+    const d = new Date(ms);
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  function getInitial(name) { return (name || '?').trim().charAt(0).toUpperCase() || '?'; }
+  function colorForId(id) {
+    const colors = ['#007bff', '#ef4444', '#00a859', '#9333ea', '#f59e0b', '#06b6d4'];
+    let h = 0;
+    for (let i = 0; i < String(id).length; i++) h = (h * 31 + String(id).charCodeAt(i)) >>> 0;
+    return colors[h % colors.length];
+  }
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  let ws = null;
+  let myId = '';
+  let reconnectTimer = null;
+  let isConnected = false;
+  let shouldReconnect = true;
+  let userScrolledUp = false;
+  let mediaPayload = null;
+  let toastTimer = null;
+  let reconnectAttempts = 0;
+  let heartbeatTimer = null;
+  let heartbeatMissed = 0;
+  const MAX_RECONNECT_DELAY = 30000;
+  const HEARTBEAT_INTERVAL = 25000;
+
+  /* ============================================================
+     DOM
+     ============================================================ */
+  const $ = id => document.getElementById(id);
+  const messagesEl = $('messages');
+  const inputEl = $('input');
+  const sendBtn = $('sendBtn');
+  const onlineBox = $('onlineBox');
+  const onlineCount = $('onlineCount');
+  const onlineList = $('onlineDropdown');
+  const connBanner = $('connBanner');
+  const fileInput = $('fileInput');
+  const clipBtn = $('clipBtn');
+  const mediaPreview = $('mediaPreview');
+  const mediaThumb = $('mediaThumb');
+  const mediaThumbVideo = $('mediaThumbVideo');
+  const mediaThumbAudio = $('mediaThumbAudio');
+  const mediaFileName = $('mediaFileName');
+  const mediaFileType = $('mediaFileType');
+
+  /* ============================================================
+     ROLE IN HEADER
+     ============================================================ */
+  const brandRole = $('brandRole');
+  brandRole.textContent = roleLabel(role);
+  brandRole.className = 'brand-role role-badge ' + roleClass(role);
+
+  /* ============================================================
+     CLOCK
+     ============================================================ */
+  function tickClock() {
+    const now = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const el = $('clock');
+    if (el) el.textContent = p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds());
+  }
+  setInterval(tickClock, 1000); tickClock();
+
+  /* ============================================================
+     DRAWER
+     ============================================================ */
+  const drawer = $('drawer');
+  const scrim = $('scrim');
+  $('menuBtn').addEventListener('click', () => { drawer.classList.add('open'); scrim.classList.add('open'); });
+  $('drawerClose').addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
+  scrim.addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
+
+  /* ============================================================
+     TOAST
+     ============================================================ */
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  /* ============================================================
+     ONLINE DROPDOWN
+     ============================================================ */
+  onlineBox.addEventListener('click', (e) => {
+    if (e.target.closest('.online-dropdown')) return;
+    onlineBox.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.online-box')) onlineBox.classList.remove('open');
+  });
+
+  /* ============================================================
+     WS CONNECT
+     ============================================================ */
+  function getWsUrl() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return proto + '//' + location.host + '/ws';
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat(); heartbeatMissed = 0;
+    heartbeatTimer = setInterval(() => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) { stopHeartbeat(); return; }
+      heartbeatMissed++;
+      if (heartbeatMissed > 2) { stopHeartbeat(); try { ws.close(); } catch(_) {} return; }
+      try { ws.send(JSON.stringify({ type:'ping' })); } catch(_) {}
+    }, HEARTBEAT_INTERVAL);
+  }
+  function stopHeartbeat() { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+
+  function connect() {
+    if (!username) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    try { ws = new WebSocket(getWsUrl()); }
+    catch (e) { scheduleReconnect(); return; }
+
+    ws.onopen = () => {
+      isConnected = true; reconnectAttempts = 0;
+      connBanner.classList.remove('show');
+      try { ws.send(JSON.stringify({ type:'join', name:username, role:role })); } catch(_) {}
+      updateSendState(); startHeartbeat();
+    };
+
+    ws.onmessage = (e) => {
+      let data; try { data = JSON.parse(e.data); } catch(_) { return; }
+      heartbeatMissed = 0;
+      if (data.type === 'pong') return;
+      if (data.type === 'welcome') { myId = data.id || ''; return; }
+      if (data.type === 'history' && Array.isArray(data.messages)) {
+        messagesEl.innerHTML = '';
+        data.messages.forEach(m => appendMessage(m));
+        scrollToBottom(true); return;
+      }
+      if (data.type === 'message') { appendMessage(data); return; }
+      if (data.type === 'users' && Array.isArray(data.users)) { renderUsers(data.users); return; }
+      if (data.type === 'system') { appendSystem(data.text); return; }
+    };
+
+    ws.onclose = () => {
+      isConnected = false; stopHeartbeat();
+      connBanner.classList.add('show'); updateSendState();
+      if (shouldReconnect) scheduleReconnect();
+    };
+    ws.onerror = () => { stopHeartbeat(); try { ws.close(); } catch(_) {} };
+  }
+
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), MAX_RECONNECT_DELAY);
+    reconnectAttempts = Math.min(reconnectAttempts + 1, 5);
+    reconnectTimer = setTimeout(connect, delay);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !isConnected && shouldReconnect) {
+      clearTimeout(reconnectTimer); reconnectAttempts = 0; connect();
+    }
+  });
+  window.addEventListener('online', () => {
+    if (!isConnected) { clearTimeout(reconnectTimer); reconnectAttempts = 0; connect(); }
+  });
+
+  /* ============================================================
+     MESSAGE RENDER (name + role + text + media)
+     ============================================================ */
+  function appendMessage(m) {
+    if (!m) return;
+    if (!m.text && !m.mediaData) return;
+    const senderName = String(m.name || 'Anon');
+    const senderRole = String(m.role || 'member').toLowerCase();
+    const isSelf = (m.id && m.id === myId) || (senderName.toLowerCase() === username.toLowerCase());
+
+    const wrap = document.createElement('div');
+    wrap.className = 'msg' + (isSelf ? ' self' : '');
+
+    const initial = getInitial(senderName);
+    const avatarColor = isSelf ? '' : 'background:' + colorForId(m.id || senderName) + ';';
+
+    const displayName = senderName + (isSelf ? ' (kamu)' : '');
+
+    let bubbleContent = '';
+    if (m.text) bubbleContent += '<div>' + escapeHtml(m.text) + '</div>';
+    if (m.mediaType === 'image' && m.mediaData) bubbleContent += '<img src="' + m.mediaData + '" alt="image">';
+    if (m.mediaType === 'video' && m.mediaData) bubbleContent += '<img class="bg-img" src="background.jpg" alt="">';
+    if (m.mediaType === 'audio' && m.mediaData) bubbleContent += '<audio src="' + m.mediaData + '" controls></audio>';
+
+    wrap.innerHTML =
+      '<div class="msg-avatar" style="' + avatarColor + '">' + escapeHtml(initial) + '</div>' +
+      '<div class="msg-body">' +
+        '<div class="msg-meta">' +
+          '<span class="msg-name">' + escapeHtml(displayName) + '</span>' +
+          '<span class="role-badge ' + roleClass(senderRole) + '">' + escapeHtml(roleLabel(senderRole)) + '</span>' +
+          '<span class="msg-time">' + fmtTime(m.time || Date.now()) + '</span>' +
+        '</div>' +
+        '<div class="msg-bubble">' + bubbleContent + '</div>' +
+      '</div>';
+
+    messagesEl.appendChild(wrap);
+    smartScroll();
+  }
+
+  function appendSystem(text) {
+    if (!text) return;
+    const el = document.createElement('div');
+    el.className = 'sys-msg';
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    smartScroll();
+  }
+
+  function renderUsers(users) {
+    onlineCount.textContent = users.length;
+    if (users.length === 0) {
+      onlineList.innerHTML = '<div class="online-item" style="opacity:.5;justify-content:center;font-size:10px;">TIDAK ADA USER</div>';
+      return;
+    }
+    onlineList.innerHTML = users.map(u => {
+      const isSelf = u.id === myId || String(u.name || '').toLowerCase() === username.toLowerCase();
+      const uRole = String(u.role || 'member').toLowerCase();
+      return '<div class="online-item">' +
+        '<div class="av-mini" style="background:' + colorForId(u.id || u.name || '?') + '">' + escapeHtml(getInitial(u.name)) + '</div>' +
+        '<div class="nm">' +
+          escapeHtml(u.name || 'Anon') +
+          '<span class="role-badge ' + roleClass(uRole) + '">' + escapeHtml(roleLabel(uRole)) + '</span>' +
+        '</div>' +
+        (isSelf ? '<span class="you-tag">KAMU</span>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  /* ============================================================
+     SCROLL
+     ============================================================ */
+  messagesEl.addEventListener('scroll', () => {
+    const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
+    userScrolledUp = gap > 80;
+  });
+  function scrollToBottom(force) { if (force || !userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
+  function smartScroll() { if (!userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  /* ============================================================
+     INPUT
+     ============================================================ */
+  function autoGrow() {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+  }
+  inputEl.addEventListener('input', () => { autoGrow(); updateSendState(); });
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!sendBtn.disabled) doSend();
+    }
+  });
+  function updateSendState() {
+    const hasText = inputEl.value.trim().length > 0;
+    const hasMedia = !!mediaPayload;
+    sendBtn.disabled = !(hasText || hasMedia) || !isConnected;
+  }
+
+  /* ============================================================
+     MEDIA PREVIEW
+     ============================================================ */
+  clipBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast('File terlalu besar (max 2MB)');
+      fileInput.value = '';
+      return;
+    }
+    const type = file.type.startsWith('image/') ? 'image'
+               : file.type.startsWith('video/') ? 'video'
+               : file.type.startsWith('audio/') ? 'audio' : null;
+    if (!type) {
+      toast('Format tidak didukung');
+      fileInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      mediaPayload = { type, data: ev.target.result, name: file.name };
+      renderMediaPreview();
+      updateSendState();
+    };
+    reader.readAsDataURL(file);
+    fileInput.value = '';
+  });
+
+  function renderMediaPreview() {
+    mediaThumb.style.display = 'none';
+    mediaThumbVideo.style.display = 'none';
+    mediaThumbAudio.style.display = 'none';
+    if (!mediaPayload) { mediaPreview.classList.remove('show'); return; }
+    if (mediaPayload.type === 'image') {
+      mediaThumb.src = mediaPayload.data;
+      mediaThumb.style.display = 'block';
+    } else if (mediaPayload.type === 'video') {
+      mediaThumbVideo.src = mediaPayload.data;
+      mediaThumbVideo.style.display = 'block';
+    } else {
+      mediaThumbAudio.style.display = 'block';
+    }
+    mediaFileName.textContent = mediaPayload.name || 'file';
+    mediaFileType.textContent = mediaPayload.type.toUpperCase();
+    mediaPreview.classList.add('show');
+  }
+
+  window.cancelMedia = function () {
+    mediaPayload = null;
+    fileInput.value = '';
+    renderMediaPreview();
+    updateSendState();
+  };
+
+  /* ============================================================
+     SEND
+     ============================================================ */
+  function doSend() {
+    if (!isConnected || !ws || ws.readyState !== 1) { toast('Belum tersambung.'); return; }
+    const text = inputEl.value.trim();
+    if (!text && !mediaPayload) return;
+    if (text.length > 500) { toast('Maks 500 karakter.'); return; }
+
+    const payload = { type: 'message', text: text, name: username, role: role };
+    if (mediaPayload) {
+      payload.mediaType = mediaPayload.type;
+      payload.mediaData = mediaPayload.data;
+    }
+    try { ws.send(JSON.stringify(payload)); }
+    catch (e) { toast('Gagal kirim.'); return; }
+
+    inputEl.value = '';
+    autoGrow();
+    mediaPayload = null;
+    renderMediaPreview();
+    updateSendState();
+    userScrolledUp = false;
+    inputEl.focus();
+  }
+  sendBtn.addEventListener('click', doSend);
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  connect();
+  updateSendState();
+  window.addEventListener('beforeunload', () => {
+    shouldReconnect = false;
+    if (ws) try { ws.close(); } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>

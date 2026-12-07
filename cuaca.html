@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Cuaca</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; overflow-x: hidden; background: #1a1a1a; padding-bottom: 90px; }
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; }
+.bg-overlay { position: fixed; inset: 0; background: rgba(15, 20, 30,0.08); z-index: -1; pointer-events: none; }
+.neo-card { background: #f4f4f4; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 5px 5px 0 #1a1a1a; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 16px; position: sticky; top: 0; z-index: 20; background: #1a1a1a; border-bottom: 3px solid #fbd027; }
+.back-btn { width: 40px; height: 40px; background: #ef4444; color: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #fbd027; display: grid; place-items: center; cursor: pointer; text-decoration: none; flex-shrink: 0; }
+.back-btn svg { width: 20px; height: 20px; }
+.topbar h1 { color: #fbd027; font-size: 16px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.main { padding: 16px; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.search-wrap { display: flex; gap: 8px; }
+.search-wrap input { flex: 1; padding: 14px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; font-family: inherit; font-weight: 700; font-size: 14px; color: #1a1a1a; outline: none; min-width: 0; }
+.search-wrap button { padding: 0 16px; background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; font-family: inherit; font-weight: 900; font-size: 12px; cursor: pointer; color: #1a1a1a; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex-shrink: 0; padding: 8px 12px; background: #f4f4f4; border: 2px solid #1a1a1a; border-radius: 6px; box-shadow: 2px 2px 0 #1a1a1a; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; color: #1a1a1a; }
+.chip.active { background: #fbd027; }
+
+.current-card { padding: 20px; text-align: center; position: relative; }
+.current-loc { font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #1a1a1a; margin-bottom: 4px; }
+.current-sub { font-size: 10px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+.current-temp { font-size: 64px; font-weight: 900; color: #1a1a1a; line-height: 1; letter-spacing: -2px; }
+.current-temp sup { font-size: 24px; vertical-align: top; margin-left: 4px; }
+.current-desc { font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #007bff; margin: 8px 0 16px; }
+.current-icon { width: 80px; height: 80px; margin: 0 auto 8px; }
+.current-icon svg { width: 100%; height: 100%; }
+
+.detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.detail-cell { background: #fff; border: 2px solid #1a1a1a; border-radius: 6px; padding: 10px 6px; text-align: center; }
+.detail-cell .dl { font-size: 8px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: #666; margin-bottom: 4px; }
+.detail-cell .dv { font-size: 14px; font-weight: 900; color: #1a1a1a; }
+
+.section-title { color: #fbd027; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin: 6px 0 8px; display: flex; align-items: center; gap: 6px; }
+.section-title svg { width: 14px; height: 14px; }
+
+.hourly-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.hourly-scroll::-webkit-scrollbar { display: none; }
+.hour-card { flex-shrink: 0; width: 72px; background: #f4f4f4; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; padding: 10px 6px; text-align: center; }
+.hour-time { font-size: 10px; font-weight: 900; color: #666; }
+.hour-icon { width: 32px; height: 32px; margin: 6px auto; }
+.hour-icon svg { width: 100%; height: 100%; }
+.hour-temp { font-size: 13px; font-weight: 900; color: #1a1a1a; }
+
+.daily-list { display: flex; flex-direction: column; gap: 8px; }
+.day-row { display: flex; align-items: center; gap: 10px; background: #f4f4f4; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; padding: 12px; }
+.day-name { width: 70px; font-size: 12px; font-weight: 900; color: #1a1a1a; text-transform: uppercase; flex-shrink: 0; }
+.day-icon { width: 34px; height: 34px; flex-shrink: 0; }
+.day-icon svg { width: 100%; height: 100%; }
+.day-bar { flex: 1; height: 8px; background: #ddd; border: 2px solid #1a1a1a; border-radius: 4px; position: relative; overflow: hidden; }
+.day-bar-fill { position: absolute; top: 0; height: 100%; background: linear-gradient(90deg, #007bff, #fbd027, #ef4444); }
+.day-temp { font-size: 11px; font-weight: 900; color: #1a1a1a; min-width: 68px; text-align: right; flex-shrink: 0; }
+.day-rain { font-size: 9px; font-weight: 900; color: #007bff; margin-left: 6px; flex-shrink: 0; }
+
+.loading { text-align: center; padding: 40px 20px; color: #fbd027; font-weight: 900; letter-spacing: 1px; }
+.spinner { width: 30px; height: 30px; border: 3px solid #fbd027; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fbd027; padding: 12px 20px; border: 3px solid #fbd027; border-radius: 6px; font-weight: 900; font-size: 12px; z-index: 400; opacity: 0; pointer-events: none; transition: 0.2s; }
+.toast.show { opacity: 1; }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline src="nael.mp4"></video>
+<div class="bg-overlay"></div>
+
+<div class="topbar">
+    <a href="tools1.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+    <h1>Cuaca Real-Time</h1>
+</div>
+
+<div class="main">
+    <div class="search-wrap">
+        <input type="text" id="cityInput" placeholder="Cari kota/kabupaten..." autocomplete="off">
+        <button onclick="searchCity()">CARI</button>
+    </div>
+    <div class="chips" id="chips">
+        <button class="chip active" data-city="Jakarta" data-lat="-6.2088" data-lon="106.8456">Jakarta</button>
+        <button class="chip" data-city="Surabaya" data-lat="-7.2575" data-lon="112.7521">Surabaya</button>
+        <button class="chip" data-city="Bandung" data-lat="-6.9175" data-lon="107.6191">Bandung</button>
+        <button class="chip" data-city="Medan" data-lat="3.5952" data-lon="98.6722">Medan</button>
+        <button class="chip" data-city="Makassar" data-lat="-5.1477" data-lon="119.4327">Makassar</button>
+        <button class="chip" data-city="Yogyakarta" data-lat="-7.7956" data-lon="110.3695">Yogyakarta</button>
+        <button class="chip" data-city="Semarang" data-lat="-6.9932" data-lon="110.4203">Semarang</button>
+        <button class="chip" data-city="Denpasar" data-lat="-8.6705" data-lon="115.2126">Denpasar</button>
+        <button class="chip" data-city="Palembang" data-lat="-2.9761" data-lon="104.7754">Palembang</button>
+        <button class="chip" data-city="Balikpapan" data-lat="-1.2379" data-lon="116.8529">Balikpapan</button>
+    </div>
+
+    <div id="content">
+        <div class="neo-card current-card">
+            <div class="loading"><div class="spinner"></div>Memuat cuaca...</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let toastTimer;
+function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function weatherInfo(code) {
+    if (code === 0) return { label: 'Cerah', icon: 'sun', color: '#fbd027' };
+    if (code === 1 || code === 2) return { label: 'Cerah Berawan', icon: 'partly', color: '#f59e0b' };
+    if (code === 3) return { label: 'Berawan', icon: 'cloud', color: '#666' };
+    if (code === 45 || code === 48) return { label: 'Berkabut', icon: 'fog', color: '#888' };
+    if (code >= 51 && code <= 57) return { label: 'Gerimis', icon: 'drizzle', color: '#06b6d4' };
+    if (code >= 61 && code <= 67) return { label: 'Hujan', icon: 'rain', color: '#007bff' };
+    if (code >= 71 && code <= 77) return { label: 'Salju', icon: 'snow', color: '#a3e635' };
+    if (code >= 80 && code <= 82) return { label: 'Hujan Deras', icon: 'rain', color: '#007bff' };
+    if (code >= 85 && code <= 86) return { label: 'Hujan Salju', icon: 'snow', color: '#a3e635' };
+    if (code >= 95) return { label: 'Badai Petir', icon: 'storm', color: '#9333ea' };
+    return { label: 'Tidak diketahui', icon: 'cloud', color: '#666' };
+}
+
+function svgIcon(type, color) {
+    const c = color || '#1a1a1a';
+    if (type === 'sun') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>`;
+    if (type === 'partly') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="9" r="3"/><line x1="8" y1="2" x2="8" y2="4"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="3.5" y1="4.5" x2="5" y2="6"/><path d="M18 18h-9a4 4 0 0 1 0-8 4 4 0 0 1 7.5 1 3.5 3.5 0 0 1 1.5 7z"/></svg>`;
+    if (type === 'cloud') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`;
+    if (type === 'fog') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="4" y1="21" x2="20" y2="21"/><line x1="6" y1="17" x2="18" y2="17"/></svg>`;
+    if (type === 'drizzle') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="8" y1="22" x2="8" y2="23"/><line x1="12" y1="22" x2="12" y2="23"/><line x1="16" y1="22" x2="16" y2="23"/></svg>`;
+    if (type === 'rain') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="8" y1="21" x2="8" y2="23"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="16" y1="21" x2="16" y2="23"/></svg>`;
+    if (type === 'snow') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><line x1="8" y1="22" x2="8" y2="23"/><line x1="12" y1="22" x2="12" y2="23"/><line x1="16" y1="22" x2="16" y2="23"/></svg>`;
+    if (type === 'storm') return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>`;
+}
+
+async function fetchWeather(lat, lon, name) {
+    $('content').innerHTML = '<div class="neo-card current-card"><div class="loading"><div class="spinner"></div>Memuat ' + name + '...</div></div>';
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        renderWeather(data, name);
+    } catch (e) {
+        toast('Gagal memuat cuaca');
+        $('content').innerHTML = '<div class="neo-card current-card"><div class="loading" style="color:#ef4444;">Gagal memuat data</div></div>';
+    }
+}
+
+function renderWeather(data, name) {
+    const c = data.current;
+    const info = weatherInfo(c.weather_code);
+    const dirs = ['U','TL','T','TG','S','BD','B','BL'];
+    const dirIdx = Math.round(((c.wind_direction_10m || 0) % 360) / 45) % 8;
+    const windDir = dirs[dirIdx];
+
+    let hourHtml = '';
+    const now = new Date();
+    const currentHour = now.getHours();
+    const startIdx = data.hourly.time.findIndex(t => new Date(t).getHours() === currentHour && new Date(t).getDate() === now.getDate());
+    const from = startIdx >= 0 ? startIdx : 0;
+    for (let i = from; i < from + 24 && i < data.hourly.time.length; i++) {
+        const t = new Date(data.hourly.time[i]);
+        const hInfo = weatherInfo(data.hourly.weather_code[i]);
+        hourHtml += `<div class="hour-card"><div class="hour-time">${String(t.getHours()).padStart(2,'0')}:00</div><div class="hour-icon">${svgIcon(hInfo.icon, hInfo.color)}</div><div class="hour-temp">${Math.round(data.hourly.temperature_2m[i])}°</div></div>`;
+    }
+
+    const dayNames = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    let minAll = Math.min(...data.daily.temperature_2m_min.slice(0,7));
+    let maxAll = Math.max(...data.daily.temperature_2m_max.slice(0,7));
+    let range = maxAll - minAll || 1;
+    let dayHtml = '';
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(data.daily.time[i]);
+        const dn = dayNames[d.getDay()];
+        const dInfo = weatherInfo(data.daily.weather_code[i]);
+        const tmin = Math.round(data.daily.temperature_2m_min[i]);
+        const tmax = Math.round(data.daily.temperature_2m_max[i]);
+        const left = ((tmin - minAll) / range) * 100;
+        const width = ((tmax - tmin) / range) * 100;
+        const rain = (data.daily.precipitation_sum[i] || 0).toFixed(0);
+        dayHtml += `<div class="day-row"><div class="day-name">${i===0?'HARI INI':dn}</div><div class="day-icon">${svgIcon(dInfo.icon, dInfo.color)}</div><div class="day-bar"><div class="day-bar-fill" style="left:${left}%; width:${width}%"></div></div><div class="day-temp">${tmin}° / ${tmax}°<span class="day-rain">💧${rain}mm</span></div></div>`;
+    }
+
+    $('content').innerHTML = `
+        <div class="neo-card current-card">
+            <div class="current-loc">${name.toUpperCase()}</div>
+            <div class="current-sub">${data.timezone.replace('_',' ')}</div>
+            <div class="current-icon">${svgIcon(info.icon, info.color)}</div>
+            <div class="current-temp">${Math.round(c.temperature_2m)}<sup>°C</sup></div>
+            <div class="current-desc" style="color:${info.color};">${info.label}</div>
+            <div class="detail-grid">
+                <div class="detail-cell"><div class="dl">Terasa</div><div class="dv">${Math.round(c.apparent_temperature)}°</div></div>
+                <div class="detail-cell"><div class="dl">Kelembaban</div><div class="dv">${c.relative_humidity_2m}%</div></div>
+                <div class="detail-cell"><div class="dl">Angin</div><div class="dv">${Math.round(c.wind_speed_10m)}<span style="font-size:9px;">km/h</span></div></div>
+                <div class="detail-cell"><div class="dl">Arah</div><div class="dv">${windDir}</div></div>
+                <div class="detail-cell"><div class="dl">Hujan</div><div class="dv">${c.precipitation}mm</div></div>
+                <div class="detail-cell"><div class="dl">Matahari</div><div class="dv">${(data.daily.sunrise[0]||'').slice(11,16)}-${(data.daily.sunset[0]||'').slice(11,16)}</div></div>
+            </div>
+        </div>
+
+        <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Prakiraan 24 Jam</div>
+        <div class="hourly-scroll">${hourHtml}</div>
+
+        <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Prakiraan 7 Hari</div>
+        <div class="daily-list">${dayHtml}</div>
+    `;
+}
+
+async function searchCity() {
+    const q = $('cityInput').value.trim();
+    if (!q) return;
+    toast('Mencari ' + q + '...');
+    try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=id&format=json`);
+        const data = await res.json();
+        if (!data.results || !data.results.length) return toast('Kota tidak ditemukan');
+        const r = data.results[0];
+        const displayName = r.name + (r.admin1 ? ', ' + r.admin1 : '') + (r.country ? ', ' + r.country : '');
+        fetchWeather(r.latitude, r.longitude, displayName);
+    } catch (e) { toast('Gagal mencari kota'); }
+}
+
+document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        fetchWeather(parseFloat(chip.dataset.lat), parseFloat(chip.dataset.lon), chip.dataset.city);
+    });
+});
+$('cityInput').addEventListener('keypress', e => { if (e.key === 'Enter') searchCity(); });
+
+// AUTO DETECT LOCATION
+(async function init() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async (p) => {
+            try {
+                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${p.coords.latitude}&longitude=${p.coords.longitude}&language=id`);
+                const data = await res.json();
+                const name = data.results?.[0]?.name || 'Lokasi Anda';
+                fetchWeather(p.coords.latitude, p.coords.longitude, name);
+            } catch(e) { fetchWeather(-6.2088, 106.8456, 'Jakarta'); }
+        }, () => fetchWeather(-6.2088, 106.8456, 'Jakarta'), { timeout: 4000 });
+    } else {
+        fetchWeather(-6.2088, 106.8456, 'Jakarta');
+    }
+})();
+</script>
+</body>
+</html>

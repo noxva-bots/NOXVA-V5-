@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Cek Keamanan</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; overflow-x: hidden; background: #1a1a1a; padding-bottom: 90px; }
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; pointer-events: none; }
+.bg-overlay { position: fixed; inset: 0; background: rgba(15, 20, 30,0.08); z-index: -1; pointer-events: none; }
+.neo-card { background: #f4f4f4; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 5px 5px 0 #1a1a1a; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 16px; position: sticky; top: 0; z-index: 20; background: #1a1a1a; border-bottom: 3px solid #fbd027; }
+.back-btn { width: 40px; height: 40px; background: #ef4444; color: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #fbd027; display: grid; place-items: center; cursor: pointer; text-decoration: none; flex-shrink: 0; }
+.back-btn svg { width: 20px; height: 20px; }
+.topbar h1 { color: #fbd027; font-size: 16px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.main { padding: 16px; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+.scan-input { display: flex; gap: 8px; }
+.scan-input input { flex: 1; padding: 14px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; font-family: inherit; font-weight: 700; font-size: 13px; color: #1a1a1a; outline: none; min-width: 0; }
+.scan-input button { padding: 0 18px; background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; font-family: inherit; font-weight: 900; font-size: 12px; cursor: pointer; color: #1a1a1a; letter-spacing: 0.5px; }
+.scan-input button:disabled { opacity: 0.18; cursor: not-allowed; }
+
+.score-card { padding: 20px; text-align: center; }
+.score-circle { width: 140px; height: 140px; margin: 0 auto 12px; border: 6px solid #1a1a1a; border-radius: 50%; display: grid; place-items: center; position: relative; box-shadow: 5px 5px 0 #1a1a1a; }
+.score-num { font-size: 42px; font-weight: 900; color: #1a1a1a; line-height: 1; }
+.score-max { font-size: 12px; font-weight: 900; color: #666; margin-top: 4px; }
+.score-verdict { display: inline-block; padding: 8px 20px; border: 3px solid #1a1a1a; border-radius: 6px; font-size: 14px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; box-shadow: 3px 3px 0 #1a1a1a; }
+.verdict-aman { background: #00a859; color: #fff; }
+.verdict-warning { background: #fbd027; color: #1a1a1a; }
+.verdict-bahaya { background: #ef4444; color: #fff; }
+
+.section-title { color: #fbd027; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin: 6px 0 8px; display: flex; align-items: center; gap: 6px; }
+.section-title svg { width: 14px; height: 14px; }
+
+.checks-list { display: flex; flex-direction: column; gap: 8px; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; background: #f4f4f4; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; padding: 10px 12px; }
+.check-icon { width: 26px; height: 26px; flex-shrink: 0; border: 2px solid #1a1a1a; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.check-icon svg { width: 14px; height: 14px; }
+.check-icon.pass { background: #00a859; }
+.check-icon.warn { background: #f59e0b; }
+.check-icon.fail { background: #ef4444; }
+.check-body { flex: 1; min-width: 0; }
+.check-name { font-size: 12px; font-weight: 900; color: #1a1a1a; }
+.check-detail { font-size: 10px; font-weight: 700; color: #666; margin-top: 2px; line-height: 1.4; word-break: break-word; }
+
+.preview-card { padding: 8px; }
+.preview-frame { width: 100%; height: 320px; border: 2.5px solid #1a1a1a; border-radius: 8px; background: #fff; overflow: hidden; position: relative; }
+.preview-frame iframe { width: 100%; height: 100%; border: none; display: block; }
+.preview-fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; padding: 20px; text-align: center; background: #f4f4f4; font-size: 12px; font-weight: 900; color: #666; }
+.preview-actions { display: flex; gap: 8px; margin-top: 8px; }
+.preview-actions a, .preview-actions button { flex: 1; padding: 10px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 6px; box-shadow: 2px 2px 0 #1a1a1a; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; color: #1a1a1a; text-align: center; text-decoration: none; }
+
+.terminal-card { padding: 0; overflow: hidden; }
+.terminal-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #1a1a1a; border-bottom: 2px solid #fbd027; color: #fbd027; font-family: monospace; font-size: 10px; font-weight: 900; letter-spacing: 1px; }
+.term-led { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; box-shadow: 0 0 6px #ef4444; }
+.term-led.active { background: #00a859; box-shadow: 0 0 6px #00a859; animation: blink 0.8s infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+.terminal-body { background: #050505; padding: 12px; height: 240px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.6; color: #00ff88; }
+.terminal-body::-webkit-scrollbar { width: 4px; }
+.terminal-body::-webkit-scrollbar-thumb { background: #333; }
+.term-line { display: block; margin-bottom: 2px; word-break: break-word; }
+
+.loading { text-align: center; padding: 40px 20px; color: #fbd027; font-weight: 900; letter-spacing: 1px; }
+.spinner { width: 30px; height: 30px; border: 3px solid #fbd027; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fbd027; padding: 12px 20px; border: 3px solid #fbd027; border-radius: 6px; font-weight: 900; font-size: 12px; z-index: 400; opacity: 0; pointer-events: none; transition: 0.2s; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<video class="bg-video" autoplay muted loop playsinline src="nael.mp4"></video>
+<div class="bg-overlay"></div>
+
+<div class="topbar">
+    <a href="tools1.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+    <h1>Cek Keamanan Web</h1>
+</div>
+
+<div class="main">
+    <div class="scan-input">
+        <input type="text" id="urlInput" placeholder="https://contoh.com" autocomplete="off">
+        <button id="scanBtn" onclick="startScan()">SCAN</button>
+    </div>
+
+    <div id="resultArea">
+        <div class="neo-card score-card">
+            <div class="loading"><div class="spinner"></div>Masukkan URL lalu tekan SCAN</div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let toastTimer;
+function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200); }
+
+function checkIcon(status) {
+    if (status === 'pass') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+    if (status === 'warn') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 9v4M12 17h.01"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+}
+
+async function startScan() {
+    const url = $('urlInput').value.trim();
+    if (!url) return toast('Masukkan URL dulu');
+    $('scanBtn').disabled = true;
+
+    $('resultArea').innerHTML = `
+        <div class="neo-card score-card">
+            <div class="loading"><div class="spinner"></div>Memindai ${url}...</div>
+        </div>
+        <div class="section-title" style="margin-top:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Log Terminal</div>
+        <div class="neo-card terminal-card">
+            <div class="terminal-head"><div class="term-led active" id="termLed"></div><span>SECURITY-SCAN v4</span></div>
+            <div class="terminal-body" id="termBody"></div>
+        </div>
+    `;
+
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch('/api/check_web', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': token ? 'Bearer ' + token : '' },
+            body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal scan');
+        typeTerminal(data.logs || [], () => renderResult(data));
+    } catch (e) {
+        $('resultArea').innerHTML = `<div class="neo-card score-card"><div class="loading" style="color:#ef4444;">Gagal: ${e.message}</div></div>`;
+    } finally {
+        $('scanBtn').disabled = false;
+    }
+}
+
+function typeTerminal(lines, onDone) {
+    const body = $('termBody');
+    if (!body) { onDone && onDone(); return; }
+    body.innerHTML = '';
+    let i = 0;
+    function next() {
+        if (i >= lines.length) { 
+            const led = $('termLed'); if (led) led.classList.remove('active');
+            if (onDone) onDone();
+            return; 
+        }
+        const line = lines[i];
+        const div = document.createElement('span');
+        div.className = 'term-line';
+        let color = '#00ff88';
+        if (line.includes('✗') || line.includes('Gagal') || line.includes('fail')) color = '#ef4444';
+        else if (line.includes('⚠') || line.includes('warn')) color = '#fbd027';
+        else if (line.includes('✓') || line.includes('pass')) color = '#00a859';
+        else if (line.includes('>') || line.includes('FETCH')) color = '#00bfff';
+        div.style.color = color;
+        div.textContent = '> ' + line;
+        body.appendChild(div);
+        body.scrollTop = body.scrollHeight;
+        i++;
+        setTimeout(next, 80);
+    }
+    next();
+}
+
+function renderResult(data) {
+    const verdictCls = data.verdict === 'AMAN' ? 'verdict-aman' : data.verdict === 'WARNING' ? 'verdict-warning' : 'verdict-bahaya';
+    const circleColor = data.verdict === 'AMAN' ? '#00a859' : data.verdict === 'WARNING' ? '#fbd027' : '#ef4444';
+
+    const checksHtml = (data.checks || []).map(c => `
+        <div class="check-row">
+            <div class="check-icon ${c.status}">${checkIcon(c.status)}</div>
+            <div class="check-body">
+                <div class="check-name">${escapeHtml(c.name)}</div>
+                <div class="check-detail">${escapeHtml(c.detail)}</div>
+            </div>
+        </div>
+    `).join('');
+
+    const prevUrl = data.url;
+    const reviewHtml = `
+        <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Review Website (Real-time)</div>
+        <div class="neo-card preview-card">
+            <div class="preview-frame">
+                <iframe id="webFrame" src="${escapeHtml(prevUrl)}" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+                <div class="preview-fallback" id="previewFallback">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#666" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <div>Pratinjau diblokir oleh website (X-Frame-Options)</div>
+                </div>
+            </div>
+            <div class="preview-actions">
+                <a href="${escapeHtml(prevUrl)}" target="_blank" rel="noopener">BUKA TAB BARU</a>
+                <button onclick="copyUrl('${escapeHtml(prevUrl)}')">COPY URL</button>
+            </div>
+        </div>
+    `;
+
+    $('resultArea').innerHTML = `
+        <div class="neo-card score-card">
+            <div class="score-circle" style="border-color:${circleColor}; background:${circleColor}11;">
+                <div>
+                    <div class="score-num" style="color:${circleColor};">${data.score}</div>
+                    <div class="score-max">/ 100</div>
+                </div>
+            </div>
+            <div class="score-verdict ${verdictCls}">${data.verdict}</div>
+            <div style="margin-top:10px; font-size:10px; font-weight:900; color:#666; font-family:monospace; word-break:break-all;">${escapeHtml(data.url)}</div>
+        </div>
+        <div class="section-title" style="margin-top:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Laporan Keamanan</div>
+        <div class="checks-list">${checksHtml}</div>
+        ${reviewHtml}
+        <div class="section-title" style="margin-top:14px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Log Terminal</div>
+        <div class="neo-card terminal-card">
+            <div class="terminal-head"><div class="term-led" id="termLed"></div><span>SECURITY-SCAN v4 · DONE</span></div>
+            <div class="terminal-body" id="termBody" style="color:#00ff88;">${(data.logs||[]).map(l => '<span class="term-line">> ' + escapeHtml(l) + '</span>').join('')}</div>
+        </div>
+    `;
+
+    const frame = $('webFrame');
+    if (frame) {
+        frame.onload = () => {
+            try { const doc = frame.contentDocument || frame.contentWindow.document; if (!doc || doc.body.innerHTML.trim() === '') { $('previewFallback').style.display = 'flex'; } } catch(e) {}
+        };
+        frame.onerror = () => { $('previewFallback').style.display = 'flex'; };
+        setTimeout(() => { if (!frame.contentDocument || !frame.contentDocument.body || frame.contentDocument.body.innerHTML.trim().length < 50) { $('previewFallback').style.display = 'flex'; } }, 2500);
+    }
+}
+
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function copyUrl(u) { navigator.clipboard.writeText(u).then(() => toast('URL disalin')); }
+$('urlInput').addEventListener('keypress', e => { if (e.key === 'Enter') startScan(); });
+</script>
+</body>
+</html>

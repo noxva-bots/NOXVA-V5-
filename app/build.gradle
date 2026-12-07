@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.noxva.agent'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.noxva.agent"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KEYSTORE_PATH") ?: "../release.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "noxva123"
+            keyAlias System.getenv("KEY_ALIAS") ?: "noxva"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "noxva123"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}

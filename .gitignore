@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment variables (RAHASIA!)
+.env
+.env.local
+
+# Session & Data
+session_*/
+users.json
+pending_accounts.json
+reports.json
+webs.json
+web_captures.json
+chat_history.json
+custom_lock.html
+rat_files/
+builds/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Pairing System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; background: #e0e0e0; padding-bottom: 90px; overflow-x: hidden; }
+.bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+.bg-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.08); z-index: -1; pointer-events: none; }
+.neo-card { background: #f4f4f4; border: 3px solid #1a1a1a; border-radius: 12px; box-shadow: 5px 5px 0px #1a1a1a; }
+.neo-btn { background: #f4f4f4; border: 2px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0px #1a1a1a; cursor: pointer; transition: 0.1s; font-weight: 900; color: #1a1a1a; font-family: inherit; }
+.neo-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px #1a1a1a; }
+.top-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 16px; position: relative; z-index: 10; }
+.menu-icon { width: 28px; height: 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+.menu-icon span { width: 100%; height: 3px; background: #1a1a1a; border-radius: 2px; }
+.title { font-size: 18px; font-weight: 900; color: #1a1a1a; background: #f4f4f4; padding: 4px 12px; border-radius: 20px; border: 2px solid #1a1a1a; box-shadow: 2px 2px 0 #1a1a1a; }
+.main-container { padding: 0 16px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 5; margin-top: 10px; }
+.section-title { font-size: 13px; font-weight: 900; color: #1a1a1a; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-title svg { width: 18px; height: 18px; }
+.pair-box { padding: 20px; }
+.method-tabs { display: flex; gap: 8px; margin-bottom: 14px; padding: 4px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; }
+.method-tab { flex: 1; padding: 12px 8px; background: #fff; border: 2px solid transparent; border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #666; transition: 0.1s; }
+.method-tab svg { width: 18px; height: 18px; }
+.method-tab.active { background: #fbd027; color: #1a1a1a; border-color: #1a1a1a; }
+.input-wrap { display: flex; align-items: center; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; padding: 0 12px; height: 50px; box-shadow: 3px 3px 0 #1a1a1a; gap: 10px; margin-bottom: 12px; }
+.input-wrap svg { width: 18px; height: 18px; color: #1a1a1a; flex-shrink: 0; }
+.input-wrap input { flex: 1; background: transparent; border: none; outline: none; font-size: 14px; font-weight: 800; color: #1a1a1a; min-width: 0; }
+.submit-btn { width: 100%; height: 50px; background: #fbd027; color: #1a1a1a; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; letter-spacing: 1px; }
+.submit-btn:disabled { opacity: 0.18; cursor: not-allowed; }
+.result-panel { display: none; margin-top: 16px; padding: 16px; background: #1a1a1a; border: 2.5px solid #1a1a1a; border-radius: 10px; box-shadow: 4px 4px 0 #fbd027; color: #fff; text-align: center; }
+.result-panel.show { display: block; }
+.result-title { font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 12px; color: #fbd027; }
+.code-box { display: flex; justify-content: center; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.code-char { width: 34px; height: 44px; background: #fbd027; color: #1a1a1a; border: 2px solid #1a1a1a; border-radius: 6px; display: grid; place-items: center; font-size: 20px; font-weight: 900; font-family: monospace; }
+.code-dash { width: 12px; display: grid; place-items: center; color: #fbd027; font-size: 20px; font-weight: 900; }
+.copy-code-btn { width: 100%; padding: 10px; background: #00a859; color: #fff; border: 2px solid #fff; border-radius: 6px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; margin-bottom: 10px; }
+.result-hint { font-size: 11px; font-weight: 700; line-height: 1.5; color: #aaa; }
+.qr-container { display: flex; justify-content: center; padding: 14px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 10px; margin-bottom: 12px; }
+.status-line { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; padding: 8px 12px; background: rgba(251,208,39,0.15); border: 2px solid #fbd027; border-radius: 6px; color: #fbd027; margin-top: 8px; }
+.status-line.success { background: rgba(0,168,89,0.2); border-color: #00a859; color: #00a859; }
+.status-line.error { background: rgba(239,68,68,0.2); border-color: #ef4444; color: #ef4444; }
+.spinner { width: 14px; height: 14px; border: 2px solid #fbd027; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.sender-box { padding: 16px; }
+.refresh-btn { background: #fbd027; border: 2.5px solid #1a1a1a; border-radius: 6px; padding: 8px 14px; font-weight: 900; font-size: 11px; box-shadow: 2px 2px 0 #1a1a1a; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: inherit; color: #1a1a1a; transition: 0.1s; }
+.refresh-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #1a1a1a; }
+.refresh-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.refresh-btn svg { width: 14px; height: 14px; }
+.spin-icon { animation: spin 0.8s linear infinite; }
+.sender-list { display: flex; flex-direction: column; gap: 10px; }
+.sender-item { display: flex; align-items: center; justify-content: space-between; padding: 14px; background: #fff; border: 2.5px solid #1a1a1a; border-radius: 8px; box-shadow: 3px 3px 0 #1a1a1a; }
+.sender-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sender-num { font-size: 15px; font-weight: 900; color: #1a1a1a; }
+.sender-status { font-size: 10px; font-weight: 900; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #1a1a1a; }
+.dot.online { background: #00a859; }
+.dot.offline { background: #ef4444; }
+.del-btn { width: 38px; height: 38px; background: #ef4444; color: #fff; border: 2px solid #1a1a1a; border-radius: 6px; display: grid; place-items: center; box-shadow: 2px 2px 0 #1a1a1a; cursor: pointer; flex-shrink: 0; }
+.del-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #1a1a1a; }
+.del-btn svg { width: 16px; height: 16px; }
+.empty-state { padding: 30px 16px; text-align: center; border: 3px dashed #1a1a1a; border-radius: 10px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #888; background: #fff; }
+.modal { position: fixed; inset: 0; background: rgba(26,26,26,0.85); z-index: 300; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+.modal.show { display: flex; }
+.modal-box { width: 100%; max-width: 380px; background: #f4f4f4; border: 3px solid #1a1a1a; box-shadow: 8px 8px 0 #1a1a1a; border-radius: 10px; overflow: hidden; }
+.modal-head { padding: 14px 16px; background: #ef4444; color: #fff; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; border-bottom: 3px solid #1a1a1a; }
+.modal-body { padding: 16px; font-size: 13px; font-weight: 700; color: #1a1a1a; line-height: 1.5; text-align: center; }
+.modal-foot { display: flex; gap: 8px; padding: 14px 16px; border-top: 2px solid #1a1a1a; background: #fff; }
+.modal-btn { flex: 1; padding: 12px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; border: 2.5px solid #1a1a1a; border-radius: 6px; box-shadow: 2px 2px 0 #1a1a1a; }
+.modal-btn.cancel { background: #f4f4f4; color: #1a1a1a; }
+.modal-btn.danger { background: #ef4444; color: #fff; }
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a1a1a; color: #fbd027; font-weight: 900; font-size: 12px; padding: 12px 20px; border: 3px solid #fbd027; box-shadow: 4px 4px 0 #1a1a1a; z-index: 400; opacity: 0; pointer-events: none; transition: all 0.2s; max-width: 90vw; text-align: center; border-radius: 6px; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #1a1a1a; border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-around; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 700; text-decoration: none; }
+.nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+.nav-icon { width: 24px; height: 24px; }
+.nav-item.active { color: #fbd027; }
+.nav-item.active .nav-icon-wrap { background: #fbd027; border: 2px solid #000; border-radius: 50%; width: 48px; height: 48px; margin-top: -24px; box-shadow: 0 -2px 0 #000; }
+.nav-item.active .nav-icon { color: #1a1a1a; }
+.nav-center-wrap { position: relative; flex: 0 0 70px; height: 100%; display: flex; justify-content: center; }
+.nav-center-btn { position: absolute; top: -26px; width: 56px; height: 56px; background: #fbd027; border: 3px solid #000; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 0 #000; text-decoration: none; color: #1a1a1a; }
+.nav-center-btn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+<img class="bg-img" src="background.jpg" alt="">
+<div class="bg-overlay"></div>
+
+<div class="top-header">
+    <div class="menu-icon" onclick="window.location.href='dashboard.html'"><span></span><span></span><span></span></div>
+    <div class="title">PAIRING SYSTEM</div>
+</div>
+
+<div class="main-container">
+    <div class="neo-card pair-box">
+        <div class="section-title"><div style="display:flex; align-items:center; gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg> Tambah Sender</div></div>
+
+        <div class="method-tabs">
+            <button class="method-tab active" data-method="code" onclick="setMethod('code')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="7" width="18" height="10" rx="2"/><line x1="7" y1="12" x2="7.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="17" y1="12" x2="17.01" y2="12"/></svg> Kode Angka
+            </button>
+            <button class="method-tab" data-method="qr" onclick="setMethod('qr')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM19 19h2v2h-2z"/></svg> QR Code
+            </button>
+        </div>
+
+        <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <input type="tel" id="waNumber" placeholder="628xxxxxxxxxx" inputmode="numeric">
+        </div>
+
+        <button class="neo-btn submit-btn" id="pairBtn" onclick="startPairing()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            MULAI PAIRING
+        </button>
+
+        <div class="result-panel" id="resultPanel">
+            <div class="result-title" id="resultTitle">Menunggu...</div>
+            <div id="codeSection" style="display:none;">
+                <div class="code-box" id="codeBox"></div>
+                <button class="copy-code-btn" onclick="copyCode()">COPY KODE</button>
+                <div class="result-hint">Buka WhatsApp → Perangkat Tertaut → Tautkan dengan nomor telepon → masukkan 8 digit di atas.</div>
+            </div>
+            <div id="qrSection" style="display:none;">
+                <div class="qr-container" id="qrContainer"></div>
+                <div class="result-hint">Buka WhatsApp → Perangkat Tertaut → Tautkan perangkat → scan QR di atas.</div>
+            </div>
+            <div class="status-line" id="statusLine"><div class="spinner"></div><span id="statusText">Menunggu server...</span></div>
+        </div>
+    </div>
+
+    <div class="neo-card sender-box">
+        <div class="section-title" style="margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Sender Terhubung</div>
+            <button class="refresh-btn" id="refreshBtn" onclick="refreshSenders()">
+                <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> REFRESH
+            </button>
+        </div>
+        <div class="sender-list" id="senderList"><div class="empty-state">Memuat data sender...</div></div>
+    </div>
+</div>
+
+<div class="modal" id="delModal">
+    <div class="modal-box">
+        <div class="modal-head">Hapus Sender</div>
+        <div class="modal-body">Yakin putus koneksi <b id="delNumber">628xxx</b>? Pairing ulang diperlukan untuk pakai lagi.</div>
+        <div class="modal-foot">
+            <button class="modal-btn cancel" onclick="closeDelModal()">BATAL</button>
+            <button class="modal-btn danger" onclick="confirmDel()">HAPUS</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom-nav">
+    <a href="dashboard.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><span>Home</span></a>
+    <a href="tools1.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><span>Tools</span></a>
+    <div class="nav-center-wrap"><a href="RAT.html" class="nav-center-btn"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></a></div>
+    <a href="bug.html" class="nav-item"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><span>Bug</span></a>
+    <a href="pairing.html" class="nav-item active"><div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg></div><span>Pairing</span></a>
+</nav>
+
+<script>
+const token = localStorage.getItem('token');
+if (!token) window.location.href = 'login.html';
+const $ = (id) => document.getElementById(id);
+
+let state = { method: 'code', number: '', polling: null, qrInstance: null, code: null, connected: false, startTime: 0 };
+let toastTimer;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400); }
+
+async function api(url, opts = {}) {
+    opts.headers = { ...opts.headers, 'Authorization': 'Bearer ' + token };
+    const res = await fetch(url, opts);
+    if (res.status === 401) { localStorage.removeItem('token'); window.location.href = 'login.html'; throw new Error('unauth'); }
+    return res;
+}
+
+function setMethod(m) {
+    if (state.polling) return;
+    state.method = m;
+    document.querySelectorAll('.method-tab').forEach(t => t.classList.toggle('active', t.dataset.method === m));
+}
+
+function formatCode(code) {
+    if (!code) return [];
+    const s = String(code).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (s.length === 8) return [s.slice(0,4), s.slice(4)];
+    return [s];
+}
+
+function renderCode(code) {
+    const box = $('codeBox'); box.innerHTML = '';
+    const parts = formatCode(code);
+    parts.forEach((p, i) => {
+        if (i > 0) { const d = document.createElement('div'); d.className = 'code-dash'; d.textContent = '-'; box.appendChild(d); }
+        Array.from(p).forEach(ch => { const el = document.createElement('div'); el.className = 'code-char'; el.textContent = ch; box.appendChild(el); });
+    });
+}
+
+function renderQR(qrData) {
+    const container = $('qrContainer'); container.innerHTML = '';
+    if (state.qrInstance) { state.qrInstance = null; }
+    try { state.qrInstance = new QRCode(container, { text: qrData, width: 240, height: 240, colorDark: "#1a1a1a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
+    catch (e) { container.innerHTML = '<div style="color:#ef4444;font-weight:900;">QR gagal render</div>'; }
+}
+
+function setStatus(text, type) {
+    const line = $('statusLine'); const txt = $('statusText');
+    line.classList.remove('success', 'error');
+    if (type) line.classList.add(type);
+    const sp = line.querySelector('.spinner');
+    if (type === 'success' || type === 'error') { if (sp) sp.style.display = 'none'; }
+    else { if (sp) sp.style.display = 'block'; }
+    txt.textContent = text;
+}
+
+async function startPairing() {
+    const num = $('waNumber').value.replace(/\D/g, '');
+    if (!num || num.length < 10) return toast('Nomor tidak valid (min 10 digit)');
+
+    state.number = num; state.startTime = Date.now(); state.code = null; state.connected = false;
+    $('pairBtn').disabled = true; $('pairBtn').innerHTML = 'MEMPROSES...';
+    $('resultPanel').classList.add('show');
+    $('codeSection').style.display = 'none'; $('qrSection').style.display = 'none';
+    $('resultTitle').textContent = 'Menghubungi server...';
+    setStatus('Memulai bot...', null);
+
+    try {
+        const res = await api('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number: num, method: state.method }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal');
+
+        if (data.already) {
+            $('resultPanel').classList.remove('show');
+            toast('Nomor sudah terhubung');
+            resetPairButton(); loadSenders(); return;
+        }
+
+        $('resultTitle').textContent = state.method === 'code' ? 'Kode Pairing Anda' : 'Scan QR Code';
+        if (state.method === 'code') {
+            $('codeSection').style.display = 'block';
+            if (data.code) { state.code = data.code; renderCode(data.code); setStatus('Kode siap · masukkan di WhatsApp', null); }
+            else { setStatus('Menunggu kode... (JANGAN tutup halaman ini)', null); }
+        } else {
+            $('qrSection').style.display = 'block';
+            setStatus('Menunggu QR...', null);
+        }
+        startPolling();
+    } catch (e) {
+        setStatus('Gagal: ' + e.message, 'error'); resetPairButton();
+    }
+}
+
+function startPolling() {
+    if (state.polling) clearInterval(state.polling);
+    pollStatus();
+    state.polling = setInterval(pollStatus, 2500);
+}
+
+async function pollStatus() {
+    if (!state.number) return;
+    try {
+        const res = await api('/api/pair/status?number=' + encodeURIComponent(state.number));
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (data.connected) {
+            state.connected = true;
+            $('resultTitle').textContent = 'BERHASIL TERHUBUNG';
+            $('codeSection').style.display = 'none'; $('qrSection').style.display = 'none';
+            setStatus('Sender aktif ✓', 'success');
+            stopPolling();
+            setTimeout(() => {
+                $('resultPanel').classList.remove('show');
+                $('waNumber').value = '';
+                resetPairButton(); loadSenders();
+            }, 2000);
+            return;
+        }
+
+        // PRIORITAS CODE JIKA USER PILIH CODE
+        if (state.method === 'code') {
+            if (data.code) {
+                if (!state.code || state.code !== data.code) {
+                    state.code = data.code;
+                    $('codeSection').style.display = 'block';
+                    $('qrSection').style.display = 'none';
+                    renderCode(data.code);
+                    setStatus('Kode siap · masukkan di WhatsApp', null);
+                }
+            } else {
+                // Abaikan QR, tetap tunggu code
+                const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+                setStatus('Menunggu kode dari WA... (' + elapsed + 's)', null);
+                if (elapsed > 90) {
+                    setStatus('Timeout. Server gagal meminta kode. Coba lagi.', 'error');
+                    stopPolling(); resetPairButton();
+                }
+            }
+        } else {
+            // USER PILIH QR
+            if (data.qr) {
+                $('qrSection').style.display = 'block'; $('codeSection').style.display = 'none';
+                renderQR(data.qr); setStatus('QR siap · scan dengan WhatsApp', null);
+            } else {
+                const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+                setStatus('Menunggu QR... (' + elapsed + 's)', null);
+                if (elapsed > 60) {
+                    setStatus('Timeout. Silakan coba lagi.', 'error');
+                    stopPolling(); resetPairButton();
+                }
+            }
+        }
+    } catch (e) {}
+}
+
+function stopPolling() { if (state.polling) { clearInterval(state.polling); state.polling = null; } }
+function resetPairButton() { $('pairBtn').disabled = false; $('pairBtn').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> MULAI PAIRING'; }
+
+async function copyCode() {
+    if (!state.code) return;
+    try { await navigator.clipboard.writeText(String(state.code).replace(/[^A-Za-z0-9]/g, '')); toast('Kode disalin'); }
+    catch (e) { toast('Gagal salin'); }
+}
+
+async function loadSenders() {
+    try {
+        const res = await api('/api/senders');
+        if (!res.ok) throw new Error('Server error: ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('Format data salah');
+
+        const list = $('senderList');
+        if (data.length === 0) { list.innerHTML = '<div class="empty-state">Belum ada sender yang dipairing</div>'; return; }
+        list.innerHTML = data.map(s => `
+            <div class="sender-item">
+                <div class="sender-info">
+                    <div class="sender-num">+${s.number}</div>
+                    <div class="sender-status" style="color:${s.status === 'online' ? '#00a859' : '#ef4444'};">
+                        <span class="dot ${s.status}"></span> ${s.status.toUpperCase()}
+                    </div>
+                </div>
+                <button class="del-btn" onclick="askDel('${s.number}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+            </div>
+        `).join('');
+    } catch(e) { $('senderList').innerHTML = '<div class="empty-state" style="color:#ef4444; border-color:#ef4444;">Gagal memuat sender.</div>'; }
+}
+
+async function refreshSenders() {
+    const btn = $('refreshBtn'); const icon = $('refreshIcon');
+    btn.disabled = true; icon.classList.add('spin-icon');
+    await loadSenders();
+    setTimeout(() => { btn.disabled = false; icon.classList.remove('spin-icon'); toast('Daftar sender di-refresh'); }, 600);
+}
+
+let delTarget = null;
+function askDel(num) { delTarget = num; $('delNumber').textContent = num; $('delModal').classList.add('show'); }
+function closeDelModal() { $('delModal').classList.remove('show'); delTarget = null; }
+async function confirmDel() {
+    if (!delTarget) return;
+    try { const res = await api('/api/senders/' + delTarget, { method: 'DELETE' }); if (!res.ok) throw new Error('Gagal'); toast('Sender dihapus'); closeDelModal(); loadSenders(); }
+    catch(e) { toast(e.message); }
+}
+
+$('waNumber').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
+loadSenders(); setInterval(loadSenders, 15000);
+</script>
+</body>
+</html>

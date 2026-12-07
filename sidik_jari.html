@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - Secure Access</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root {
+        --ink: #0a0a0c;
+        --paper: #f4f4f4;
+        --yellow: #fbd027;
+        --red: #ef4444;
+        --blood: #ff2a2a;
+        --blue: #007bff;
+        --cyan: #00e5ff;
+        --green: #00a859;
+        --lime: #a3e635;
+        --orange: #ff8c00;
+    }
+    body {
+        min-height: 100vh;
+        overflow-x: hidden;
+        background: #0a0a0c;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        padding-bottom: 10px;
+    }
+    .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+    .bg-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 20% 10%, rgba(251,208,39,0.15), transparent 45%),
+            radial-gradient(circle at 80% 90%, rgba(239,68,68,0.18), transparent 45%),
+            radial-gradient(circle at 50% 50%, rgba(0,229,255,0.08), transparent 60%),
+            rgba(10,10,14,0.78);
+    }
+    .bg-scanlines {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0 1px, transparent 1px 3px);
+        opacity: 0.6;
+    }
+
+    .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 20px 20px 0; z-index: 10; }
+    .badge-secure {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--paper);
+        border: 2.5px solid var(--ink);
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: 1px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .badge-secure .dot {
+        width: 8px;
+        height: 8px;
+        background: var(--green);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--green);
+        animation: dotBlink 1.4s ease-in-out infinite;
+    }
+    .badge-online {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: linear-gradient(135deg, var(--yellow), #ffb800);
+        border: 2.5px solid var(--ink);
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: 1px;
+        box-shadow: 3px 3px 0 var(--ink);
+    }
+    .badge-online .dot {
+        width: 8px;
+        height: 8px;
+        background: var(--blood);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--blood);
+        animation: dotBlink 0.8s ease-in-out infinite;
+    }
+    @keyframes dotBlink { 50% { opacity: 0.3; } }
+
+    .main-container {
+        width: 100%;
+        max-width: 460px;
+        padding: 0 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        z-index: 5;
+        flex: 1;
+        padding-top: 18px;
+    }
+
+    .brand { text-align: center; width: 100%; margin-bottom: 4px; }
+    .brand-eyebrow {
+        font-size: 10px;
+        font-weight: 900;
+        color: var(--cyan);
+        letter-spacing: 4px;
+        margin-bottom: 10px;
+        text-shadow: 0 0 10px rgba(0,229,255,0.6);
+    }
+    .brand-title {
+        font-size: 21px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        min-height: 28px;
+        display: inline-block;
+        line-height: 1.3;
+    }
+    .brand-title .char {
+        display: inline-block;
+        background: linear-gradient(180deg, #ffffff 0%, #d8d8d8 38%, var(--yellow) 50%, #d8d8d8 62%, #ffffff 100%);
+        background-size: 100% 300%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        animation: charShine 3.5s ease-in-out infinite;
+        animation-delay: var(--delay, 0s);
+        filter: drop-shadow(0 2px 4px rgba(251,208,39,0.25));
+    }
+    .brand-title .cursor {
+        display: inline-block;
+        width: 3px;
+        height: 20px;
+        background: var(--yellow);
+        vertical-align: middle;
+        margin-left: 3px;
+        animation: cursorBlink 0.8s steps(2) infinite;
+        box-shadow: 0 0 8px var(--yellow);
+    }
+    @keyframes cursorBlink { 50% { opacity: 0; } }
+    @keyframes charShine {
+        0%, 100% { background-position: 0 0%; }
+        50% { background-position: 0 100%; }
+    }
+    .brand-sub {
+        font-size: 9px;
+        font-weight: 700;
+        color: #999;
+        letter-spacing: 3px;
+        margin-top: 6px;
+        text-transform: uppercase;
+    }
+
+    .policy-card {
+        width: 100%;
+        background: linear-gradient(180deg, #fafafa 0%, #ececec 100%);
+        border: 3px solid var(--ink);
+        border-radius: 12px;
+        box-shadow: 5px 5px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,0.9);
+        overflow: hidden;
+        position: relative;
+    }
+    .policy-card.shake { animation: shake 0.35s ease; }
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+    .policy-header {
+        background: linear-gradient(135deg, var(--ink), #2a2a2a);
+        color: var(--yellow);
+        padding: 11px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        border-bottom: 3px solid var(--ink);
+        position: relative;
+        overflow: hidden;
+        user-select: none;
+    }
+    .policy-header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(45deg, transparent 0 10px, rgba(251,208,39,0.08) 10px 20px);
+        pointer-events: none;
+    }
+    .policy-header-title {
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .policy-header-title::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: var(--blood);
+        border-radius: 50%;
+        box-shadow: 0 0 8px var(--blood);
+        animation: dotBlink 1s ease-in-out infinite;
+    }
+    .policy-toggle { font-size: 16px; font-weight: 900; position: relative; z-index: 1; transition: transform 0.3s; }
+    .policy-card.open .policy-toggle { transform: rotate(180deg); }
+    .policy-body {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.35s ease;
+        background: #fff;
+    }
+    .policy-card.open .policy-body { max-height: 500px; }
+    .policy-list {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .policy-item {
+        display: flex;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.4;
+        padding: 4px 0 4px 8px;
+        border-left: 3px solid var(--yellow);
+    }
+    .policy-item.danger { border-left-color: var(--blood); }
+    .policy-item.green { border-left-color: var(--green); }
+    .policy-item b { color: var(--red); }
+    .policy-item.green b { color: var(--green); }
+    .policy-agree {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        background: linear-gradient(135deg, #fff8e0, #ffedaa);
+        border-top: 2.5px solid var(--ink);
+        cursor: pointer;
+        user-select: none;
+    }
+    .policy-agree input { display: none; }
+    .policy-checkbox {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        border: 2.5px solid var(--ink);
+        background: #fff;
+        border-radius: 4px;
+        display: grid;
+        place-items: center;
+        transition: 0.2s;
+        box-shadow: 2px 2px 0 var(--ink);
+    }
+    .policy-checkbox svg {
+        width: 14px;
+        height: 14px;
+        opacity: 0;
+        transition: 0.2s;
+        color: #fff;
+        stroke-width: 3;
+    }
+    .policy-agree input:checked ~ .policy-checkbox {
+        background: var(--green);
+        border-color: var(--ink);
+    }
+    .policy-agree input:checked ~ .policy-checkbox svg { opacity: 1; }
+    .policy-agree-label {
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--ink);
+    }
+
+    .scanner-card {
+        width: 100%;
+        background: linear-gradient(180deg, #fafafa 0%, #e8e8e8 100%);
+        border: 3px solid var(--ink);
+        border-radius: 16px;
+        box-shadow: 6px 6px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,0.9);
+        padding: 20px 18px 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        animation: cardTension 5s ease-in-out infinite;
+    }
+    @keyframes cardTension {
+        0%, 100% { box-shadow: 6px 6px 0 var(--ink), inset 0 2px 0 rgba(255,255,255,0.9); }
+        50% { box-shadow: 6px 6px 0 var(--ink), 0 0 22px rgba(251,208,39,0.28), inset 0 2px 0 rgba(255,255,255,0.9); }
+    }
+    .scanner-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 70px;
+        height: 70px;
+        background: linear-gradient(225deg, var(--yellow) 50%, transparent 50%);
+        opacity: 0.35;
+        pointer-events: none;
+    }
+
+    .scanner-wrap {
+        width: 220px;
+        height: 220px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        margin: 6px 0 12px;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: manipulation;
+        transition: opacity 0.3s, filter 0.3s;
+    }
+    .scanner-wrap.locked { cursor: not-allowed; opacity: 0.18; filter: grayscale(0.8); }
+    .scanner-wrap.locked::after {
+        content: "SETUJUI KEBIJAKAN DULU";
+        position: absolute;
+        inset: auto 6px 50px;
+        text-align: center;
+        font-size: 9px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        color: var(--ink);
+        background: rgba(251,208,39,0.95);
+        padding: 5px 6px;
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 2px 2px 0 var(--ink);
+        z-index: 10;
+    }
+
+    .ring-outer {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 3px dashed var(--ink);
+        animation: orbit 20s linear infinite;
+        pointer-events: none;
+        transition: border-color 0.3s;
+    }
+    .ring-middle {
+        position: absolute;
+        inset: 18px;
+        border-radius: 50%;
+        border: 2.5px solid var(--ink);
+        pointer-events: none;
+        transition: border-color 0.3s;
+    }
+    .ring-middle::before,
+    .ring-middle::after {
+        content: "";
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        background: var(--yellow);
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+        box-shadow: 0 0 6px var(--yellow);
+        transition: background 0.3s, box-shadow 0.3s;
+    }
+    .ring-middle::before { top: -5px; left: 50%; transform: translateX(-50%); }
+    .ring-middle::after { bottom: -5px; left: 50%; transform: translateX(-50%); }
+
+    .ring-inner {
+        position: absolute;
+        inset: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--yellow);
+        background: radial-gradient(circle, #fff 0%, #f4f4f4 100%);
+        box-shadow:
+            inset 0 0 24px rgba(251,208,39,0.35),
+            0 0 20px rgba(251,208,39,0.25);
+        animation: pulseRing 2.5s ease-in-out infinite;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        transition: border-color 0.3s, background 0.3s;
+    }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes pulseRing {
+        50% {
+            box-shadow:
+                inset 0 0 34px rgba(251,208,39,0.65),
+                0 0 26px rgba(251,208,39,0.5);
+            border-color: var(--blood);
+        }
+    }
+
+    .hologram {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .hologram::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,229,255,0.2) 2px 4px);
+        animation: holoShift 0.7s linear infinite;
+    }
+    @keyframes holoShift {
+        from { transform: translateY(0); }
+        to { transform: translateY(4px); }
+    }
+
+    .fingerprint {
+        width: 92px;
+        height: 92px;
+        color: var(--ink);
+        z-index: 2;
+        animation: fpGlow 2s ease-in-out infinite;
+        transition: color 0.3s, filter 0.3s;
+        pointer-events: none;
+    }
+    @keyframes fpGlow {
+        50% { filter: drop-shadow(0 0 10px var(--yellow)); }
+    }
+
+    .scan-line {
+        position: absolute;
+        left: 12%;
+        width: 76%;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--yellow), transparent);
+        opacity: 0;
+        top: 10%;
+        border-radius: 2px;
+        box-shadow: 0 0 12px var(--yellow);
+        z-index: 4;
+        pointer-events: none;
+    }
+
+    .ripple {
+        position: absolute;
+        border-radius: 50%;
+        border: 3px solid var(--yellow);
+        pointer-events: none;
+        animation: rippleOut 0.9s ease-out forwards;
+        z-index: 3;
+        box-shadow: 0 0 12px rgba(251,208,39,0.6);
+    }
+    @keyframes rippleOut {
+        from { width: 20px; height: 20px; opacity: 1; transform: translate(0, 0); }
+        to { width: 240px; height: 240px; opacity: 0; transform: translate(-110px, -110px); }
+    }
+
+    .particle {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        background: var(--yellow);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        pointer-events: none;
+        box-shadow: 0 0 8px var(--yellow);
+        opacity: 0;
+        z-index: 3;
+    }
+    @keyframes particleFly {
+        0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+        100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
+    }
+
+    .scanner-wrap.pressed .ring-inner {
+        transform: scale(0.94);
+        box-shadow:
+            inset 0 0 40px rgba(251,208,39,0.7),
+            0 0 30px rgba(251,208,39,0.6);
+    }
+    .scanner-wrap.pressed .fingerprint {
+        color: var(--orange);
+        filter: drop-shadow(0 0 14px var(--orange));
+    }
+
+    .scanner-card.scanning .ring-outer { animation-duration: 2.5s; border-color: var(--yellow); }
+    .scanner-card.scanning .ring-middle {
+        border-color: var(--blood);
+        animation: ringPulse 1.2s ease-in-out infinite;
+    }
+    .scanner-card.scanning .ring-middle::before,
+    .scanner-card.scanning .ring-middle::after {
+        background: var(--blood);
+        box-shadow: 0 0 10px var(--blood);
+    }
+    .scanner-card.scanning .ring-inner {
+        border-color: var(--green);
+        background: radial-gradient(circle, #f0fff8 0%, #e0f0e8 100%);
+        animation: scanPulse 1s ease-in-out infinite;
+    }
+    .scanner-card.scanning .fingerprint {
+        color: var(--green);
+        animation: fpScanPulse 0.8s ease-in-out infinite;
+    }
+    .scanner-card.scanning .fingerprint path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
+        animation: fpDraw 2s ease-in-out infinite;
+    }
+    .scanner-card.scanning .fingerprint path:nth-child(1) { animation-delay: 0s; }
+    .scanner-card.scanning .fingerprint path:nth-child(2) { animation-delay: 0.08s; }
+    .scanner-card.scanning .fingerprint path:nth-child(3) { animation-delay: 0.16s; }
+    .scanner-card.scanning .fingerprint path:nth-child(4) { animation-delay: 0.24s; }
+    .scanner-card.scanning .fingerprint path:nth-child(5) { animation-delay: 0.32s; }
+    .scanner-card.scanning .fingerprint path:nth-child(6) { animation-delay: 0.40s; }
+    .scanner-card.scanning .fingerprint path:nth-child(7) { animation-delay: 0.48s; }
+    .scanner-card.scanning .fingerprint path:nth-child(8) { animation-delay: 0.56s; }
+    .scanner-card.scanning .fingerprint path:nth-child(9) { animation-delay: 0.64s; }
+    .scanner-card.scanning .fingerprint path:nth-child(10) { animation-delay: 0.72s; }
+    .scanner-card.scanning .scan-line { opacity: 1; animation: scanMove 1.4s ease-in-out infinite; }
+    .scanner-card.scanning .hologram { opacity: 1; }
+    .scanner-card.scanning .ring-inner { transform: scale(1); }
+
+    @keyframes fpDraw {
+        0% { stroke-dashoffset: 0; }
+        40% { stroke-dashoffset: 1; }
+        60% { stroke-dashoffset: 1; }
+        100% { stroke-dashoffset: 0; }
+    }
+    @keyframes fpScanPulse {
+        50% { filter: drop-shadow(0 0 18px var(--green)); }
+    }
+    @keyframes scanMove {
+        0% { top: 8%; }
+        50% { top: 88%; }
+        100% { top: 8%; }
+    }
+    @keyframes ringPulse {
+        50% { inset: 14px; }
+    }
+    @keyframes scanPulse {
+        50% {
+            box-shadow:
+                inset 0 0 50px rgba(0,168,89,0.6),
+                0 0 30px rgba(0,168,89,0.7);
+        }
+    }
+
+    .scanner-card.success { animation: successFlash 0.7s ease; }
+    @keyframes successFlash {
+        0% { background: #fafafa; }
+        40% { background: #c7ffdd; box-shadow: 6px 6px 0 var(--ink), 0 0 50px rgba(0,168,89,0.8); }
+        100% { background: #fafafa; }
+    }
+    .scanner-card.success .ring-outer { border-color: var(--green); animation-duration: 1s; }
+    .scanner-card.success .ring-middle { border-color: var(--green); animation: none; }
+    .scanner-card.success .ring-middle::before,
+    .scanner-card.success .ring-middle::after { background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .scanner-card.success .ring-inner {
+        border-color: var(--green);
+        background: radial-gradient(circle, #e6fff2 0%, #c7ffdd 100%);
+        box-shadow:
+            inset 0 0 40px rgba(0,168,89,0.5),
+            0 0 25px rgba(0,168,89,0.6);
+        animation: none;
+    }
+    .scanner-card.success .fingerprint {
+        color: var(--green);
+        filter: drop-shadow(0 0 12px var(--green));
+        animation: none;
+    }
+    .scanner-card.success .scan-line,
+    .scanner-card.success .hologram { display: none; }
+
+    .status-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+        justify-content: center;
+        min-height: 20px;
+        text-align: center;
+        transition: color 0.3s;
+    }
+    .status-line .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2.5px solid rgba(0,0,0,0.15);
+        border-top-color: var(--yellow);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        display: none;
+        flex-shrink: 0;
+    }
+    .scanner-card.scanning .status-line .spinner { display: inline-block; }
+    .scanner-card.success .status-line { color: var(--green); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-bg {
+        width: 100%;
+        height: 12px;
+        background: #ddd;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 2.5px solid var(--ink);
+        margin: 4px 0 10px;
+        position: relative;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--yellow), var(--orange));
+        transition: width 0.15s linear;
+        position: relative;
+    }
+    .progress-fill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(45deg, transparent 0 8px, rgba(255,255,255,0.35) 8px 16px);
+        animation: progressStripe 0.6s linear infinite;
+    }
+    @keyframes progressStripe {
+        to { background-position: 16px 0; }
+    }
+    .scanner-card.success .progress-fill {
+        background: linear-gradient(90deg, var(--green), var(--lime));
+    }
+
+    .percent-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        font-size: 11px;
+        font-weight: 800;
+        color: #555;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+    }
+    .percent-value {
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--ink);
+        transition: color 0.3s;
+        font-family: 'Courier New', monospace;
+    }
+    .scanner-card.success .percent-value { color: var(--green); }
+
+    .hint-text {
+        font-size: 10px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        color: var(--ink);
+        margin-top: 12px;
+        text-transform: uppercase;
+        text-align: center;
+        padding: 8px 14px;
+        background: rgba(251,208,39,0.3);
+        border: 2px dashed var(--ink);
+        border-radius: 6px;
+        animation: hintPulse 2s ease-in-out infinite;
+    }
+    .scanner-wrap.locked ~ .hint-text {
+        background: rgba(239,68,68,0.18);
+        border-color: var(--red);
+        color: var(--red);
+        animation: none;
+    }
+    .scanner-card.scanning .hint-text,
+    .scanner-card.success .hint-text { display: none; }
+    @keyframes hintPulse {
+        50% { background: rgba(251,208,39,0.6); }
+    }
+
+    .footer {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #666;
+        text-align: center;
+        padding: 20px;
+        z-index: 5;
+        text-transform: uppercase;
+    }
+    .footer span { color: var(--yellow); }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+</style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+
+<img class="bg-img" src="background.jpg" alt="">
+<div class="bg-overlay"></div>
+<div class="bg-scanlines"></div>
+
+<div class="top-bar">
+    <div class="badge-secure"><span class="dot"></span> SECURE</div>
+    <div class="badge-online"><span class="dot"></span> ONLINE</div>
+</div>
+
+<div class="main-container">
+    <div class="brand">
+        <div class="brand-eyebrow">// AUTHENTICATION_REQUIRED</div>
+        <div class="brand-title" id="brandTitle"></div>
+        <div class="brand-sub">BIOMETRIC ACCESS PORTAL • SECURE GATEWAY</div>
+    </div>
+
+    <div class="policy-card" id="policyCard">
+        <div class="policy-header" id="policyHeader">
+            <div class="policy-header-title">KEBIJAKAN APK</div>
+            <div class="policy-toggle">▾</div>
+        </div>
+        <div class="policy-body">
+            <div class="policy-list">
+                <div class="policy-item danger"><b>DILARANG</b> menyalahgunakan akses untuk aktivitas ilegal.</div>
+                <div class="policy-item green">Semua data terenkripsi <b>END-TO-END</b> & tidak disimpan.</div>
+                <div class="policy-item">Gunakan aplikasi untuk keperluan <b>yang sah</b>.</div>
+                <div class="policy-item danger">Aktivitas mencurigakan akan <b>dilaporkan</b> otomatis.</div>
+                <div class="policy-item">Dengan masuk, Anda menyetujui seluruh <b>ketentuan & risiko</b>.</div>
+            </div>
+            <label class="policy-agree">
+                <input type="checkbox" id="agreePolicy">
+                <span class="policy-checkbox">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <span class="policy-agree-label">SAYA MENYETUJUI KEBIJAKAN APK</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="scanner-card" id="scannerCard">
+        <div class="scanner-wrap locked" id="scannerWrap">
+            <div class="ring-outer"></div>
+            <div class="ring-middle"></div>
+            <div class="ring-inner">
+                <div class="hologram"></div>
+                <svg class="fingerprint" id="fingerprint" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path pathLength="1" d="M25 53c5-19 19-31 35-31 15 0 29 10 35 28"/>
+                    <path pathLength="1" d="M19 66c5-25 21-41 41-41 19 0 35 13 41 36"/>
+                    <path pathLength="1" d="M23 79c2-24 16-42 37-42 20 0 35 16 38 37"/>
+                    <path pathLength="1" d="M31 91c-6-8-9-18-8-29 1-20 16-35 36-35"/>
+                    <path pathLength="1" d="M42 99c-11-10-17-23-16-38 1-18 13-31 30-34"/>
+                    <path pathLength="1" d="M55 103C39 92 31 77 33 61c2-16 13-27 28-27 16 0 28 12 30 27"/>
+                    <path pathLength="1" d="M69 101C52 94 42 80 42 64c0-13 8-22 19-22 12 0 21 9 21 21 0 10-7 17-16 17-8 0-13-6-13-13"/>
+                    <path pathLength="1" d="M84 94c-7 6-15 9-24 8"/>
+                    <path pathLength="1" d="M96 80c-3 8-7 14-13 19"/>
+                    <path pathLength="1" d="M48 49c4-5 9-7 14-7"/>
+                </svg>
+            </div>
+            <div class="scan-line"></div>
+        </div>
+
+        <div class="status-line">
+            <span class="spinner"></span>
+            <span id="statusText">SETUJUI KEBIJAKAN DULU</span>
+        </div>
+
+        <div class="progress-bg">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="percent-line">
+            <span>VERIFYING IDENTITY</span>
+            <span class="percent-value" id="percentValue">0%</span>
+        </div>
+
+        <div class="hint-text" id="hintText">SENTUH SIDIK JARI UNTUK MEMULAI</div>
+    </div>
+</div>
+
+<div class="footer">NOXVA SECURE • <span>BIOMETRIC</span> ACCESS • v4.0</div>
+
+<script>
+    const card = document.getElementById('scannerCard');
+    const wrap = document.getElementById('scannerWrap');
+    const statusText = document.getElementById('statusText');
+    const progressFill = document.getElementById('progressFill');
+    const percentValue = document.getElementById('percentValue');
+    const policyCard = document.getElementById('policyCard');
+    const policyCheckbox = document.getElementById('agreePolicy');
+    const brandTitle = document.getElementById('brandTitle');
+
+    let started = false;
+    let unlocked = false;
+
+    // ============================================================
+    // TYPEWRITER + SHIMMER
+    // ============================================================
+    const TEXT = "WELCOME TO NOXVA";
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    brandTitle.appendChild(cursor);
+    let idx = 0;
+    function typeChar() {
+        if (idx >= TEXT.length) {
+            setTimeout(() => { if (cursor.parentNode) cursor.remove(); }, 1500);
+            return;
+        }
+        const ch = TEXT[idx];
+        const span = document.createElement('span');
+        span.className = 'char';
+        span.style.setProperty('--delay', (idx * 0.12) + 's');
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        brandTitle.insertBefore(span, cursor);
+        idx++;
+        setTimeout(typeChar, 75);
+    }
+    setTimeout(typeChar, 350);
+
+    // ============================================================
+    // POLICY: TOGGLE + AGREE
+    // ============================================================
+    document.getElementById('policyHeader').addEventListener('click', () => {
+        policyCard.classList.toggle('open');
+    });
+
+    policyCheckbox.addEventListener('change', () => {
+        unlocked = policyCheckbox.checked;
+        wrap.classList.toggle('locked', !unlocked);
+        if (unlocked) {
+            statusText.textContent = "SENTUH SIDIK JARI";
+        } else {
+            statusText.textContent = "SETUJUI KEBIJAKAN DULU";
+        }
+    });
+
+    // ============================================================
+    // FINGERPRINT PRESS FEEDBACK
+    // ============================================================
+    wrap.addEventListener('pointerdown', (e) => {
+        if (!unlocked || started) return;
+        wrap.classList.add('pressed');
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+        wrap.addEventListener(ev, () => wrap.classList.remove('pressed'));
+    });
+
+    // ============================================================
+    // FINGERPRINT TAP → START SCAN
+    // ============================================================
+    wrap.addEventListener('click', (e) => {
+        if (!unlocked) {
+            policyCard.classList.add('open', 'shake');
+            setTimeout(() => policyCard.classList.remove('shake'), 400);
+            return;
+        }
+        if (started) return;
+        createRipple(e);
+        startScan();
+    });
+
+    function createRipple(e) {
+        const rect = wrap.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const ripple = document.createElement('div');
+        ripple.className = 'ripple';
+        ripple.style.left = x + 'px';
+        ripple.style.top = y + 'px';
+        ripple.style.marginLeft = '-10px';
+        ripple.style.marginTop = '-10px';
+        wrap.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 950);
+    }
+
+    function spawnParticles() {
+        let count = 0;
+        const max = 24;
+        const timer = setInterval(() => {
+            if (count++ >= max || !started) { clearInterval(timer); return; }
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const angle = Math.random() * 360;
+            const dist = 85 + Math.random() * 55;
+            const dx = Math.cos(angle * Math.PI / 180) * dist;
+            const dy = Math.sin(angle * Math.PI / 180) * dist;
+            p.style.setProperty('--dx', dx + 'px');
+            p.style.setProperty('--dy', dy + 'px');
+            p.style.animation = 'particleFly 1.2s ease-out forwards';
+            wrap.appendChild(p);
+            setTimeout(() => p.remove(), 1300);
+        }, 80);
+    }
+
+    function startScan() {
+        started = true;
+        card.classList.add('scanning');
+        statusText.textContent = "MEMINDAI SIDIK JARI...";
+        spawnParticles();
+
+        const phases = [
+            { p: 0, t: "MEMINDAI SIDIK JARI..." },
+            { p: 25, t: "MENGANALISIS POLA..." },
+            { p: 50, t: "MEMVERIFIKASI IDENTITAS..." },
+            { p: 75, t: "MENGHUBUNGI SERVER..." },
+            { p: 95, t: "MENYELESAIKAN OTENTIKASI..." }
+        ];
+
+        let progress = 0;
+        const duration = 3600;
+        const interval = 40;
+        const increment = 100 / (duration / interval);
+
+        const timer = setInterval(() => {
+            progress = Math.min(100, progress + increment);
+            const val = Math.floor(progress);
+            progressFill.style.width = val + '%';
+            percentValue.textContent = val + '%';
+
+            for (let i = phases.length - 1; i >= 0; i--) {
+                if (val >= phases[i].p) { statusText.textContent = phases[i].t; break; }
+            }
+
+            if (progress >= 100) {
+                clearInterval(timer);
+                card.classList.remove('scanning');
+                card.classList.add('success');
+                statusText.textContent = "ACCESS GRANTED";
+                progressFill.style.width = '100%';
+                percentValue.textContent = '100%';
+                setTimeout(() => {
+                    window.location.href = 'surat.html';
+                }, 950);
+            }
+        }, interval);
+    }
+</script>
+</body>
+</html>

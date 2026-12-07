@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Login - NOXVA</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root {
+        --ink: #0f0f12; --paper: #f4f4f4; --paper-2: #ececec;
+        --yellow: #fbd027; --orange: #ff8c00; --red: #ef4444; --blood: #ff2a2a;
+        --blue: #007bff; --cyan: #00e5ff; --green: #00a859; --lime: #a3e635; --purple: #a855f7;
+    }
+    html, body { height: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; align-items: center; overflow-x: hidden; background: #06060a; padding: 20px 0; }
+
+    .bg-img { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:-3; filter:grayscale(0.06) contrast(1.05) brightness(1.08); }
+    
+    .overlay {
+        position: fixed; inset: 0; z-index: -2; pointer-events: none;
+        background:
+            radial-gradient(circle at 20% 10%, rgba(251,208,39,0.14), transparent 45%),
+            radial-gradient(circle at 80% 90%, rgba(255,42,42,0.16), transparent 45%),
+            radial-gradient(circle at 50% 50%, rgba(0,229,255,0.06), transparent 55%),
+            rgba(6,6,10,0.08);
+    }
+    .scanlines {
+        position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px);
+        opacity: 0.16;
+    }
+
+    .container { width: 90%; max-width: 380px; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; margin: auto; }
+    .header { text-align: center; display: flex; flex-direction: column; align-items: center; }
+
+    .avatar {
+        width: 84px; height: 84px; border-radius: 50%; border: 3px solid #0f0f12;
+        box-shadow: 4px 4px 0 var(--blood), 0 0 0 3px var(--yellow);
+        object-fit: cover; margin-bottom: 16px; background: #ddd;
+        animation: avatarPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes avatarPulse {
+        0%, 100% { box-shadow: 4px 4px 0 var(--blood), 0 0 0 3px var(--yellow), 0 0 0 0 rgba(251,208,39,0.3); }
+        50% { box-shadow: 4px 4px 0 var(--blood), 0 0 0 3px var(--yellow), 0 0 0 8px rgba(251,208,39,0.15); }
+    }
+
+    .title {
+        font-family: 'Courier New', monospace;
+        font-size: 32px; font-weight: 900; letter-spacing: 4px;
+        background: linear-gradient(180deg, #fff 0%, #b0b0b0 35%, var(--yellow) 50%, #b0b0b0 65%, #fff 100%);
+        background-size: 100% 300%; -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 2px 8px rgba(251,208,39,0.4));
+        animation: charShine 3.5s ease-in-out infinite;
+    }
+    @keyframes charShine { 0%, 100% { background-position: 0 0%; } 50% { background-position: 0 100%; } }
+
+    .subtitle {
+        font-size: 10px; font-weight: 800; color: #ccc; letter-spacing: 4px;
+        display: flex; align-items: center; gap: 10px; margin-top: 8px;
+        text-transform: uppercase;
+    }
+    .subtitle::before, .subtitle::after { content: ""; height: 2px; width: 26px; background: linear-gradient(90deg, transparent, var(--blood)); }
+    .subtitle::after { background: linear-gradient(90deg, var(--blood), transparent); }
+
+    .card {
+        width: 100%;
+        background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+        border: 3px solid var(--ink);
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 6px 6px 0 var(--blood), inset 0 2px 0 rgba(255,255,255,0.9);
+        position: relative;
+    }
+    .card::before {
+        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%);
+    }
+    .card-title {
+        font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 10px;
+        margin-bottom: 20px; color: var(--ink); letter-spacing: 1px; text-transform: uppercase;
+        position: relative;
+    }
+    .card-title::before {
+        content: ""; width: 5px; height: 18px;
+        background: linear-gradient(180deg, var(--blood), var(--red));
+        border-radius: 2px; box-shadow: 0 0 8px rgba(255,42,42,0.5);
+    }
+
+    .input-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+    .input-group label { font-size: 10px; font-weight: 900; letter-spacing: 1.5px; color: #444; }
+
+    .input-wrapper {
+        display: flex; align-items: center; background: #fff;
+        border: 2.5px solid var(--ink); border-radius: 8px;
+        padding: 0 12px; height: 50px;
+        box-shadow: 3px 3px 0 var(--ink);
+        transition: box-shadow 0.2s, border-color 0.2s, transform 0.1s;
+    }
+    .input-wrapper:focus-within {
+        border-color: var(--cyan);
+        box-shadow: 3px 3px 0 var(--cyan), 0 0 0 3px rgba(0,229,255,0.15);
+        transform: translate(-1px, -1px);
+    }
+    .input-wrapper > svg { width: 18px; height: 18px; color: var(--blue); stroke-width: 2.5; flex-shrink: 0; }
+    .input-wrapper input {
+        flex: 1; border: none; outline: none; font-size: 14px; padding: 0 10px;
+        background: transparent; color: var(--ink); font-weight: 700; min-width: 0;
+    }
+    .input-wrapper input::placeholder { color: #999; font-weight: 500; }
+
+    .toggle-pass {
+        width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center;
+        background: var(--paper); border: 2px solid var(--ink); border-radius: 5px;
+        cursor: pointer; padding: 0; transition: 0.15s;
+    }
+    .toggle-pass:active { background: var(--yellow); transform: translate(1px, 1px); }
+    .toggle-pass svg { width: 16px; height: 16px; color: var(--ink); }
+
+    .btn {
+        width: 100%; height: 52px; border: 2.5px solid var(--ink); border-radius: 8px;
+        font-size: 14px; font-weight: 900; letter-spacing: 1.5px;
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        cursor: pointer; transition: 0.12s; text-decoration: none;
+        position: relative; overflow: hidden;
+    }
+    .btn::before {
+        content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+        transition: left 0.7s ease; pointer-events: none;
+    }
+    @media (hover: hover) { .btn:hover::before { left: 100%; } }
+    .btn:active { transform: translate(2px, 2px); }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--yellow), #ffb800);
+        color: var(--ink);
+        box-shadow: 4px 4px 0 var(--ink), 0 0 16px rgba(251,208,39,0.3);
+        margin-top: 5px; margin-bottom: 15px;
+        animation: btnPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes btnPulse {
+        0%, 100% { box-shadow: 4px 4px 0 var(--ink), 0 0 16px rgba(251,208,39,0.3); }
+        50% { box-shadow: 4px 4px 0 var(--ink), 0 0 28px rgba(251,208,39,0.7); }
+    }
+    .btn-primary:active { box-shadow: 2px 2px 0 var(--ink); }
+
+    .btn-secondary {
+        background: linear-gradient(135deg, #fff, #f0f0f0);
+        color: var(--blue);
+        box-shadow: 4px 4px 0 var(--ink);
+    }
+    .btn-secondary:active { box-shadow: 2px 2px 0 var(--ink); }
+
+    #errorMsg {
+        color: var(--blood); font-size: 12px; margin-bottom: 10px;
+        display: none; text-align: center; font-weight: 800;
+        padding: 8px; background: rgba(255,42,42,0.08);
+        border: 1.5px dashed var(--blood); border-radius: 6px;
+    }
+  </style>
+<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
+nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+</head>
+<body>
+  <img class="bg-img" src="background.jpg" alt="">
+  <div class="overlay"></div>
+  <div class="scanlines"></div>
+
+  <div class="container">
+    <div class="header">
+      <img src="https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg" class="avatar" alt="Avatar" onerror="this.src='avatar.png'">
+      <div class="title">NOXVA</div>
+      <div class="subtitle">ACCESS PORTAL</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">SIGN IN</div>
+      <div id="errorMsg">Username atau password salah!</div>
+
+      <div class="input-group">
+        <label>USERNAME</label>
+        <div class="input-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></svg>
+          <input type="text" id="username" placeholder="masukkan username..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>PASSWORD</label>
+        <div class="input-wrapper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="password" placeholder="masukan password...">
+          <button type="button" class="toggle-pass" id="togglePass" onclick="togglePassword()" aria-label="Tampilkan password">
+            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="doLogin()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="18" height="18"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        MASUK
+      </button>
+
+      <a href="https://t.me/naelghub" target="_blank" class="btn btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        HUBUNGI DEVELOPER
+      </a>
+    </div>
+  </div>
+
+  <script>
+    function getDeviceId() {
+        let id = localStorage.getItem('noxva_device_id');
+        if (!id) {
+            id = 'dev_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+            localStorage.setItem('noxva_device_id', id);
+        }
+        return id;
+    }
+
+    function togglePassword() {
+      const passInput = document.getElementById('password');
+      const eyeIcon = document.getElementById('eyeIcon');
+      if (passInput.type === 'password') {
+        passInput.type = 'text';
+        eyeIcon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+      } else {
+        passInput.type = 'password';
+        eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+      }
+    }
+
+    async function doLogin() {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      const err = document.getElementById('errorMsg');
+
+      if(!u || !p) { err.style.display = 'block'; err.textContent = 'Isi username dan password!'; return; }
+      err.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ username: u, password: p, deviceId: getDeviceId() })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('noxva_username', u);
+          localStorage.setItem('noxva_role', data.role || 'member');
+          if (data.expiry) localStorage.setItem('noxva_expiry', data.expiry);
+          window.location.href = 'intro.html';
+        } else {
+          err.style.display = 'block';
+          err.textContent = data.error;
+        }
+      } catch(e) {
+        err.style.display = 'block';
+        err.textContent = 'Koneksi ke server gagal!';
+      }
+    }
+  </script>
+</body>
+</html>

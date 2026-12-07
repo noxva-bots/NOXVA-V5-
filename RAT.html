@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NOXVA - RAT Menu</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    :root { --ink: #0f0f12; --paper: #f4f4f4; --paper-2: #ececec; --yellow: #fbd027; --orange: #ff8c00; --red: #ef4444; --blood: #ff2a2a; --blue: #007bff; --cyan: #00e5ff; --green: #00a859; --lime: #a3e635; --purple: #a855f7; }
+    body { min-height: 100vh; background: #06060a; padding-bottom: 90px; overflow-x: hidden; }
+    .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
+    .bg-overlay { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(circle at 20% 10%, rgba(251,208,39,0.14), transparent 45%), radial-gradient(circle at 80% 90%, rgba(255,42,42,0.16), transparent 45%), rgba(6,6,10,0.08); }
+    .scanlines { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px); opacity: 0.18; }
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 20px 16px; position: relative; z-index: 10; }
+    .menu-icon { width: 28px; height: 20px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+    .menu-icon span { width: 100%; height: 3px; background: var(--paper); border-radius: 2px; box-shadow: 0 0 4px rgba(0,0,0,0.5); }
+    .header-logo { font-size: 18px; font-weight: 900; color: var(--ink); background: linear-gradient(135deg, var(--yellow), #ffb800); padding: 5px 15px; border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: 3px 3px 0 var(--blood); text-transform: uppercase; letter-spacing: 1px; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; border: 2.5px solid var(--ink); object-fit: cover; background: #ddd; box-shadow: 0 0 0 2px var(--yellow), 3px 3px 0 var(--ink); }
+    .main-title { padding: 0 16px; margin-bottom: 15px; z-index: 10; position: relative; display: flex; align-items: center; gap: 10px; }
+    .main-title h1 { font-size: 28px; font-weight: 900; color: var(--paper); letter-spacing: -1px; line-height: 1; text-shadow: 2px 2px 0 var(--blood); }
+    .main-title p { font-size: 11px; font-weight: 800; color: var(--ink); background: var(--yellow); padding: 4px 10px; border: 2px solid var(--ink); border-radius: 4px; box-shadow: 2px 2px 0 var(--blood); text-transform: uppercase; }
+    .title-dot { width: 10px; height: 10px; background: var(--blood); border-radius: 50%; box-shadow: 0 0 10px var(--blood); animation: pulseDot 1.5s ease-in-out infinite; flex-shrink: 0; }
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.18; } }
+    .slider-container { display: flex; gap: 15px; overflow-x: auto; padding: 10px 16px 30px; scroll-snap-type: x mandatory; scrollbar-width: none; z-index: 5; position: relative; }
+    .slider-container::-webkit-scrollbar { display: none; }
+    .rat-card { min-width: 80vw; max-width: 320px; scroll-snap-align: center; background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 6px 6px 0 var(--blood); padding: 20px; display: flex; flex-direction: column; transition: transform 0.2s; position: relative; overflow: hidden; }
+    .rat-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%); z-index: 0; }
+    .rat-card:active { transform: scale(0.98); }
+    .rat-card > * { position: relative; z-index: 1; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; }
+    .icon-box { width: 60px; height: 60px; border: 3px solid var(--ink); border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 3px 3px 0 var(--ink); }
+    .icon-box svg { width: 30px; height: 30px; }
+    .badge { background: #fff; border: 2px solid var(--ink); border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 900; letter-spacing: 1px; box-shadow: 2px 2px 0 var(--ink); color: var(--ink); }
+    .card-title { font-size: 24px; font-weight: 900; color: var(--ink); margin-bottom: 8px; line-height: 1.1; }
+    .card-desc { font-size: 13px; font-weight: 600; color: #555; line-height: 1.4; margin-bottom: 20px; flex: 1; }
+    .btn-buka { display: inline-flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 20px; border: 3px solid var(--ink); border-radius: 8px; font-size: 14px; font-weight: 900; text-decoration: none; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; transition: 0.1s; }
+    .btn-buka:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+    .btn-buka svg { width: 18px; height: 18px; }
+    .card-apk .icon-box { background: linear-gradient(135deg, var(--red), var(--blood)); color: #fff; }
+    .card-link .icon-box { background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #fff; }
+    .card-ctrl .icon-box { background: linear-gradient(135deg, var(--green), var(--lime)); color: #fff; }
+    .card-rat .icon-box { background: linear-gradient(135deg, var(--yellow), var(--orange)); color: var(--ink); }
+    .card-apk .btn-buka { background: linear-gradient(135deg, var(--red), var(--blood)); color: #fff; }
+    .card-link .btn-buka { background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #fff; }
+    .card-ctrl .btn-buka { background: linear-gradient(135deg, var(--green), var(--lime)); color: #fff; }
+    .card-rat .btn-buka { background: linear-gradient(135deg, var(--yellow), var(--orange)); color: var(--ink); }
+    .active-info { padding: 0 16px; margin-bottom: 20px; z-index: 5; position: relative; }
+    .info-card { background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--blood); padding: 15px; display: flex; align-items: center; gap: 15px; position: relative; overflow: hidden; }
+    .info-card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,0.6) 0%, transparent 50%); z-index: 0; }
+    .info-card > * { position: relative; z-index: 1; }
+    .info-icon { width: 45px; height: 45px; border-radius: 10px; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: 2px 2px 0 var(--ink); flex-shrink: 0; }
+    .info-icon svg { width: 24px; height: 24px; }
+    .info-text { flex: 1; min-width: 0; }
+    .info-text h4 { font-size: 16px; font-weight: 900; color: var(--ink); }
+    .info-text p { font-size: 11px; font-weight: 600; color: #666; margin-top: 2px; }
+    .btn-action-big { width: 100%; margin-top: 15px; padding: 18px; border: 3px solid var(--ink); border-radius: 12px; font-size: 16px; font-weight: 900; text-align: center; box-shadow: 5px 5px 0 var(--ink); cursor: pointer; text-decoration: none; display: block; transition: 0.1s; }
+    .btn-action-big:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--ink); }
+    .dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; z-index: 5; position: relative; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #666; border: 2px solid var(--ink); transition: 0.3s; }
+    .dot.active { width: 30px; border-radius: 10px; background: linear-gradient(90deg, var(--blood), var(--red)); box-shadow: 0 0 10px rgba(255,42,42,0.5); }
+    /* SIDEBAR */
+    .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.25s; backdrop-filter: blur(4px); }
+    .sidebar-overlay.active { opacity: 1; pointer-events: auto; }
+    .sidebar { position: fixed; top: 0; left: -330px; width: 300px; height: 100vh; background: linear-gradient(180deg, #f4f4f4 0%, #e6e6e6 100%); border-right: 3px solid var(--ink); z-index: 1000; transition: left 0.28s cubic-bezier(0.4,0,0.2,1); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; box-shadow: 8px 0 30px rgba(0,0,0,0.4); }
+    .sidebar.active { left: 0; }
+    .sidebar-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; border-bottom: 3px solid var(--ink); margin-bottom: 20px; }
+    .sidebar-brand { font-size: 18px; font-weight: 900; color: var(--ink); letter-spacing: 1px; text-transform: uppercase; text-shadow: 2px 2px 0 var(--yellow); }
+    .sidebar-close { width: 34px; height: 34px; background: linear-gradient(135deg, var(--yellow), #ffb800); border: 2.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 900; font-size: 16px; box-shadow: 2px 2px 0 var(--ink); transition: 0.15s; }
+    .sidebar-close:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+    .sidebar-user { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2.5px solid var(--ink); border-radius: 10px; background: linear-gradient(135deg, #fff, #f0f0f0); margin-bottom: 20px; box-shadow: 3px 3px 0 var(--ink); }
+    .sidebar-user-avatar { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid var(--ink); object-fit: cover; background: var(--yellow); box-shadow: 0 0 0 2px var(--cyan); }
+    .sidebar-user-info { display: flex; flex-direction: column; min-width: 0; }
+    .sidebar-user-name { font-size: 14px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-user-role { font-size: 10px; font-weight: 900; color: var(--cyan); letter-spacing: 1px; text-transform: uppercase; }
+    .sidebar-link { display: flex; align-items: center; gap: 12px; padding: 12px; border: 2.5px solid var(--ink); border-radius: 8px; margin-bottom: 10px; text-decoration: none; color: var(--ink); font-weight: 900; font-size: 13px; background: linear-gradient(180deg, #fff, #f0f0f0); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; transition: 0.15s; text-transform: uppercase; letter-spacing: 0.5px; }
+    .sidebar-link:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+    .sidebar-link svg { width: 20px; height: 20px; color: var(--blue); flex-shrink: 0; }
+    .sidebar-link.logout { background: linear-gradient(135deg, var(--red), var(--blood)); color: #fff; margin-top: 20px; border-color: var(--ink); }
+    .sidebar-link.logout svg { color: #fff; }
+    /* BOTTOM NAV */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: linear-gradient(180deg, #1a1a1a 0%, var(--ink) 100%); border-top: 3px solid #000; display: flex; align-items: center; justify-content: space-between; z-index: 30; padding-bottom: env(safe-area-inset-bottom); padding-left: 8px; padding-right: 8px; box-shadow: 0 -4px 20px rgba(255,42,42,0.15); }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #888; font-size: 10px; font-weight: 800; text-decoration: none; height: 100%; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.3px; }
+    .nav-icon-wrap { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; transition: 0.25s; }
+    .nav-icon { width: 24px; height: 24px; }
+    .nav-item.active { color: var(--yellow); }
+    .nav-item.active .nav-icon-wrap { background: linear-gradient(135deg, var(--yellow), #ffb800); border: 2.5px solid #000; border-radius: 50%; width: 44px; height: 44px; margin-top: -20px; box-shadow: 0 -2px 0 #000, 0 0 20px rgba(251,208,39,0.6); }
+    .nav-item.active .nav-icon { color: var(--ink); }
+    /* EDIT MODAL */
+    .edit-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+    .edit-modal.show { display: flex; }
+    .edit-box { background: linear-gradient(180deg, var(--paper), var(--paper-2)); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--blood); width: 90%; max-width: 380px; padding: 22px; }
+    .edit-title { font-size: 16px; font-weight: 900; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; color: var(--ink); }
+</style>
+</head>
+<body>
+<img class="bg-img" src="background.jpg" alt="">
+<div class="bg-overlay"></div>
+<div class="scanlines"></div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-brand">NOXVA MENU</div>
+        <div class="sidebar-close" onclick="closeSidebar()">✕</div>
+    </div>
+    <div class="sidebar-user">
+        <img src="avatar.png" class="sidebar-user-avatar" id="sbAvatar" onerror="this.src='https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg'">
+        <div class="sidebar-user-info">
+            <span class="sidebar-user-name" id="sidebarUsername">Loading...</span>
+            <span class="sidebar-user-role" id="sidebarRole">MEMBER</span>
+        </div>
+    </div>
+    <a href="change_password.html" class="sidebar-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Ganti Password</a>
+    <a href="create_account.html" class="sidebar-link" id="beliAkunLink" style="display:none;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> Beli Akun</a>
+    <a href="admin_panel.html" class="sidebar-link" id="adminPanelLink" style="display:none; background:linear-gradient(135deg,#ff3b5c,var(--blood)); color:#fff; border-color:var(--ink);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:#fff;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg> Admin Panel</a>
+    <div class="sidebar-link" onclick="openEditProfile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M18 8l3 3-6 6h-3v-3l6-6z"/></svg> Edit Profile</div>
+    <div class="sidebar-link logout" onclick="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout</div>
+</aside>
+
+<div class="header">
+    <div class="menu-icon" onclick="openSidebar()"><span></span><span></span><span></span></div>
+    <div class="header-logo">NOXVA RAT</div>
+    <img src="avatar.png" class="avatar" id="topAvatar" onerror="this.src='https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg'">
+</div>
+
+<div class="main-title">
+    <div class="title-dot"></div>
+    <h1>Pilih RAT</h1>
+    <p id="menuCount">4 menu</p>
+</div>
+
+<div class="slider-container" id="ratSlider">
+    <div class="rat-card card-apk">
+        <div class="card-top"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="badge">APK</div></div>
+        <div class="card-title">Phising APK</div>
+        <div class="card-desc">Build APK phising · auto modifikasi aplikasi target.</div>
+        <a href="build_apk.html" class="btn-buka">Buka menu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="rat-card card-link">
+        <div class="card-top"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><div class="badge">WEB</div></div>
+        <div class="card-title">Via Link</div>
+        <div class="card-desc">Inject payload ke web user · deploy ke Vercel · ambil data.</div>
+        <a href="via_link.html" class="btn-buka">Buka menu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="rat-card card-ctrl">
+        <div class="card-top"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg></div><div class="badge">C2</div></div>
+        <div class="card-title">Controller</div>
+        <div class="card-desc">Target via link · hasil foto, lokasi & mikrofon masuk ke server.</div>
+        <a href="controller.html" class="btn-buka">Buka menu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+    <div class="rat-card card-rat">
+        <div class="card-top"><div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><div class="badge">RAT</div></div>
+        <div class="card-title">NOXVA RAT</div>
+        <div class="card-desc">Kontrol remote target · list device · command & chat.</div>
+        <a href="rat_control.html" class="btn-buka">Buka menu <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+</div>
+
+<div class="dots" id="dotsContainer">
+    <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+</div>
+
+<div class="active-info">
+    <div class="info-card">
+        <div class="info-icon" style="background:linear-gradient(135deg,var(--red),var(--blood)); color:#fff;" id="infoIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="info-text"><h4 id="infoTitle">Phising APK</h4><p id="infoDesc">Build APK phising · auto modifikasi aplikasi target.</p></div>
+    </div>
+    <a href="build_apk.html" class="btn-action-big" id="infoBtn" style="background:linear-gradient(135deg,var(--red),var(--blood)); color:#fff;">Buka Phising APK →</a>
+</div>
+
+<div class="edit-modal" id="editProfileModal">
+  <div class="edit-box">
+    <div class="edit-title"><span>Edit Profil</span><span style="cursor:pointer; font-size:20px;" onclick="document.getElementById('editProfileModal').classList.remove('show')">✕</span></div>
+    <div style="text-align:center; margin-bottom:15px;">
+        <img id="editAvatarPreview" src="" style="width:82px;height:82px;border-radius:50%;object-fit:cover;border:3px solid var(--ink);background:#ddd;box-shadow:0 0 0 3px var(--yellow), 3px 3px 0 var(--ink);">
+        <input type="file" id="editAvatarFile" accept="image/*" style="display:none;" onchange="previewAvatar(this)">
+        <br><button style="padding:8px 14px; font-size:11px; margin-top:10px; font-weight:900; background:var(--paper); border:2.5px solid var(--ink); border-radius:8px; box-shadow:3px 3px 0 var(--ink); cursor:pointer; font-family:inherit;" onclick="document.getElementById('editAvatarFile').click()">GANTI FOTO</button>
+    </div>
+    <input type="text" id="editDisplayName" style="width:100%; padding:12px; margin-bottom:12px; border:2.5px solid var(--ink); border-radius:8px; font-weight:900; font-family:inherit; font-size:13px; outline:none; box-shadow: 3px 3px 0 var(--ink);" placeholder="Nama Tampilan">
+    <button style="width:100%; padding:13px; background:linear-gradient(135deg,var(--yellow),#ffb800); border:2.5px solid var(--ink); border-radius:8px; box-shadow:3px 3px 0 var(--ink); font-weight:900; text-transform:uppercase; letter-spacing:1px; font-size:13px; cursor:pointer; font-family:inherit;" onclick="saveProfile()">SIMPAN</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+    <a href="dashboard.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+        <span>Dashboard</span>
+    </a>
+    <a href="RAT.html" class="nav-item active">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><line x1="8" y1="22" x2="16" y2="22"/><line x1="12" y1="18" x2="12" y2="22"/><circle cx="12" cy="11" r="3"/><circle cx="11" cy="10.3" r="0.6" fill="currentColor" stroke="none"/><circle cx="13" cy="10.3" r="0.6" fill="currentColor" stroke="none"/><line x1="11" y1="12.5" x2="13" y2="12.5"/></svg></div>
+        <span>RAT</span>
+    </a>
+    <a href="informasi.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div>
+        <span>Info</span>
+    </a>
+    <a href="bug.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7V4M15 7V4"/><path d="M4 11h3M17 11h3M4 16h3M17 16h3"/></svg></div>
+        <span>Bug</span>
+    </a>
+    <a href="tools1.html" class="nav-item">
+        <div class="nav-icon-wrap"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+        <span>Tools</span>
+    </a>
+</nav>
+
+<script>
+    const token = localStorage.getItem('token');
+    let currentUsername = 'User';
+    let currentRole = 'MEMBER';
+    try {
+        const parts = token.split('.');
+        if (parts.length >= 2) {
+            let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            b64 += '='.repeat((4 - b64.length % 4) % 4);
+            const jsonPayload = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+            const payload = JSON.parse(jsonPayload);
+            if (payload.u || payload.username) currentUsername = payload.u || payload.username;
+            if (payload.r || payload.role) currentRole = String(payload.r || payload.role).toUpperCase();
+        }
+    } catch(e) {}
+
+    let userProfile = JSON.parse(localStorage.getItem('noxva_profile') || '{}');
+    if (!userProfile[currentUsername]) userProfile[currentUsername] = { avatar: '', displayName: currentUsername.toUpperCase() };
+    let myProfile = userProfile[currentUsername];
+
+    function refreshUI() {
+        document.getElementById('sidebarUsername').textContent = myProfile.displayName || currentUsername;
+        document.getElementById('sidebarRole').textContent = currentRole;
+        if (myProfile.avatar) {
+            document.getElementById('topAvatar').src = myProfile.avatar;
+            document.getElementById('sbAvatar').src = myProfile.avatar;
+        }
+    }
+    refreshUI();
+
+    function applyRoleVisibility() {
+        const isAdmin = currentRole === 'ADMIN';
+        const isSeller = currentRole === 'SELLER';
+        document.getElementById('beliAkunLink').style.display = (isAdmin || isSeller) ? 'flex' : 'none';
+        document.getElementById('adminPanelLink').style.display = isAdmin ? 'flex' : 'none';
+    }
+    applyRoleVisibility();
+
+    async function checkStatus() {
+        if (!token) return;
+        try {
+            const res = await fetch('/api/status', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.ok) {
+                const data = await res.json();
+                currentRole = (data.role || 'member').toUpperCase();
+                document.getElementById('sidebarRole').textContent = currentRole;
+                applyRoleVisibility();
+            }
+        } catch (e) {}
+    }
+    checkStatus();
+
+    const slider = document.getElementById('ratSlider');
+    const dots = document.querySelectorAll('.dot');
+    const infoIcon = document.getElementById('infoIcon');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDesc = document.getElementById('infoDesc');
+    const infoBtn = document.getElementById('infoBtn');
+
+    const cardData = [
+        { title: 'Phising APK', desc: 'Build APK phising · auto modifikasi aplikasi target.', btn: 'Buka Phising APK', link: 'build_apk.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><circle cx="12" cy="12" r="3"/></svg>', color: '#fff', bg: 'linear-gradient(135deg, var(--red), var(--blood))' },
+        { title: 'Via Link', desc: 'Inject payload ke web user · deploy ke Vercel · ambil data.', btn: 'Buka Via Link', link: 'via_link.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>', color: '#fff', bg: 'linear-gradient(135deg, var(--blue), var(--cyan))' },
+        { title: 'Controller', desc: 'Target via link · hasil foto, lokasi & mikrofon masuk ke server.', btn: 'Buka Controller', link: 'controller.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>', color: '#fff', bg: 'linear-gradient(135deg, var(--green), var(--lime))' },
+        { title: 'NOXVA RAT', desc: 'Kontrol remote target · list device · command & chat.', btn: 'Buka NOXVA RAT', link: 'rat_control.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>', color: '#1a1a1a', bg: 'linear-gradient(135deg, var(--yellow), var(--orange))' }
+    ];
+
+    let currentIndex = 0;
+    slider.addEventListener('scroll', () => {
+        const scrollLeft = slider.scrollLeft;
+        const cardWidth = slider.querySelector('.rat-card').offsetWidth + 15;
+        const newIndex = Math.round(scrollLeft / cardWidth);
+        if (newIndex !== currentIndex && newIndex >= 0 && newIndex < cardData.length) {
+            currentIndex = newIndex;
+            updateUI(currentIndex);
+        }
+    });
+
+    function updateUI(index) {
+        const data = cardData[index];
+        dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
+        infoIcon.innerHTML = data.icon;
+        infoIcon.style.color = data.color;
+        infoIcon.style.background = data.bg;
+        infoTitle.textContent = data.title;
+        infoDesc.textContent = data.desc;
+        infoBtn.textContent = data.btn + ' →';
+        infoBtn.href = data.link;
+        infoBtn.style.background = data.bg;
+        infoBtn.style.color = data.color;
+    }
+
+    function openSidebar() { document.getElementById('sidebar').classList.add('active'); document.getElementById('sidebarOverlay').classList.add('active'); }
+    function closeSidebar() { document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebarOverlay').classList.remove('active'); }
+    async function logout() {
+        try { await fetch('/api/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token } }); } catch(e) {}
+        localStorage.removeItem('token'); window.location.href = 'login.html';
+    }
+    function openEditProfile() {
+        closeSidebar();
+        document.getElementById('editDisplayName').value = myProfile.displayName;
+        document.getElementById('editAvatarPreview').src = myProfile.avatar || 'https://i.pinimg.com/736x/8e/6d/94/8e6d947e1f63e4f7a4c0b6c5a2d4e1a2.jpg';
+        document.getElementById('editProfileModal').classList.add('show');
+    }
+    function previewAvatar(input) {
+        const file = input.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => { document.getElementById('editAvatarPreview').src = e.target.result; };
+        reader.readAsDataURL(file);
+    }
+    function saveProfile() {
+        const newName = document.getElementById('editDisplayName').value.trim();
+        const newAvatar = document.getElementById('editAvatarPreview').src;
+        myProfile.displayName = newName || currentUsername;
+        myProfile.avatar = newAvatar.startsWith('data:') ? newAvatar : myProfile.avatar;
+        userProfile[currentUsername] = myProfile;
+        localStorage.setItem('noxva_profile', JSON.stringify(userProfile));
+        refreshUI();
+        document.getElementById('editProfileModal').classList.remove('show');
+    }
+</script>
+</body>
+</html>
