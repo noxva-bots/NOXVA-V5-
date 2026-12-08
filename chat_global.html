@@ -11,7 +11,6 @@
   body { font-family: Arial, 'Segoe UI', sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; }
   .bg-img { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; filter: grayscale(0.06) contrast(1.05) brightness(1.08); }
   
-  
   .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: var(--topbar-h); display: flex; align-items: center; gap: 10px; padding: 14px 14px; background: var(--bg); border-bottom: 3px solid var(--ink); }
   .menu-btn { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; background: var(--green); border: 3px solid var(--ink); box-shadow: var(--shadow); cursor: pointer; transition: transform 0.08s ease, box-shadow 0.08s ease; }
   .menu-btn:active { transform: translate(4px,4px); box-shadow: 0 0 0 var(--ink); }
@@ -72,11 +71,9 @@
   .msg-time { opacity: 0.65; }
   .msg-bubble { background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow); padding: 10px 14px; font-size: 14px; line-height: 1.55; font-weight: 500; color: var(--ink); word-wrap: break-word; overflow-wrap: break-word; white-space: pre-wrap; min-width: 40px; }
   .msg.self .msg-bubble { background: var(--yellow); font-weight: 600; }
-  .msg-bubble img, .msg-bubble video { max-width: 100%; border: 2px solid var(--ink); margin-top: 5px; display: block; }
+  .msg-bubble img, .msg-bubble video { max-width: 100%; border: 2px solid var(--ink); margin-top: 5px; display: block; border-radius: 4px; }
   .msg-bubble audio { width: 100%; margin-top: 5px; }
   .sys-msg { align-self: center; background: var(--ink); color: var(--yellow); font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; padding: 5px 12px; border: 2px solid var(--ink); text-align: center; max-width: 80%; }
-  .conn-banner { display: none; padding: 8px 14px; background: var(--red); color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; text-align: center; border-bottom: 3px solid var(--ink); }
-  .conn-banner.show { display: block; }
   .media-preview { display: none; border-top: 3px solid var(--ink); background: var(--bg); padding: 10px 14px; }
   .media-preview.show { display: block; }
   .media-preview-inner { display: flex; align-items: center; gap: 10px; padding: 8px; background: #fff; border: 2.5px solid var(--ink); box-shadow: var(--shadow); }
@@ -106,12 +103,10 @@
   @media (min-width: 768px) { .messages { padding: 24px 20px 8px; } .input-bar { padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px)); } .msg-body { max-width: 70%; } .msg-bubble { font-size: 15px; } }
   @media (max-width: 380px) { .online-box { padding: 8px 9px; font-size: 10px; } .online-count b { font-size: 11px; } .brand-badge { font-size: 13px; padding: 5px 8px; } .brand-role { font-size: 8px; padding: 4px 6px; } }
 </style>
-<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
-nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
-</style>
+<style id="noxva-navigation-cleanup">nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}</style>
 </head>
 <body>
-<img class="bg-img" src="background.jpg" alt="" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3;filter:grayscale(0.06)brightness(1.08);">
+<img class="bg-img" src="background.jpg" alt="">
 <header class="topbar">
   <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="square"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
   <div class="brand">
@@ -145,16 +140,16 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
     <a class="nav-item" href="pairing.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>Pairing WA</a>
     <a class="nav-item" href="logout.html"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Logout</a>
   </nav>
-  <div class="drawer-foot">NOXVA by NAELGHUB · v4</div>
+  <div class="drawer-foot">NOXVA by NAELGHUB · v5</div>
 </aside>
 <div class="chat-shell">
-  <div class="conn-banner" id="connBanner">Terputus — menyambung ulang...</div>
+  <div class="conn-banner" id="connBanner" style="display:none;">Terputus — menyambung ulang...</div>
   <div class="messages" id="messages"></div>
   <div class="media-preview" id="mediaPreview">
     <div class="media-preview-inner">
       <div class="media-thumb" id="mediaThumbWrap">
         <img id="mediaThumb" style="display:none;">
-        <img class="bg-img" src="background.jpg" alt="">
+        <video id="mediaThumbVideo" style="display:none;" muted></video>
         <svg id="mediaThumbAudio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       </div>
       <div class="media-info">
@@ -172,40 +167,51 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<script>
-(function () {
-  'use strict';
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, push, onChildAdded, onDisconnect, set, onValue, query, limitToLast, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCwS8KdOWkXGrswFA3n76wVOEN-WRxvtsE",
+    authDomain: "naelghub.firebaseapp.com",
+    databaseURL: "https://naelghub-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "naelghub",
+    storageBucket: "naelghub.firebasestorage.app",
+    messagingSenderId: "282511346516",
+    appId: "1:282511346516:web:88ff9b587cfa6a956756c1"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const auth = getAuth(app);
 
   /* ============================================================
-     IDENTITY FROM JWT (login.html) - FIXED
+     IDENTITY FROM JWT (login.html)
      ============================================================ */
   let username = '';
   let role = 'member';
   const token = localStorage.getItem('token');
-  if (!token) { window.location.href = 'login.html'; return; }
-  try {
-    const parts = token.split('.');
-    if (parts.length < 2) throw new Error('bad token');
-    
-    // PERBAIKAN FATAL: parts[0] adalah payload, parts[1] adalah signature
-    let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
-    b64 += '='.repeat((4 - b64.length % 4) % 4);
-    const bin = atob(b64);
-    const json = decodeURIComponent(Array.prototype.map.call(bin, c =>
-      '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
-    ).join(''));
-    const payload = JSON.parse(json);
-    username = String(payload.u || payload.username || '').trim();
-    role = String(payload.r || payload.role || 'member').toLowerCase();
-    if (!username) throw new Error('no username in token');
-  } catch (e) {
-    window.location.href = 'login.html';
-    return;
+  if (!token) { window.location.href = 'login.html'; }
+  else {
+    try {
+      const parts = token.split('.');
+      let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+      b64 += '='.repeat((4 - b64.length % 4) % 4);
+      const bin = atob(b64);
+      const json = decodeURIComponent(Array.prototype.map.call(bin, c =>
+        '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+      ).join(''));
+      const payload = JSON.parse(json);
+      username = String(payload.u || payload.username || '').trim();
+      role = String(payload.r || payload.role || 'member').toLowerCase();
+      if (!username) throw new Error('no username');
+    } catch (e) {
+      window.location.href = 'login.html';
+    }
   }
 
-  /* ============================================================
-     HELPERS
-     ============================================================ */
   function roleClass(r) {
     r = String(r || 'member').toLowerCase();
     return (r === 'admin' || r === 'seller' || r === 'fullup' || r === 'harian') ? 'role-' + r : 'role-member';
@@ -228,25 +234,13 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   }
 
   /* ============================================================
-     STATE
+     STATE & DOM
      ============================================================ */
-  let ws = null;
   let myId = '';
-  let reconnectTimer = null;
-  let isConnected = false;
-  let shouldReconnect = true;
   let userScrolledUp = false;
   let mediaPayload = null;
   let toastTimer = null;
-  let reconnectAttempts = 0;
-  let heartbeatTimer = null;
-  let heartbeatMissed = 0;
-  const MAX_RECONNECT_DELAY = 30000;
-  const HEARTBEAT_INTERVAL = 25000;
 
-  /* ============================================================
-     DOM
-     ============================================================ */
   const $ = id => document.getElementById(id);
   const messagesEl = $('messages');
   const inputEl = $('input');
@@ -264,16 +258,9 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   const mediaFileName = $('mediaFileName');
   const mediaFileType = $('mediaFileType');
 
-  /* ============================================================
-     ROLE IN HEADER
-     ============================================================ */
-  const brandRole = $('brandRole');
-  brandRole.textContent = roleLabel(role);
-  brandRole.className = 'brand-role role-badge ' + roleClass(role);
+  $('brandRole').textContent = roleLabel(role);
+  $('brandRole').className = 'brand-role role-badge ' + roleClass(role);
 
-  /* ============================================================
-     CLOCK
-     ============================================================ */
   function tickClock() {
     const now = new Date();
     const p = n => String(n).padStart(2, '0');
@@ -282,18 +269,12 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   }
   setInterval(tickClock, 1000); tickClock();
 
-  /* ============================================================
-     DRAWER
-     ============================================================ */
   const drawer = $('drawer');
   const scrim = $('scrim');
   $('menuBtn').addEventListener('click', () => { drawer.classList.add('open'); scrim.classList.add('open'); });
   $('drawerClose').addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
   scrim.addEventListener('click', () => { drawer.classList.remove('open'); scrim.classList.remove('open'); });
 
-  /* ============================================================
-     TOAST
-     ============================================================ */
   function toast(msg) {
     const el = $('toast');
     el.textContent = msg; el.classList.add('show');
@@ -301,9 +282,6 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
 
-  /* ============================================================
-     ONLINE DROPDOWN
-     ============================================================ */
   onlineBox.addEventListener('click', (e) => {
     if (e.target.closest('.online-dropdown')) return;
     onlineBox.classList.toggle('open');
@@ -313,99 +291,83 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   });
 
   /* ============================================================
-     WS CONNECT
+     FIREBASE INITIALIZATION
      ============================================================ */
-  function getWsUrl() {
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return proto + '//' + location.host + '/ws';
-  }
-
-  function startHeartbeat() {
-    stopHeartbeat(); heartbeatMissed = 0;
-    heartbeatTimer = setInterval(() => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) { stopHeartbeat(); return; }
-      heartbeatMissed++;
-      if (heartbeatMissed > 2) { stopHeartbeat(); try { ws.close(); } catch(_) {} return; }
-      try { ws.send(JSON.stringify({ type:'ping' })); } catch(_) {}
-    }, HEARTBEAT_INTERVAL);
-  }
-  function stopHeartbeat() { clearInterval(heartbeatTimer); heartbeatTimer = null; }
-
-  function connect() {
-    if (!username) return;
-    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
-    try { ws = new WebSocket(getWsUrl()); }
-    catch (e) { scheduleReconnect(); return; }
-
-    ws.onopen = () => {
-      isConnected = true; reconnectAttempts = 0;
-      connBanner.classList.remove('show');
-      try { ws.send(JSON.stringify({ type:'join', name:username, role:role })); } catch(_) {}
-      updateSendState(); startHeartbeat();
-    };
-
-    ws.onmessage = (e) => {
-      let data; try { data = JSON.parse(e.data); } catch(_) { return; }
-      heartbeatMissed = 0;
-      if (data.type === 'pong') return;
-      if (data.type === 'welcome') { myId = data.id || ''; return; }
-      if (data.type === 'history' && Array.isArray(data.messages)) {
-        messagesEl.innerHTML = '';
-        data.messages.forEach(m => appendMessage(m));
-        scrollToBottom(true); return;
+  signInAnonymously(auth).then(() => {
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        myId = user.uid;
+        initChat();
       }
-      if (data.type === 'message') { appendMessage(data); return; }
-      if (data.type === 'users' && Array.isArray(data.users)) { renderUsers(data.users); return; }
-      if (data.type === 'system') { appendSystem(data.text); return; }
-    };
-
-    ws.onclose = () => {
-      isConnected = false; stopHeartbeat();
-      connBanner.classList.add('show'); updateSendState();
-      if (shouldReconnect) scheduleReconnect();
-    };
-    ws.onerror = () => { stopHeartbeat(); try { ws.close(); } catch(_) {} };
-  }
-
-  function scheduleReconnect() {
-    clearTimeout(reconnectTimer);
-    const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), MAX_RECONNECT_DELAY);
-    reconnectAttempts = Math.min(reconnectAttempts + 1, 5);
-    reconnectTimer = setTimeout(connect, delay);
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !isConnected && shouldReconnect) {
-      clearTimeout(reconnectTimer); reconnectAttempts = 0; connect();
-    }
+    });
+  }).catch((error) => {
+    toast('Gagal Auth Firebase: ' + error.message);
   });
-  window.addEventListener('online', () => {
-    if (!isConnected) { clearTimeout(reconnectTimer); reconnectAttempts = 0; connect(); }
-  });
+
+  function initChat() {
+    // 1. Setup Presence
+    const userStatusRef = ref(db, `/online_users/${myId}`);
+    const connectedRef = ref(db, ".info/connected");
+    onValue(connectedRef, (snap) => {
+      if (snap.val() === true) {
+        connBanner.style.display = 'none';
+        onDisconnect(userStatusRef).remove();
+        set(userStatusRef, { name: username, role: role, lastSeen: serverTimestamp() });
+      } else {
+        connBanner.style.display = 'block';
+      }
+    });
+
+    // 2. Listen Online Users
+    onValue(ref(db, 'online_users'), (snapshot) => {
+      const users = [];
+      snapshot.forEach((child) => {
+        users.push({ id: child.key, ...child.val() });
+      });
+      users.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      renderUsers(users);
+    });
+
+    // 3. Listen Messages
+    const msgsQuery = query(ref(db, 'chat_messages'), limitToLast(100));
+    onChildAdded(msgsQuery, (snapshot) => {
+      const m = snapshot.val();
+      if (m) appendMessage(m);
+      scrollToBottom();
+    });
+  }
 
   /* ============================================================
-     MESSAGE RENDER (name + role + text + media)
+     RENDERING
      ============================================================ */
   function appendMessage(m) {
-    if (!m) return;
-    if (!m.text && !m.mediaData) return;
     const senderName = String(m.name || 'Anon');
     const senderRole = String(m.role || 'member').toLowerCase();
-    const isSelf = (m.id && m.id === myId) || (senderName.toLowerCase() === username.toLowerCase());
+    const isSelf = (m.senderId === myId) || (senderName.toLowerCase() === username.toLowerCase());
+    
+    if(document.getElementById('msg_' + m.timestamp + '_' + m.senderId)) return;
 
     const wrap = document.createElement('div');
+    wrap.id = 'msg_' + m.timestamp + '_' + m.senderId;
     wrap.className = 'msg' + (isSelf ? ' self' : '');
 
     const initial = getInitial(senderName);
-    const avatarColor = isSelf ? '' : 'background:' + colorForId(m.id || senderName) + ';';
-
+    const avatarColor = isSelf ? '' : 'background:' + colorForId(m.senderId || senderName) + ';';
     const displayName = senderName + (isSelf ? ' (kamu)' : '');
 
     let bubbleContent = '';
     if (m.text) bubbleContent += '<div>' + escapeHtml(m.text) + '</div>';
-    if (m.mediaType === 'image' && m.mediaData) bubbleContent += '<img src="' + m.mediaData + '" alt="image">';
-    if (m.mediaType === 'video' && m.mediaData) bubbleContent += '<img class="bg-img" src="background.jpg" alt="">';
-    if (m.mediaType === 'audio' && m.mediaData) bubbleContent += '<audio src="' + m.mediaData + '" controls></audio>';
+    
+    // Media Rendering langsung dari Base64
+    if (m.mediaType === 'image' && m.mediaData) {
+        bubbleContent += '<img src="' + m.mediaData + '" alt="image">';
+    }
+    if (m.mediaType === 'video' && m.mediaData) {
+        bubbleContent += '<video src="' + m.mediaData + '" controls></video>';
+    }
+    if (m.mediaType === 'audio' && m.mediaData) {
+        bubbleContent += '<audio src="' + m.mediaData + '" controls></audio>';
+    }
 
     wrap.innerHTML =
       '<div class="msg-avatar" style="' + avatarColor + '">' + escapeHtml(initial) + '</div>' +
@@ -413,21 +375,12 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
         '<div class="msg-meta">' +
           '<span class="msg-name">' + escapeHtml(displayName) + '</span>' +
           '<span class="role-badge ' + roleClass(senderRole) + '">' + escapeHtml(roleLabel(senderRole)) + '</span>' +
-          '<span class="msg-time">' + fmtTime(m.time || Date.now()) + '</span>' +
+          '<span class="msg-time">' + fmtTime(m.timestamp || Date.now()) + '</span>' +
         '</div>' +
         '<div class="msg-bubble">' + bubbleContent + '</div>' +
       '</div>';
 
     messagesEl.appendChild(wrap);
-    smartScroll();
-  }
-
-  function appendSystem(text) {
-    if (!text) return;
-    const el = document.createElement('div');
-    el.className = 'sys-msg';
-    el.textContent = text;
-    messagesEl.appendChild(el);
     smartScroll();
   }
 
@@ -452,7 +405,7 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   }
 
   /* ============================================================
-     SCROLL
+     SCROLL & INPUT
      ============================================================ */
   messagesEl.addEventListener('scroll', () => {
     const gap = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
@@ -461,9 +414,6 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   function scrollToBottom(force) { if (force || !userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
   function smartScroll() { if (!userScrolledUp) messagesEl.scrollTop = messagesEl.scrollHeight; }
 
-  /* ============================================================
-     INPUT
-     ============================================================ */
   function autoGrow() {
     inputEl.style.height = 'auto';
     inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
@@ -478,17 +428,18 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   function updateSendState() {
     const hasText = inputEl.value.trim().length > 0;
     const hasMedia = !!mediaPayload;
-    sendBtn.disabled = !(hasText || hasMedia) || !isConnected;
+    sendBtn.disabled = !(hasText || hasMedia);
   }
 
   /* ============================================================
-     MEDIA PREVIEW
+     MEDIA PREVIEW (Ubah ke Base64)
      ============================================================ */
   clipBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
+    // Limit 2MB biar Realtime Database gak jebol
+    if (file.size > 2 * 1024 * 1024) { 
       toast('File terlalu besar (max 2MB)');
       fileInput.value = '';
       return;
@@ -501,6 +452,8 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
       fileInput.value = '';
       return;
     }
+    
+    // Baca file jadi Base64 (Data URL)
     const reader = new FileReader();
     reader.onload = (ev) => {
       mediaPayload = { type, data: ev.target.result, name: file.name };
@@ -516,6 +469,7 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
     mediaThumbVideo.style.display = 'none';
     mediaThumbAudio.style.display = 'none';
     if (!mediaPayload) { mediaPreview.classList.remove('show'); return; }
+    
     if (mediaPayload.type === 'image') {
       mediaThumb.src = mediaPayload.data;
       mediaThumb.style.display = 'block';
@@ -538,42 +492,53 @@ nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdro
   };
 
   /* ============================================================
-     SEND
+     SEND MESSAGE (Langsung ke Realtime DB)
      ============================================================ */
-  function doSend() {
-    if (!isConnected || !ws || ws.readyState !== 1) { toast('Belum tersambung.'); return; }
+  async function doSend() {
     const text = inputEl.value.trim();
     if (!text && !mediaPayload) return;
-    if (text.length > 500) { toast('Maks 500 karakter.'); return; }
+    if (text.length > 1000) { toast('Maks 1000 karakter.'); return; }
 
-    const payload = { type: 'message', text: text, name: username, role: role };
-    if (mediaPayload) {
-      payload.mediaType = mediaPayload.type;
-      payload.mediaData = mediaPayload.data;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+
+    try {
+      const payload = {
+        senderId: myId,
+        name: username,
+        role: role,
+        text: text,
+        timestamp: Date.now()
+      };
+
+      if (mediaPayload) {
+        payload.mediaType = mediaPayload.type;
+        payload.mediaData = mediaPayload.data;
+      }
+
+      await push(ref(db, 'chat_messages'), payload);
+
+      inputEl.value = '';
+      autoGrow();
+      mediaPayload = null;
+      renderMediaPreview();
+      userScrolledUp = false;
+      
+    } catch (err) {
+      console.error(err);
+      toast('Gagal kirim: ' + err.message);
+    } finally {
+      updateSendState();
+      sendBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
+      inputEl.focus();
     }
-    try { ws.send(JSON.stringify(payload)); }
-    catch (e) { toast('Gagal kirim.'); return; }
-
-    inputEl.value = '';
-    autoGrow();
-    mediaPayload = null;
-    renderMediaPreview();
-    updateSendState();
-    userScrolledUp = false;
-    inputEl.focus();
   }
   sendBtn.addEventListener('click', doSend);
-
-  /* ============================================================
-     INIT
-     ============================================================ */
-  connect();
   updateSendState();
-  window.addEventListener('beforeunload', () => {
-    shouldReconnect = false;
-    if (ws) try { ws.close(); } catch (_) {}
-  });
-})();
 </script>
+<style>
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+</style>
 </body>
 </html>

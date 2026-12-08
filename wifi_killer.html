@@ -42,9 +42,13 @@
     .btn-kill { background: var(--blood); color: #fff; border: 2px solid var(--ink); padding: 8px 16px; border-radius: 6px; font-weight: 900; font-size: 12px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
     .btn-kill:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
 </style>
+
+<style id="noxva-brighter-video-background">
+.bg-video video, video.bg-video { filter: brightness(1.28) saturate(1.10) !important; }
+</style>
 </head>
 <body>
-<video class="bg-video" autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video>
+<video class="bg-video" autoplay muted loop playsinline><source src="MP4/background.mp4" type="video/mp4"></video>
 <div class="bg-overlay"></div>
 
 <div class="header">

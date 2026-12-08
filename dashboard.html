@@ -414,7 +414,6 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
         <span>Tools</span>
     </nav>
 </nav>
-
 <script>
 (function () {
     'use strict';
@@ -425,8 +424,6 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
 
     if (token) {
         try {
-            // NOXVA token format: base64({"u":"username","t":timestamp}).hmac_signature
-            // Index [0] = payload, bukan [1] seperti JWT standard
             const parts = token.split('.');
             const b64Part = parts[0];
             let b64 = b64Part.replace(/-/g, '+').replace(/_/g, '/');
@@ -435,7 +432,6 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
             if (payload.u) currentUsername = payload.u;
             if (payload.r) currentRole = String(payload.r).toUpperCase();
         } catch(e) {
-            // fallback dari localStorage yang di-set login.html
             currentUsername = localStorage.getItem('noxva_username') || 'User';
             currentRole = (localStorage.getItem('noxva_role') || 'member').toUpperCase();
         }
@@ -497,7 +493,7 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
     }
     setInterval(updateClock, 1000); updateClock();
 
-    /* TERMINAL BOOT ANIMATION */
+    /* TERMINAL BOOT */
     const bootLines = [
         { text: '> INITIALIZING NOXVA v5...', dim: false },
         { text: '> LOADING CORE MODULES... OK', dim: false },
@@ -564,57 +560,85 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
         document.getElementById('hubTimezone').textContent = tz;
     }
 
+    // ============================================
+    // FIX: LIVE STATUS HUB
+    // ============================================
     async function loadStatusHub() {
         document.getElementById('hubDevice').textContent = getDeviceString();
         updateHubDate();
         setInterval(updateHubDate, 30000);
+        
         if (!token) return;
+
+        // 1. Ambil Status Sender
         try {
             const res = await fetch('/api/status', { headers: { 'Authorization': 'Bearer ' + token } });
             if (res.ok) {
                 const data = await res.json();
-                let sender = 'Belum pairing';
-                if (Array.isArray(data.activeSenders) && data.activeSenders.length > 0) {
-                    const s = data.activeSenders[0] || {};
-                    const name = s.name || s.number || s.id || s.phone || 'Sender';
-                    sender = data.activeSenders.length > 1 ? name + ' (+' + (data.activeSenders.length - 1) + ')' : name;
-                } else if (data.sender) {
-                    sender = typeof data.sender === 'string' ? data.sender : (data.sender.name || data.sender.number || 'Paired');
-                } else if (data.paired === true) { sender = 'Paired'; }
-                document.getElementById('hubSender').textContent = sender;
-                if (typeof data.onlineUsers !== 'undefined') {
-                    const cnt = Array.isArray(data.onlineUsers) ? data.onlineUsers.length : data.onlineUsers;
-                    document.getElementById('hubOnline').textContent = cnt;
+                let senderStr = 'Belum pairing';
+                
+                // Ambil dari privateSenders
+                if (Array.isArray(data.privateSenders) && data.privateSenders.length > 0) {
+                    const onlineSender = data.privateSenders.find(s => s.status === 'online');
+                    if (onlineSender) {
+                        senderStr = onlineSender.number;
+                        if (data.privateSenders.length > 1) senderStr += ' (+' + (data.privateSenders.length - 1) + ')';
+                    } else {
+                        senderStr = data.privateSenders[0].number + ' (Offline)';
+                    }
                 }
+                document.getElementById('hubSender').textContent = senderStr;
             }
-        } catch(e) {}
+        } catch(e) { console.error('Status Fetch Error:', e); }
+
+        // 2. Ambil Jumlah User Online (Pake endpoint /api/online)
         try {
-            const r = await fetch('/api/chat/online', { headers: { 'Authorization': 'Bearer ' + token } });
+            const r = await fetch('/api/online', { headers: { 'Authorization': 'Bearer ' + token } });
             if (r.ok) {
                 const d = await r.json();
-                const cnt = (typeof d.count === 'number') ? d.count : (Array.isArray(d.users) ? d.users.length : null);
-                if (cnt !== null) document.getElementById('hubOnline').textContent = cnt;
+                // d.count / d.online / d.users
+                const count = d.count || d.online || d.users || 0;
+                document.getElementById('hubOnline').textContent = count;
             }
-        } catch(e) {}
+        } catch(e) { console.error('Online Fetch Error:', e); }
     }
     loadStatusHub();
 
-    /* STORIES — baca dari noxvagram_db (key yang dipakai noxvagram.html) */
+    // ============================================
+    // FIX: STORIES
+    // ============================================
     function loadStories() {
         const bar = document.getElementById('dashboardStories');
-        const DB_KEY = 'noxvagram_db_v5';
-        let nxDB = {};
-        try { nxDB = JSON.parse(localStorage.getItem(DB_KEY) || '{}'); } catch(e) {}
-        const stories = Array.isArray(nxDB.stories) ? nxDB.stories : [];
-        const users = nxDB.users || {};
+        
+        // Coba baca dari berbagai kemungkinan key localStorage
+        let stories = [];
+        let users = {};
+        
+        const keys = ['noxvagram_db_v5', 'noxvagram_db', 'noxva_gram', 'noxva_stories'];
+        for (let key of keys) {
+            try {
+                const db = JSON.parse(localStorage.getItem(key) || '{}');
+                if (db.stories && Array.isArray(db.stories)) {
+                    stories = db.stories;
+                    users = db.users || {};
+                    break; // Kalau ketemu, stop loop
+                } else if (Array.isArray(db) && db.length > 0 && db[0].user) {
+                    stories = db;
+                    break;
+                }
+            } catch(e) {}
+        }
+
         const now = Date.now();
         const STORY_TTL = 24 * 60 * 60 * 1000; // 24 jam
-        // Filter story aktif (< 24 jam)
-        const activeStories = stories.filter(s => (now - s.ts) < STORY_TTL);
-        // Unique users yang punya story aktif
-        const storyUsers = [...new Set(activeStories.map(s => s.user))];
+        
+        // Filter story yang belum expired
+        const activeStories = stories.filter(s => (now - (s.ts || s.time || s.createdAt || now)) < STORY_TTL);
+        
+        // Kelompokkan berdasarkan user
+        const storyUsers = [...new Set(activeStories.map(s => s.user || s.username))];
 
-        // Tombol buat story selalu ada (link ke noxvagram)
+        // Tombol "Buat Story"
         bar.innerHTML = '<div class="story-item" onclick="window.location.href=\'noxvagram.html\'" style="cursor:pointer;">' +
             '<div class="story-ring" style="background:var(--green);border-color:var(--green);">' +
             '<div class="story-img" style="background:#e0ffe0;color:var(--green);">' +
@@ -623,7 +647,7 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
             '<div class="story-name">BUAT</div></div>';
 
         if (storyUsers.length === 0) {
-            bar.innerHTML += '<div style="display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:900;color:#888;font-family:var(--mono);letter-spacing:1px;white-space:nowrap;">> NO STORY</div>';
+            bar.innerHTML += '<div style="display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:900;color:#888;font-family:var(--mono);letter-spacing:1px;white-space:nowrap;">> BELUM ADA STORY</div>';
             return;
         }
 
@@ -631,27 +655,35 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
             const isSelf = u === currentUsername;
             const userInfo = users[u] || {};
             let avHtml;
+
+            // Logika Avatar
             if (userInfo.avatar) {
                 avHtml = '<img src="' + userInfo.avatar + '">';
             } else if (isSelf && myProfile.avatar) {
                 avHtml = '<img src="' + myProfile.avatar + '">';
             } else {
-                avHtml = u.charAt(0).toUpperCase();
+                avHtml = String(u).charAt(0).toUpperCase();
             }
-            // Cek apakah ada story belum ditonton
+
+            // Cek udah ditonton atau belum
             const viewedKey = 'nxg_viewed_' + currentUsername;
             let viewed = [];
             try { viewed = JSON.parse(localStorage.getItem(viewedKey) || '[]'); } catch(e) {}
-            const userStories = activeStories.filter(s => s.user === u);
+            
+            const userStories = activeStories.filter(s => (s.user || s.username) === u);
             const hasUnread = userStories.some(s => !viewed.includes(s.id));
             const ringColor = hasUnread ? 'var(--yellow)' : '#ccc';
-            bar.innerHTML += '<div class="story-item" onclick="window.location.href=\'noxvagram.html#story_' + u + '\'">' +
+
+            bar.innerHTML += '<div class="story-item" onclick="window.location.href=\'noxvagram.html\'">' +
                 '<div class="story-ring" style="background:' + ringColor + ';border-color:' + ringColor + ';">' +
                 '<div class="story-img">' + avHtml + '</div></div>' +
-                '<div class="story-name">' + (isSelf ? 'KAMU' : u.substring(0,8)) + '</div></div>';
+                '<div class="story-name">' + (isSelf ? 'KAMU' : String(u).substring(0,8)) + '</div></div>';
         });
     }
     loadStories();
+
+    // Refresh stories tiap 10 detik buat nangkep story baru
+    setInterval(loadStories, 10000);
 
     async function checkStatus() {
         if (!token) return;
@@ -702,19 +734,9 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
 (() => {
     const video = document.getElementById('noxvaNewsVideo');
     if (!video) return;
-
-    // Memakai video yang memang sudah tersedia di folder NOXVA V5.
-    const clips = [
-        '123.mp4',
-        'nael123.mp4',
-        'nael12.mp4',
-        'nael.mp4',
-        'nael2.mp4'
-    ];
+    const clips = ['123.mp4', 'nael123.mp4', 'nael12.mp4', 'nael.mp4', 'nael2.mp4'];
     let current = 0;
-
     video.loop = false;
-
     video.addEventListener('ended', () => {
         current = (current + 1) % clips.length;
         video.style.opacity = '0';
@@ -723,17 +745,12 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
             video.load();
             const playAttempt = video.play();
             if (playAttempt && typeof playAttempt.catch === 'function') {
-                playAttempt.catch(() => {
-                    video.setAttribute('controls', '');
-                    video.style.opacity = '1';
-                });
+                playAttempt.catch(() => { video.setAttribute('controls', ''); video.style.opacity = '1'; });
             }
             video.style.opacity = '1';
         }, 220);
     });
-
     video.addEventListener('error', () => {
-        // Lewati file yang tidak dapat diputar dan lanjut ke klip berikutnya.
         current = (current + 1) % clips.length;
         video.src = clips[current];
         video.load();
@@ -741,6 +758,5 @@ body { min-height: 100vh; overflow-x: hidden; background: transparent; padding-b
     });
 })();
 </script>
-
 </body>
 </html>

@@ -105,7 +105,7 @@
 </style>
 </head>
 <body>
-<div class="bg-video"><video autoplay muted loop playsinline><source src="nael.mp4" type="video/mp4"></video></div>
+<div class="bg-video"><video autoplay muted loop playsinline><source src="MP4/background.mp4" type="video/mp4"></video></div>
 
 <header class="topbar">
   <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="square"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
@@ -185,6 +185,10 @@ const BOOKS = [
     ["**HTML** adalah bahasa markup yang membentuk struktur setiap halaman web. Bukan bahasa pemrograman, tapi pondasi semua yang kamu lihat di browser.","Setiap file HTML berisi elemen (tag) yang memberi tahu browser apa yang harus ditampilkan: teks, gambar, link, form, dan sebagainya.","Pelajari HTML dulu sebelum CSS dan JavaScript. Tanpa struktur yang benar, styling dan logika akan berantakan."],
     ["**Struktur dasar dokumen HTML5** wajib kamu hafal. Ini kerangka minimal setiap halaman:","```\n<!DOCTYPE html>\n<html lang=\"id\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Judul Halaman</title>\n<style id="noxva-navigation-cleanup">/* NOXVA V5: navigasi global dinonaktifkan pada halaman non-menu utama */
 nav,.bottom-nav,.drawer-nav,.menu-btn,.sidebar,.sidebar-overlay,.sidebar-backdrop,.drawer-overlay,.mobile-nav,.top-nav,.navbar,.navigation-bar,.nav-center-wrap{display:none!important;}
+</style>
+
+<style id="noxva-brighter-video-background">
+.bg-video video, video.bg-video { filter: brightness(1.28) saturate(1.10) !important; }
 </style>
 </head>\n<body>\n  <!-- konten di sini -->\n</body>\n</html>\n```","`<!DOCTYPE html>` memberi tahu browser ini HTML5. `<head>` berisi metadata, `<body>` berisi yang tampil di layar."],
     ["**Heading dan paragraf** adalah elemen paling dasar. Ada 6 level heading (h1 sampai h6) yang menunjukkan hierarki.","```\n<h1>Judul Utama</h1>\n<h2>Sub Judul</h2>\n<p>Ini paragraf biasa. Bisa panjang.</p>\n```","Gunakan hanya satu `<h1>` per halaman. Level heading bukan untuk mengatur ukuran font — itu tugas CSS. Level heading adalah struktur semantik."],
